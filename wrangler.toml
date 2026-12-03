@@ -6,7 +6,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "hm-hub"
-database_id = "BITTE-NACH-ANLEGEN-EINTRAGEN"
+database_id = "4842ded9-c098-4c61-8da0-91d3e7c9c08b"
 migrations_dir = "migrations"
 
 [vars]
