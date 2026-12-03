@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#16171A">
+<meta name="theme-color" content="#1C2B36">
 <link rel="icon" type="image/png" href="/icons/favicon-64.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,20 +12,21 @@
 <title>HM Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/hub.css">
 <style>
 /* VOICE: ruhiges, hochwertiges Arbeitswerkzeug – wie ein gut geführtes Auftragsbuch.
-   IDEA: die Leitstelle eines Handwerksbetriebs: links die Bereiche, in der Mitte die Frage an den Assistenten, darunter die offenen Aufträge.
+   IDEA: die Leitstelle eines Handwerksbetriebs: oben die Bereiche, in der Mitte die Frage an den Assistenten, darunter die offenen Aufträge.
    PICTURE: die große Assistenten-Leiste ist das Herzstück; Ergebnisse und Knöpfe erscheinen direkt darunter.
-   COLOUR and TYPE: Graphit-Seitenleiste, weiße Flächen auf warmem Hellgrau, HM-Orange nur für Handlungen; Inter Tight + Inter.
-   LAYOUT: Seitenleiste ab 960px, darunter Kopfzeile + untere Navigation; Inhalt max. 1240px. */
+   COLOUR and TYPE: Navy-Navigation, weiße Flächen auf kühlem Hellgrau, Messing nur für Handlungen; Manrope wie der Produktkatalog.
+   LAYOUT: gemeinsame Navigation oben; Inhalt max. 1240px, mittig. */
 :root{
-  --ground:#F4F3F1;--surface:#FFFFFF;--ink:#16171A;--ink-2:#2A2C31;--text:#1B1C1F;--muted:#5E636B;--faint:#8B9097;
-  --line:#E5E3DE;--line-2:#EEEDEA;--accent:#D9670F;--accent-ink:#B4540A;--accent-soft:#FCEEE2;
-  --ok:#2E7A55;--ok-soft:#E6F2EC;--bad:#2F5F7A;--bad-soft:#E7EFF4;
-  --r:10px;--r-sm:7px;--shadow:0 1px 2px rgba(22,23,26,.05),0 8px 24px rgba(22,23,26,.06);
-  --f-display:'Inter Tight','Inter',-apple-system,BlinkMacSystemFont,sans-serif;
-  --f-body:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --ground:#F4F6F8;--surface:#FFFFFF;--ink:#1C2B36;--ink-2:#24384A;--text:#1F2A2E;--muted:#56636A;--faint:#8C979E;
+  --line:#E1E5EA;--line-2:#ECEFF2;--accent:#A8834A;--accent-ink:#8A6A36;--accent-soft:#F4EDE1;
+  --ok:#2F6B4F;--ok-soft:#E5F0EA;--bad:#2F5F7A;--bad-soft:#E7EFF4;
+  --r:12px;--r-sm:9px;--shadow:0 1px 2px rgba(28,43,54,.05),0 8px 24px rgba(28,43,54,.07);
+  --f-display:Manrope,-apple-system,BlinkMacSystemFont,sans-serif;
+  --f-body:Manrope,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -59,7 +60,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mtop{display:none}
 .mnav{display:none}
 
-main{padding:clamp(20px,3vw,40px) clamp(16px,3.2vw,44px) 64px;max-width:1240px;width:100%}
+main{padding:clamp(20px,3vw,40px) clamp(16px,3.2vw,44px) 64px;max-width:1240px;width:100%;margin:0 auto}
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px}
 .head h1{font:600 clamp(28px,3.4vw,38px)/1.08 var(--f-display);letter-spacing:-.02em;color:var(--ink)}
 .head p{color:var(--muted);margin-top:6px}
@@ -141,7 +142,7 @@ a.orow:hover{background:#FAFAF9}
 .card-h h2{font:600 1.05rem var(--f-display);color:var(--ink);letter-spacing:-.01em}
 .seg{display:inline-flex;background:var(--ground);border-radius:8px;padding:3px;gap:2px}
 .seg button{padding:5px 11px;border-radius:6px;font-size:.82rem;font-weight:500;color:var(--muted);white-space:nowrap}
-.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(22,23,26,.08)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(28,43,54,.08)}
 .card .olist{border:0;border-radius:0;margin:0}
 .card-f{padding:12px 18px;border-top:1px solid var(--line-2);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-size:.86rem;color:var(--muted)}
 .card-f a{font-weight:600;color:var(--ink)}
@@ -194,20 +195,7 @@ a.orow:hover{background:#FAFAF9}
 </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="side" aria-label="Navigation">
-    <div class="brand"><img src="/icons/icon-192.png" alt=""><div><b>HM Hub</b><span>HeinzelMänner GmbH</span></div></div>
-    <nav class="nav" id="nav"></nav>
-    <div class="side-foot">
-      <div class="who"><span class="avatar" id="avatar">–</span><div id="user-name">Angemeldet</div></div>
-      <button class="side-btn" type="button" data-install hidden>Als App installieren</button>
-      <button class="side-btn" type="button" data-logout>Abmelden</button>
-    </div>
-  </aside>
-
-  <div>
-    <header class="mtop"><img src="/icons/icon-192.png" alt=""><b>HM Hub</b><button class="avatar" type="button" data-logout title="Abmelden" id="avatar-m">–</button></header>
-
+<script src="/hub.js"></script>
     <main id="main" class="loading">
       <section class="head">
         <div>
@@ -229,6 +217,7 @@ a.orow:hover{background:#FAFAF9}
       </section>
 
       <section class="ask" id="ask" aria-label="Assistent">
+        <span id="assistent"></span>
         <form class="ask-bar" id="ask-form" autocomplete="off">
           <svg class="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
           <input id="ask-in" type="text" placeholder="Frag den Assistenten oder suche ein Angebot …" aria-label="Frage an den Assistenten">
@@ -267,6 +256,8 @@ a.orow:hover{background:#FAFAF9}
             <div class="card-h"><h2>Schnellstart</h2></div>
             <a href="/angebot.html"><span class="ico entr" data-i="box"></span><span><b>Angebot Entrümpelung</b><small>mit KI-Ausfüllhilfe</small></span><span class="arrow">→</span></a>
             <a href="/bad.html"><span class="ico bad" data-i="bath"></span><span><b>Angebot Badsanierung</b><small>3-Paket-Rechner</small></span><span class="arrow">→</span></a>
+            <a href="/katalog/"><span class="ico" style="background:var(--line-2);color:var(--ink)" data-i="grid"></span><span><b>Produktkatalog</b><small>Bemusterung für Kunden als PDF</small></span><span class="arrow">→</span></a>
+            <a href="https://claude.ai/artifact/S7W5N9RGHW3jnabNif6z1c" target="_blank" rel="noopener"><span class="ico" style="background:var(--line-2);color:var(--ink)" data-i="cap"></span><span><b>Büro-Akademie</b><small>Schulungen, öffnet in Claude</small></span><span class="arrow">↗</span></a>
             <a href="/app.html#einstellungen"><span class="ico" style="background:var(--line-2);color:var(--ink)" data-i="gear"></span><span><b>Preise &amp; Firmendaten</b><small>gelten für alle</small></span><span class="arrow">→</span></a>
           </section>
           <section class="card" aria-label="Demnächst">
@@ -276,10 +267,6 @@ a.orow:hover{background:#FAFAF9}
         </div>
       </div>
     </main>
-  </div>
-</div>
-
-<nav class="mnav" id="mnav" aria-label="Navigation"></nav>
 
 <script src="/config.js"></script>
 <script>
@@ -302,21 +289,8 @@ a.orow:hover{background:#FAFAF9}
   const svg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>';
   document.querySelectorAll('[data-i]').forEach(el => { el.innerHTML = svg(el.dataset.i); });
 
-  const NAV = [
-    {href:'/', icon:'home', t:'Übersicht', on:true},
-    {href:'/app.html', icon:'doc', t:'Angebote'},
-    {href:'/angebot.html', icon:'box', t:'Entrümpelung'},
-    {href:'/bad.html', icon:'bath', t:'Badsanierung'},
-    {href:'/app.html#einstellungen', icon:'gear', t:'Einstellungen'}
-  ];
-  const SOON = [['users','Kunden'],['cal','Termine'],['check','To-dos'],['grid','Produktkatalog'],['cap','Büro-Akademie']];
-  document.getElementById('nav').innerHTML = NAV.map(n => '<a href="' + n.href + '"' + (n.on ? ' class="on" aria-current="page"' : '') + '>' + svg(n.icon) + n.t + '</a>').join('') +
-    '<h4>Demnächst</h4>' + SOON.map(s => '<span class="off">' + svg(s[0]) + s[1] + '<em>bald</em></span>').join('');
+  const SOON = [['users','Kunden'],['cal','Termine'],['check','To-dos']];
   document.getElementById('soon').innerHTML = SOON.map(s => '<div><span>' + s[1] + '</span><em>in Planung</em></div>').join('');
-  document.getElementById('mnav').innerHTML = [
-    {href:'/', icon:'home', t:'Start', on:true}, {href:'/app.html', icon:'doc', t:'Angebote'},
-    {href:'#', icon:'plus', t:'Neu', id:'m-new'}, {href:'#', icon:'spark', t:'Assistent', id:'m-ask'}
-  ].map(n => '<a href="' + n.href + '"' + (n.on ? ' class="on"' : '') + (n.id ? ' id="' + n.id + '"' : '') + '>' + svg(n.icon) + n.t + '</a>').join('');
 
   const now = new Date(), h = now.getHours();
   const greet = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
@@ -324,20 +298,13 @@ a.orow:hover{background:#FAFAF9}
   document.getElementById('today').textContent = now.toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
   if (matchMedia('(max-width: 720px)').matches) document.getElementById('ask-in').placeholder = 'Frag den Assistenten …';
   document.getElementById('kbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘ K' : 'Strg K';
+  if (location.hash === '#assistent') setTimeout(() => document.getElementById('ask-in').focus(), 300);
 
   const askIn = document.getElementById('ask-in');
   const menu = document.getElementById('new-menu'), newBtn = document.getElementById('new-btn');
   const toggleMenu = open => { menu.classList.toggle('open', open); newBtn.setAttribute('aria-expanded', String(open)); };
   newBtn.addEventListener('click', e => { e.stopPropagation(); toggleMenu(!menu.classList.contains('open')); });
   document.addEventListener('click', e => { if (!menu.contains(e.target)) toggleMenu(false); });
-  document.getElementById('m-new').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); scrollTo({top:0, behavior:'smooth'}); toggleMenu(true); });
-  document.getElementById('m-ask').addEventListener('click', e => { e.preventDefault(); scrollTo({top:0, behavior:'smooth'}); askIn.focus(); });
-
-  document.querySelectorAll('[data-logout]').forEach(b => b.addEventListener('click', async () => {
-    try { await fetch('/api/logout', {method:'POST', credentials:'same-origin'}); } catch (e) {}
-    try { localStorage.removeItem(HM_STORAGE.drafts); localStorage.removeItem(HM_STORAGE.settings); } catch (e) {}
-    location.replace('/login');
-  }));
 
   const firstLine = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).filter(x => !/^(firma|z\.\s*h)/i.test(x))[0] || '';
   const eur0 = n => new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR', maximumFractionDigits:0}).format(n || 0);
@@ -384,10 +351,7 @@ a.orow:hover{background:#FAFAF9}
   document.getElementById('chips').innerHTML = CHIPS.map(c => '<button type="button" class="chip">' + escapeHtml(c) + '</button>').join('');
   document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b){ askIn.value = b.textContent; send(); } });
 
-  document.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); askIn.focus(); askIn.select(); }
-    if (e.key === 'Escape' && document.activeElement === askIn) askIn.blur();
-  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement === askIn) askIn.blur(); });
 
   function bubble(cls, html){ const d = document.createElement('div'); d.className = cls; d.innerHTML = html; thread.appendChild(d); return d; }
   const offersHtml = list => list.length ? '<ul class="olist">' + list.map(row).join('') + '</ul>' : '';
@@ -466,12 +430,7 @@ a.orow:hover{background:#FAFAF9}
   renderTable();
   HM_bootstrap().then(() => {
     document.getElementById('main').classList.remove('loading');
-    if (HM_USER){
-      const ini = HM_USER.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-      document.getElementById('avatar').textContent = ini; document.getElementById('avatar-m').textContent = ini;
-      document.getElementById('user-name').textContent = HM_USER;
-      document.getElementById('hello').textContent = greet + ', ' + HM_USER.split(' ')[0];
-    }
+    if (HM_USER) document.getElementById('hello').textContent = greet + ', ' + HM_USER.split(' ')[0];
     renderTable();
   });
 }

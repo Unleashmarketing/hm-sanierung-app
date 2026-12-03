@@ -121,8 +121,8 @@ export async function renderOfferPdf(d: Draft, s: Settings): Promise<Uint8Array>
 
 /* ---------- Renderer ---------- */
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const INK = hex("#16171A"), BROWN = hex("#D9670F"), GREY = hex("#5E636B"), LINE = hex("#D4D1CB"), SOFT = hex("#E5E0D5"),
-  BEIGE = hex("#FAFAF9"), MUTED = hex("#8B9097"), GOLD = hex("#F2B47F"), GREEN = hex("#2E7A55"), RUST = hex("#B4540A"), WHITE = rgb(1, 1, 1);
+const INK = hex("#1C2B36"), BROWN = hex("#A8834A"), GREY = hex("#56636A"), LINE = hex("#CFD5DB"), SOFT = hex("#E5E0D5"),
+  BEIGE = hex("#FAFBFC"), MUTED = hex("#8C979E"), GOLD = hex("#D9BE93"), GREEN = hex("#2F6B4F"), RUST = hex("#8A6A36"), WHITE = rgb(1, 1, 1);
 const mm = (v: number) => v * 2.8346;
 
 async function loadLogo(pdf: PDFDocument, logo: unknown): Promise<PDFImage | null> {
@@ -376,7 +376,7 @@ export async function renderDocPdf(doc: PrintDoc, company: Company): Promise<Uin
   all.forEach((pg, i) => {
     page = pg;
     const top = mm(25);
-    L(ML, R, top, hex("#E5E3DE"));
+    L(ML, R, top, hex("#E1E5EA"));
     cols.forEach(([h, ls], ci) => {
       let fy = top - 10;
       T(h, ML + ci * (CW / 3), fy, 7, bold);

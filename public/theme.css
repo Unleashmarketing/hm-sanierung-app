@@ -1,3 +1,14 @@
-/* HM Hub · gemeinsame Feinheiten für die Rechner-Seiten (nach deren eigenen Styles geladen) */
+/* HM Hub · Feinheiten für Angebotstool-Seiten (nach deren eigenen Styles geladen) */
 .new-btn,.btn-settings,.open-btn,.editor-head .back,.btn,button{letter-spacing:normal!important;text-transform:none!important}
 [hidden]{display:none!important}
+@media screen{
+body{background:#F4F6F8}
+/* Übersicht: eigene dunkle Kopfzeile entfällt, die Hub-Navigation übernimmt */
+body > .topbar{display:none!important}
+/* Rechner: heller Kopf in der Eingabespalte */
+.editor-head{background:#fff!important;color:#1F2A2E!important;border-bottom:1px solid #E1E5EA!important;position:static!important}
+.editor-head .sub{color:#56636A!important}
+.editor-head .back{display:none!important}
+.editor-panel{background:#fff!important}
+.preview-panel{background:#E6EAEE!important}
+}

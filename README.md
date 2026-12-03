@@ -8,6 +8,8 @@ Ein Cloudflare Worker (`hm-sanierung-app`) liefert die Seiten aus `public/` aus 
 
 | Teil | Wo | Was |
 |---|---|---|
+| Navigation | `public/hub.js`, `public/hub.css` | Gemeinsame Leiste oben auf allen Seiten (Übersicht, Angebotstool mit Unterreitern, Produktkatalog, Büro-Akademie) |
+| Produktkatalog | `public/katalog/` | Katalog-Generator mit 468 Produktbildern, gespeicherte Kataloge über `/api/kataloge` |
 | Seiten | `public/` | `index.html` (Hub-Start), `app.html` (Angebotsübersicht + Einstellungen), `angebot.html` (Entrümpelung), `bad.html` (Bad), `umzug.html` (einmaliger Datenumzug) |
 | App | `public/manifest.webmanifest`, `public/sw.js`, `public/pwa.js` | Installierbar als App, Icons in `public/icons/` |
 | Worker | `src/index.ts` | Router: statische Dateien oder API, Login-Prüfung für alles außer `login.html`, Icons und App-Dateien |
@@ -16,7 +18,7 @@ Ein Cloudflare Worker (`hm-sanierung-app`) liefert die Seiten aus `public/` aus 
 | PDF | `lib/pdf.ts` | Angebots-PDF mit pdf-lib |
 | Login | `lib/auth.ts`, `public/login.html` | Gemeinsames Passwort, danach signiertes Cookie (400 Tage, verlängert sich bei Nutzung); max. 10 Fehlversuche je IP in 15 Min. |
 
-API-Endpunkte: `POST /api/assistant` (Dashboard-Assistent), `POST /api/login`, `POST /api/logout`, `GET /api/state`, `PUT /api/settings`, `PUT /api/meta`, `PUT|DELETE /api/offers/:key`, `POST /api/angebot-pdf`, `POST /api/ki-angebot`, `POST /api/import`.
+API-Endpunkte: `GET /api/me`, `GET /api/kataloge`, `PUT|DELETE /api/kataloge/:id`, `POST /api/assistant` (Dashboard-Assistent), `POST /api/login`, `POST /api/logout`, `GET /api/state`, `PUT /api/settings`, `PUT /api/meta`, `PUT|DELETE /api/offers/:key`, `POST /api/angebot-pdf`, `POST /api/ki-angebot`, `POST /api/import`.
 
 ## Einrichtung
 

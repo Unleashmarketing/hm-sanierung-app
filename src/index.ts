@@ -10,6 +10,7 @@ import * as pdf from "./angebot-pdf";
 import * as ki from "./ki-angebot";
 import * as importer from "./import";
 import * as assistant from "./assistant";
+import * as kataloge from "./kataloge";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handler = (ctx: any) => Promise<Response> | Response;
@@ -24,6 +25,9 @@ const ROUTES: Route[] = [
   { path: /^\/api\/ki-angebot$/, methods: { POST: ki.onRequestPost } },
   { path: /^\/api\/import$/, methods: { POST: importer.onRequestPost } },
   { path: /^\/api\/assistant$/, methods: { POST: assistant.onRequestPost } },
+  { path: /^\/api\/me$/, methods: { GET: (c: { data: { user: string } }) => Response.json({ user: c.data.user }) } },
+  { path: /^\/api\/kataloge$/, methods: { GET: kataloge.onRequestList } },
+  { path: /^\/api\/kataloge\/(?<id>[^/]+)$/, methods: { PUT: kataloge.onRequestPut, DELETE: kataloge.onRequestDelete } },
 ];
 
 const json = (body: unknown, status: number, headers: Record<string, string> = {}) =>
