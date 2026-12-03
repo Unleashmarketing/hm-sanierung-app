@@ -19,7 +19,7 @@ API-Endpunkte: `GET /api/state`, `PUT /api/settings`, `PUT /api/meta`, `PUT|DELE
 
 1. **Datenbank anlegen:** Cloudflare-Dashboard → Storage & Databases → D1 → „Create“, Name `hm-hub`. Die angezeigte Database-ID in `wrangler.toml` bei `database_id` eintragen.
 2. **Tabellen anlegen:** In D1 → `hm-hub` → Console den Inhalt von `migrations/0001_init.sql` ausführen (oder `npm run db:init`).
-3. **Pages-Projekt:** Workers & Pages → Create → Pages → „Connect to Git“ → Repo `hm-hub` wählen. Build-Befehl leer lassen, Ausgabeordner `public`. Nach dem ersten Deploy läuft der Hub unter `hm-hub.pages.dev`.
+3. **Pages-Projekt:** Workers & Pages → Create → Pages → „Connect to Git“ → Repo `hm-sanierung-app` wählen, Projektname `hm-hub`. Build-Befehl leer lassen, Ausgabeordner `public`. Nach dem ersten Deploy läuft der Hub unter `hm-hub.pages.dev`.
 4. **Datenbank verbinden:** Pages-Projekt → Settings → Bindings → D1 database → Variable `DB` → Datenbank `hm-hub`.
 5. **Login (Cloudflare Access):** Zero Trust → Access → Applications → Add → Self-hosted. Domain `hm-hub.pages.dev`. Policy „Allow“ mit den E-Mail-Adressen der Mitarbeiter, Login per „One-time PIN“ (Code per Mail).
    Danach in der Anwendung den **Application Audience (AUD) Tag** kopieren.
