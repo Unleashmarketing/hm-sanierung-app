@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Umzug · HM Hub</title>
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<style>
+:root{--navy:#1C2B36;--accent:#9C6B2E;--accent-dark:#7C5322;--border:#DCD7CC;--muted:#5C6670}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#E9E6DE;color:#20262B;padding:clamp(20px,5vw,56px) 16px}
+.box{max-width:640px;margin:0 auto;background:#fff;border:1px solid var(--border);border-radius:6px;padding:28px}
+h1{font:700 1.8rem/1.1 'Source Serif 4',Georgia,serif;color:var(--navy);margin-bottom:8px}
+p{color:var(--muted);margin-bottom:14px}
+ol{margin:0 0 18px 20px;color:var(--muted)}
+button,label.file{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--navy);font:600 .92rem inherit;cursor:pointer;margin:4px 8px 4px 0}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,label.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#log{margin-top:16px;padding:14px;background:#FAF7F0;border-radius:6px;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;min-height:60px}
+a{color:var(--accent-dark)}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Umzug aus dem alten Angebotstool</h1>
+  <p>Holt Einstellungen, alle Angebote und den Nummernzähler aus der alten Lovable-App und legt sie im Hub ab. Das muss nur einmal gemacht werden.</p>
+  <ol>
+    <li>„Alte Daten laden“ drücken und die Anzahl prüfen.</li>
+    <li>„In den Hub übernehmen“ drücken.</li>
+  </ol>
+  <button id="load" class="main" type="button">Alte Daten laden</button>
+  <label class="file">Oder JSON-Datei wählen<input id="file" type="file" accept="application/json" hidden></label>
+  <button id="go" type="button" disabled>In den Hub übernehmen</button>
+  <div id="log" aria-live="polite">Noch nichts geladen.</div>
+  <p style="margin-top:16px"><a href="/">← Zurück zum Hub</a></p>
+</div>
+<script>
+{
+  const OLD = { url: 'https://ssmzkybcamgvovbztrqt.supabase.co/rest/v1/hm_shared', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNzbXpreWJjYW1ndm92Ynp0cnF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyODQ1MDIsImV4cCI6MjA5OTg2MDUwMn0.Zas0rMdtrxKYK_k-RF1LB6tk5iBZY6FU6E7_NleqvQA' };
+  const log = document.getElementById('log');
+  const go = document.getElementById('go');
+  let payload = null;
+
+  async function oldRow(name){
+    const res = await fetch(OLD.url + '?name=eq.' + name + '&select=data', { headers: { apikey: OLD.key, Authorization: 'Bearer ' + OLD.key } });
+    if (!res.ok) throw new Error('Altes Tool antwortet mit Fehler ' + res.status);
+    const rows = await res.json();
+    return rows[0] ? rows[0].data : null;
+  }
+  function show(p){
+    const drafts = Array.isArray(p.drafts) ? p.drafts : [];
+    const done = drafts.filter(d => d && d.done).length;
+    const bad = drafts.filter(d => d && d.type === 'bad').length;
+    log.textContent = 'Gefunden:\n' +
+      '• ' + drafts.length + ' Angebote (' + (drafts.length - done) + ' offen, ' + done + ' erledigt; ' + bad + ' davon Bad)\n' +
+      '• Einstellungen: ' + (p.settings ? 'ja' : 'nein') + '\n' +
+      '• Letzte Angebotsnummer: ' + (p.lastId || '–');
+    payload = p;
+    go.disabled = !drafts.length && !p.settings;
+  }
+  document.getElementById('load').addEventListener('click', async () => {
+    log.textContent = 'Lade …';
+    try {
+      const [settings, drafts, meta] = await Promise.all([oldRow('settings'), oldRow('drafts'), oldRow('meta')]);
+      show({ settings, drafts: Array.isArray(drafts) ? drafts : (drafts && drafts.list) || [], lastId: meta && meta.lastId });
+    } catch (e) {
+      log.textContent = 'Laden fehlgeschlagen: ' + e.message + '\nAlternative: Daten als JSON-Datei exportieren und oben auswählen.';
+    }
+  });
+  document.getElementById('file').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const p = JSON.parse(await f.text()); show({ settings: p.settings, drafts: p.drafts, lastId: p.lastId || (p.meta && p.meta.lastId) }); }
+    catch (err) { log.textContent = 'Datei konnte nicht gelesen werden: ' + err.message; }
+  });
+  go.addEventListener('click', async () => {
+    if (!payload) return;
+    go.disabled = true;
+    log.textContent += '\n\nÜbernehme …';
+    try {
+      const res = await fetch('/api/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+      const r = await res.json();
+      if (!res.ok) throw new Error(r.error || ('Fehler ' + res.status));
+      log.textContent += '\nFertig: ' + r.offers + ' Angebote übernommen' + (r.skipped ? ', ' + r.skipped + ' ohne Nummer übersprungen' : '') + '.';
+      try { localStorage.clear(); } catch (e) {}
+    } catch (e) {
+      log.textContent += '\nFehler: ' + e.message;
+      go.disabled = false;
+    }
+  });
+}
+</script>
+</body>
+</html>

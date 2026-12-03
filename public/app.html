@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1C2B36">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HM Hub">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angebote · HM Hub</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700;8..60,800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+:root{
+  --navy:#1C2B36;
+  --navy-dark:#101A21;
+  --accent:#9C6B2E;
+  --accent-dark:#7C5322;
+  --accent-soft:#F1E7D6;
+  --cream:#FFFFFF;
+  --warm-grey:#DAD5C9;
+  --text:#20262B;
+  --text-muted:#5C6670;
+  --border:#DCD7CC;
+  --success:#4B6B4E;
+  --danger:#8B3A2B;
+  --radius:4px;
+  --font-display:'Source Serif 4', Georgia, serif;
+  --font-body:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:'IBM Plex Mono', 'SF Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font-body);
+  background:#E9E6DE;
+  color:var(--text);
+  min-height:100vh;
+}
+.wrap{
+  max-width:920px;
+  margin:0 auto;
+  padding:0 0 60px;
+}
+.topbar{
+  background:var(--navy);
+  color:#fff;
+  padding:20px 32px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  border-bottom:2px solid var(--accent);
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+.topbar img{width:40px;height:40px;flex-shrink:0;border-radius:6px;display:block}
+.hub-link{flex-shrink:0;border-radius:6px}
+.hub-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.topbar h1{font-family:var(--font-display);font-size:1.3rem;font-weight:700;letter-spacing:-0.01em}
+.topbar .sub{font-family:var(--font-mono);font-size:0.68rem;color:#9FA9B2;text-transform:uppercase;letter-spacing:0.12em;margin-top:3px}
+.topbar .new-btn{
+  margin-left:auto;
+  background:var(--accent);
+  color:#fff;
+  text-decoration:none;
+  font-weight:600;
+  font-size:0.78rem;
+  letter-spacing:0.05em;
+  text-transform:uppercase;
+  padding:11px 20px;
+  border-radius:var(--radius);
+  white-space:nowrap;
+  transition:background .15s;
+}
+.topbar .new-btn:hover{background:var(--accent-dark)}
+.new-menu{position:relative}
+.new-menu .new-btn{cursor:default;display:inline-block}
+.new-menu-list{display:none;position:absolute;right:0;top:100%;padding-top:6px;z-index:600;min-width:240px}
+.new-menu:hover .new-menu-list,.new-menu:focus-within .new-menu-list{display:block}
+.new-menu-list a{display:block;background:#fff;border:1px solid var(--border);border-top:none;padding:12px 16px;color:var(--navy);text-decoration:none;font-weight:600;font-size:0.88rem}
+.new-menu-list a:first-child{border-top:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 10px 28px rgba(28,43,54,.18)}
+.new-menu-list a:last-child{border-radius:0 0 var(--radius) var(--radius)}
+.new-menu-list a:hover{background:var(--accent-soft);color:var(--accent-dark)}
+.new-menu-list small{display:block;font-weight:400;color:var(--text-muted);font-size:0.74rem;margin-top:2px}
+
+.content{padding:28px 24px 0}
+
+.card{
+  background:var(--cream);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin-bottom:16px;
+  overflow:hidden;
+}
+.card-head{
+  padding:15px 22px;
+  background:transparent;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  cursor:pointer;
+  user-select:none;
+}
+.card-head h2{
+  font-family:var(--font-display);
+  font-size:1.02rem;
+  font-weight:600;
+  color:var(--navy);
+  letter-spacing:-0.005em;
+}
+.card-head .chev{color:var(--text-muted);font-family:var(--font-mono);font-size:0.8rem;transition:transform .2s}
+.card.expanded .card-head .chev{transform:rotate(180deg)}
+.card-body{display:none;padding:20px 22px 24px}
+.card.expanded .card-body{display:block}
+.card.static .card-body{display:block}
+.card.static .card-head{cursor:default}
+.card.static .card-head .chev{display:none}
+
+.field-grid{
+  display:grid;
+  grid-template-columns:1fr 130px 74px;
+  gap:10px;
+  align-items:center;
+  padding:7px 0;
+  border-bottom:1px solid #EFEBE2;
+}
+.field-grid:last-child{border-bottom:none}
+.field-grid label{font-size:0.87rem;font-weight:500;color:var(--text)}
+.field-grid input{
+  width:100%;
+  padding:7px 10px;
+  border:1px solid var(--border);
+  border-radius:3px;
+  font-family:var(--font-mono);
+  font-size:0.86rem;
+  text-align:right;
+  background:#FBFAF7;
+  color:var(--navy);
+}
+.field-grid input:focus{outline:none;border-color:var(--accent);background:#fff}
+.field-grid .unit{font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)}
+
+.company-field{margin-bottom:14px}
+.company-field label{
+  display:block;
+  font-size:0.68rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--text-muted);
+  margin-bottom:6px;
+}
+.company-field input{
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--border);
+  border-radius:3px;
+  font-family:var(--font-body);
+  font-size:0.9rem;
+  background:#FBFAF7;
+}
+.company-field input:focus{outline:none;border-color:var(--accent);background:#fff}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.cat-list{display:flex;flex-direction:column;gap:1px;margin-bottom:16px;border:1px solid var(--border);border-radius:3px;overflow:hidden}
+.cat-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+  padding:10px 14px;
+  font-size:0.87rem;
+  font-weight:500;
+  color:var(--navy);
+}
+.cat-item:last-child{border-bottom:none}
+.cat-item.fixed{color:var(--text-muted)}
+.cat-item .tag{
+  font-family:var(--font-mono);
+  font-size:0.62rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  color:var(--accent-dark);
+  border:1px solid var(--accent-soft);
+  padding:2px 7px;
+  border-radius:2px;
+  margin-left:10px;
+}
+.cat-item .del-x{color:var(--danger);cursor:pointer;font-weight:bold;font-size:1.1rem;padding:0 4px;line-height:1}
+.cat-item .del-x:hover{opacity:0.6}
+.cat-add{display:flex;gap:8px}
+.cat-add input{
+  flex:1;
+  padding:9px 11px;
+  border:1px solid var(--border);
+  border-radius:3px;
+  font-family:var(--font-body);
+  font-size:0.87rem;
+  background:#FBFAF7;
+}
+.cat-add input:focus{outline:none;border-color:var(--accent);background:#fff}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:10px 18px;
+  border:1px solid transparent;
+  border-radius:var(--radius);
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:0.78rem;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  cursor:pointer;
+  transition:background 0.15s, border-color 0.15s;
+  color:#fff;
+}
+.btn-add{background:var(--navy)}
+.btn-add:hover{background:var(--navy-dark)}
+.btn-save{background:var(--accent);font-size:0.82rem;padding:14px 22px;width:100%;margin-top:8px}
+.btn-save:hover{background:var(--accent-dark)}
+.btn-reset{
+  background:transparent;
+  color:var(--danger);
+  border:1px solid var(--danger);
+  font-size:0.72rem;
+  padding:8px 14px;
+}
+.btn-reset:hover{background:#F7EEEC}
+
+.hint{font-size:0.78rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5}
+
+.drafts-list{display:flex;flex-direction:column;gap:1px;border:1px solid var(--border);border-radius:3px;overflow:hidden}
+.draft-item{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+  padding:13px 16px;
+}
+.draft-item:last-child{border-bottom:none}
+.draft-item .info{flex:1;min-width:0}
+.draft-item .name{font-family:var(--font-display);font-weight:600;color:var(--navy);font-size:0.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft-item .meta{font-size:0.74rem;color:var(--text-muted);margin-top:2px}
+.draft-item .total{font-family:var(--font-mono);font-weight:600;color:var(--accent-dark);font-size:0.92rem;white-space:nowrap;text-align:right}
+.draft-item .total .total-net{font-size:0.72rem;font-weight:500;color:var(--text-muted)}
+.draft-item .offer-id{font-family:var(--font-mono);font-size:0.72rem;font-weight:500;color:var(--text-muted);margin-bottom:2px}
+.draft-item .actions{display:flex;gap:6px;flex-shrink:0}
+.draft-item a.open-btn{
+  background:var(--navy);
+  color:#fff;
+  text-decoration:none;
+  font-size:0.72rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  padding:8px 12px;
+  border-radius:3px;
+  white-space:nowrap;
+}
+.draft-item a.open-btn:hover{background:var(--navy-dark)}
+.draft-item .del-btn{
+  background:transparent;
+  color:var(--danger);
+  border:1px solid var(--danger);
+  font-size:0.72rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  padding:8px 10px;
+  border-radius:3px;
+  cursor:pointer;
+}
+.draft-item .del-btn:hover{background:#F7EEEC}
+.empty-state{
+  text-align:center;
+  color:var(--text-muted);
+  font-style:italic;
+  font-size:0.85rem;
+  padding:28px 0;
+  border:1px dashed var(--border);
+  border-radius:3px;
+}
+
+#flash-msg{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);
+  background:var(--navy);color:#fff;padding:11px 22px;border-radius:3px;
+  font-weight:600;font-size:0.82rem;letter-spacing:0.02em;z-index:9999;
+  border-left:3px solid var(--success);
+  transition:opacity 0.3s;opacity:0;pointer-events:none;
+}
+
+.btn-settings{
+  margin-left:auto;
+  background:transparent;
+  color:#fff;
+  border:1px solid rgba(255,255,255,0.3);
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:0.78rem;
+  letter-spacing:0.05em;
+  text-transform:uppercase;
+  padding:10px 18px;
+  border-radius:var(--radius);
+  cursor:pointer;
+  transition:background .15s;
+}
+.btn-settings:hover{background:rgba(255,255,255,0.08)}
+
+/* ========== EINSTELLUNGEN-MODAL ========== */
+.modal-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(16,20,24,0.55);
+  z-index:1000;
+  align-items:center;
+  justify-content:center;
+  padding:32px;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--cream);
+  width:100%;
+  max-width:860px;
+  height:82vh;
+  max-height:720px;
+  border-radius:var(--radius);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,0.35);
+}
+.modal-header{
+  background:var(--navy);
+  color:#fff;
+  padding:16px 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:2px solid var(--accent);
+  flex-shrink:0;
+}
+.modal-header h2{font-family:var(--font-display);font-size:1.1rem;font-weight:600}
+.modal-close{
+  background:none;
+  border:none;
+  color:#fff;
+  font-size:1.4rem;
+  line-height:1;
+  cursor:pointer;
+  padding:0 4px;
+  opacity:0.8;
+}
+.modal-close:hover{opacity:1}
+.modal-body{
+  flex:1;
+  display:flex;
+  overflow:hidden;
+  min-height:0;
+}
+.modal-nav{
+  width:210px;
+  flex-shrink:0;
+  background:#F3F1EC;
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  padding:10px 0;
+}
+.modal-nav-item{
+  display:block;
+  width:100%;
+  text-align:left;
+  background:none;
+  border:none;
+  border-left:3px solid transparent;
+  padding:10px 18px;
+  font-family:var(--font-body);
+  font-size:0.83rem;
+  font-weight:500;
+  color:var(--text-muted);
+  cursor:pointer;
+}
+.modal-nav-item:hover{background:#EAE7DE;color:var(--navy)}
+.modal-nav-item.active{
+  border-left-color:var(--accent);
+  background:#fff;
+  color:var(--navy);
+  font-weight:600;
+}
+.modal-panels{
+  flex:1;
+  overflow-y:auto;
+  padding:22px 26px;
+}
+.modal-panel{display:none}
+.modal-panel.active{display:block}
+.modal-panel h3{
+  font-family:var(--font-display);
+  font-size:1.05rem;
+  font-weight:600;
+  color:var(--navy);
+  margin-bottom:16px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.modal-footer{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:14px 22px;
+  border-top:1px solid var(--border);
+  background:#fff;
+  flex-shrink:0;
+}
+.modal-footer-spacer{flex:1}
+.btn-ghost{
+  background:transparent;
+  color:var(--navy);
+  border:1px solid var(--border);
+  padding:10px 18px;
+}
+.btn-ghost:hover{background:#F3F1EC}
+
+/* ---- Übersicht im Reiter-Stil ---- */
+.ov-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:8px 0 18px}
+.ov-title{font-family:var(--font-display);font-size:1.9rem;font-weight:600;color:var(--navy);margin:0}
+.ov-sub{color:var(--text-muted);font-size:0.85rem;margin-top:4px}
+.ov-search{width:320px;max-width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font:inherit;font-size:0.88rem}
+.ov-search:focus{outline:none;border-color:var(--accent)}
+.ov-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.ov-tab{appearance:none;border:0;background:none;padding:12px 14px 10px;font:600 0.88rem inherit;color:var(--text-muted);border-bottom:3px solid transparent;cursor:pointer;margin-bottom:-1px}
+.ov-tab span{display:inline-block;min-width:20px;padding:1px 7px;margin-left:6px;border-radius:10px;background:#EFEBE3;font-size:0.72rem;color:var(--navy)}
+.ov-tab.on{color:var(--accent-dark,var(--accent));border-bottom-color:var(--accent)}
+.ov-list{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.ov-list .drafts-list{border:0!important;border-radius:0!important}
+.ov-list .draft-item{cursor:pointer;transition:background .12s}
+.ov-list .draft-item:hover{background:#FBF8F2}
+.ov-list .done-btn{background:transparent!important;color:var(--success)!important;border-color:var(--success)!important}
+.ov-list .del-btn:not(.done-btn){border-color:transparent!important;background:transparent!important;color:var(--text-muted)!important}
+.ov-list .del-btn:not(.done-btn):hover{color:#B03A2E!important}
+@media (max-width:700px){.ov-head{flex-direction:column;align-items:stretch}.ov-search{width:100%}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="/" class="hub-link" title="Zurück zum HM Hub"><img src="/icons/icon-192.png" alt="HM Hub"></a>
+  <div>
+    <h1>Angebote</h1>
+    <div class="sub"><a href="/" style="color:inherit;text-decoration:none">HM Hub</a> · Übersicht</div>
+  </div>
+  <button class="btn-settings" onclick="openSettings()">Einstellungen</button>
+  <div class="new-menu">
+    <span class="new-btn" tabindex="0">+ Neues Angebot ▾</span>
+    <div class="new-menu-list">
+      <a href="angebot.html">Entrümpelung<small>Bisheriger Angebotsrechner</small></a>
+      <a href="bad.html">Badsanierung<small>Rechner mit 3 Paketen</small></a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="content">
+
+    <div class="ov-head">
+      <div><h2 class="ov-title">Angebote</h2><div class="ov-sub">Alle Angebote, automatisch gespeichert</div></div>
+      <input type="search" id="ov-search" class="ov-search" placeholder="Suchen nach Name, Nummer, Anlass …">
+    </div>
+    <div class="ov-tabs">
+      <button type="button" class="ov-tab on" data-ov="drafts-list">Aktiv <span id="cnt-active">0</span></button>
+      <button type="button" class="ov-tab" data-ov="done-list">Erledigt <span id="cnt-done">0</span></button>
+    </div>
+    <div class="ov-list">
+      <div class="drafts-list" id="drafts-list"></div>
+      <div class="drafts-list" id="done-list" hidden></div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ========== EINSTELLUNGEN-MODAL ========== -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Einstellungen</h2>
+      <button class="modal-close" onclick="closeSettings()" aria-label="Schließen">×</button>
+    </div>
+    <div class="modal-body">
+      <nav class="modal-nav" id="modal-nav"></nav>
+      <div class="modal-panels" id="modal-panels">
+        <div class="modal-panel" data-panel="company">
+          <h3>Firmendaten</h3>
+          <div class="row-2">
+            <div class="company-field"><label>Firmenname</label><input type="text" id="comp-name"></div>
+            <div class="company-field"><label>Geschäftsführer</label><input type="text" id="comp-gf"></div>
+          </div>
+          <div class="row-2">
+            <div class="company-field"><label>Straße</label><input type="text" id="comp-strasse"></div>
+            <div class="company-field"><label>PLZ / Ort</label><input type="text" id="comp-plzort"></div>
+          </div>
+          <div class="row-2">
+            <div class="company-field"><label>Telefon</label><input type="text" id="comp-tel"></div>
+            <div class="company-field"><label>Mobil</label><input type="text" id="comp-mobil"></div>
+          </div>
+          <div class="row-2">
+            <div class="company-field"><label>E-Mail</label><input type="text" id="comp-email"></div>
+            <div class="company-field"><label>USt-IdNr.</label><input type="text" id="comp-ustid"></div>
+          </div>
+          <div class="company-field"><label>Logo-Datei (Pfad/Dateiname)</label><input type="text" id="comp-logo"></div>
+        </div>
+
+        <div class="modal-panel" data-panel="categories">
+          <h3>Kategorien für eigene Positionen</h3>
+          <p class="hint">Die 5 Leistungsarten sind fest vorgegeben. Eigene Kategorien kannst du frei anlegen und wieder entfernen — sie stehen dann im Angebotsersteller bei „Eigene Positionen“ zur Auswahl.</p>
+          <div class="cat-list" id="cat-list"></div>
+          <div class="cat-add">
+            <input type="text" id="cat-new-input" placeholder="z. B. Elektroarbeiten">
+            <button class="btn btn-add" style="width:auto" onclick="handleAddCategory()">+ Hinzufügen</button>
+          </div>
+        </div>
+
+        <!-- Preisgruppen-Panels werden hier dynamisch eingefügt -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-reset" onclick="handleReset()">Werkseinstellungen wiederherstellen</button>
+      <div class="modal-footer-spacer"></div>
+      <button class="btn btn-ghost" onclick="closeSettings()">Schließen</button>
+      <button class="btn btn-save" style="width:auto" onclick="handleSaveAll()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div id="flash-msg"></div>
+
+<script src="config.js"></script>
+<script>
+'use strict';
+
+let settings = loadSettings();
+
+function init(){
+  renderCompany();
+  renderCategories();
+  renderPriceGroups();
+  buildModalNav();
+  renderDrafts();
+}
+
+/* ---------- Einstellungen-Modal ---------- */
+const MODAL_SECTIONS = [
+  {key:'company', label:'Firmendaten'},
+  {key:'categories', label:'Kategorien'}
+].concat(PRICE_GROUPS.map(g => ({key:g.key, label:g.label})));
+
+function buildModalNav(){
+  const nav = document.getElementById('modal-nav');
+  nav.innerHTML = MODAL_SECTIONS.map((s, i) =>
+    `<button class="modal-nav-item${i===0?' active':''}" data-panel-target="${s.key}" onclick="showModalPanel('${s.key}')">${escapeHtml(s.label)}</button>`
+  ).join('');
+}
+function showModalPanel(key){
+  document.querySelectorAll('.modal-nav-item').forEach(el => el.classList.toggle('active', el.dataset.panelTarget === key));
+  document.querySelectorAll('.modal-panel').forEach(el => el.classList.toggle('active', el.dataset.panel === key));
+}
+function openSettings(){
+  document.getElementById('settings-modal').classList.add('open');
+  showModalPanel('company');
+}
+function closeSettings(){
+  document.getElementById('settings-modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSettings();
+});
+document.getElementById('settings-modal').addEventListener('click', e => {
+  if (e.target.id === 'settings-modal') closeSettings();
+});
+
+/* ---------- Firmendaten ---------- */
+function renderCompany(){
+  document.getElementById('comp-name').value    = settings.company.name;
+  document.getElementById('comp-gf').value       = settings.company.geschaeftsfuehrer;
+  document.getElementById('comp-strasse').value  = settings.company.strasse;
+  document.getElementById('comp-plzort').value   = settings.company.plzOrt;
+  document.getElementById('comp-tel').value      = settings.company.tel;
+  document.getElementById('comp-mobil').value    = settings.company.mobil;
+  document.getElementById('comp-email').value    = settings.company.email;
+  document.getElementById('comp-ustid').value    = settings.company.ustid;
+  document.getElementById('comp-logo').value     = settings.company.logo;
+}
+function readCompanyForm(){
+  return {
+    name:              document.getElementById('comp-name').value.trim(),
+    geschaeftsfuehrer: document.getElementById('comp-gf').value.trim(),
+    strasse:           document.getElementById('comp-strasse').value.trim(),
+    plzOrt:            document.getElementById('comp-plzort').value.trim(),
+    tel:               document.getElementById('comp-tel').value.trim(),
+    mobil:             document.getElementById('comp-mobil').value.trim(),
+    email:             document.getElementById('comp-email').value.trim(),
+    ustid:             document.getElementById('comp-ustid').value.trim(),
+    logo:              document.getElementById('comp-logo').value.trim() || 'HM Logo.png'
+  };
+}
+
+/* ---------- Kategorien ---------- */
+function renderCategories(){
+  const list = document.getElementById('cat-list');
+  let html = '';
+  FIXED_CATEGORIES.forEach(c => {
+    html += `<div class="cat-item fixed"><span>${escapeHtml(c.label)}<span class="tag">fest</span></span></div>`;
+  });
+  settings.categories.forEach(c => {
+    html += `<div class="cat-item">
+      <span>${escapeHtml(c.label)}<span class="tag">eigene</span></span>
+      <span class="del-x" onclick="handleRemoveCategory('${c.id}')" title="Entfernen">×</span>
+    </div>`;
+  });
+  list.innerHTML = html;
+}
+function handleAddCategory(){
+  const input = document.getElementById('cat-new-input');
+  const cat = addCustomCategory(input.value);
+  if (!cat){ flash('Bitte einen Namen eingeben.'); return; }
+  settings = loadSettings();
+  input.value = '';
+  renderCategories();
+  flash('Kategorie „' + cat.label + '“ hinzugefügt ✓');
+}
+function handleRemoveCategory(id){
+  if (!confirm('Diese Kategorie wirklich entfernen? Bereits gespeicherte Angebote behalten ihre Zuordnung als Text.')) return;
+  removeCustomCategory(id);
+  settings = loadSettings();
+  renderCategories();
+}
+
+/* ---------- Preisgruppen ---------- */
+function renderPriceGroups(){
+  const container = document.getElementById('modal-panels');
+  document.querySelectorAll('.modal-panel[data-price-panel]').forEach(el => el.remove());
+  container.insertAdjacentHTML('beforeend', PRICE_GROUPS.map(group => `
+    <div class="modal-panel" data-panel="${group.key}" data-price-panel>
+      <h3>${escapeHtml(group.label)}</h3>
+      ${group.fields.map(f => `
+        <div class="field-grid">
+          <label>${escapeHtml(f.label)}</label>
+          <input type="number" step="0.01" id="price_${f.id}" value="${settings.prices[f.id]}">
+          <span class="unit">${escapeHtml(f.unit)}</span>
+        </div>
+      `).join('')}
+    </div>
+  `).join(''));
+}
+function readPricesForm(){
+  const prices = {};
+  PRICE_GROUPS.forEach(group => {
+    group.fields.forEach(f => {
+      const el = document.getElementById('price_' + f.id);
+      const v = parseFloat(el.value);
+      prices[f.id] = isNaN(v) ? PRICE_DEFAULTS[f.id] : v;
+    });
+  });
+  return prices;
+}
+
+/* ---------- Speichern / Zurücksetzen ---------- */
+function handleSaveAll(){
+  settings.company = readCompanyForm();
+  settings.prices  = readPricesForm();
+  saveSettings(settings);
+  flash('Einstellungen gespeichert ✓');
+}
+function handleReset(){
+  if (!confirm('Wirklich alle Preise und Firmendaten auf Werkseinstellungen zurücksetzen? Eigene Kategorien bleiben erhalten.')) return;
+  const activeItem = document.querySelector('.modal-nav-item.active');
+  const activeKey = activeItem ? activeItem.dataset.panelTarget : 'company';
+  settings.prices  = Object.assign({}, PRICE_DEFAULTS);
+  settings.company = Object.assign({}, COMPANY_DEFAULTS);
+  saveSettings(settings);
+  renderCompany();
+  renderPriceGroups();
+  showModalPanel(activeKey);
+  flash('Werkseinstellungen wiederhergestellt ✓');
+}
+
+/* ---------- Entwürfe ---------- */
+function renderDrafts(){
+  const drafts = getDrafts();
+  const active = [];
+  const done = [];
+  drafts.forEach((d, i) => { (d.done ? done : active).push({d, i}); });
+
+  const q = ((document.getElementById('ov-search')||{}).value || '').toLowerCase().trim();
+  const hit = ({d}) => !q || [d.offerId, d.recipient, d.event, d.location].join(' ').toLowerCase().includes(q);
+  document.getElementById('cnt-active').textContent = active.length;
+  document.getElementById('cnt-done').textContent = done.length;
+  renderDraftBucket('drafts-list', active.filter(hit), false,
+    'Noch keine aktiven Angebote. Klicke oben rechts auf „+ Neues Angebot“, um zu starten.');
+  renderDraftBucket('done-list', done.filter(hit), true,
+    'Noch keine erledigten Angebote.');
+}
+function nettoOf(d){
+  const mwst = ((settings.prices && settings.prices.kon_mwst_pct) || 19) / 100;
+  return Math.round(((d.totalBrutto || 0) / (1 + mwst)) * 100) / 100;
+}
+function renderDraftBucket(elId, items, isDone, emptyMsg){
+  const list = document.getElementById(elId);
+  if (items.length === 0){ list.innerHTML = '<div class="empty-state">' + emptyMsg + '</div>'; return; }
+  list.innerHTML = items.map(({d, i}) => `
+    <div class="draft-item" data-href="${d.type === 'bad' ? 'bad.html' : 'angebot.html'}?draftIndex=${i}">
+      <div class="info">
+        <div class="offer-id">${escapeHtml(d.offerId || '')}</div>
+        <div class="name">${escapeHtml(d.recipient ? d.recipient.split('\n')[0] : (d.event || 'Ohne Empfänger'))}</div>
+        <div class="meta">${d.type === 'bad' ? 'Badsanierung · ' : ''}${escapeHtml(d.event || '')}${d.event ? ' · ' : ''}gespeichert ${escapeHtml(d.savedAt || '')}</div>
+      </div>
+      <div class="total">
+        <div class="total-net">${fmt(nettoOf(d))}</div>
+        <div>${fmt(d.totalBrutto)}</div>
+      </div>
+      <div class="actions">
+        <a class="open-btn" href="${d.type === 'bad' ? 'bad.html' : 'angebot.html'}?draftIndex=${i}">Öffnen</a>
+        <button class="del-btn done-btn" onclick="handleToggleDone(${i})">${isDone ? '↺ Wieder öffnen' : '✓ Erledigt'}</button>
+        <button class="del-btn" onclick="handleDeleteDraft(${i})">Löschen</button>
+      </div>
+    </div>
+  `).join('');
+}
+function handleToggleDone(i){
+  const drafts = getDrafts();
+  if (!drafts[i]) return;
+  drafts[i].done = !drafts[i].done;
+  saveDrafts(drafts);
+  renderDrafts();
+}
+function handleDeleteDraft(i){
+  if (!confirm('Dieses Angebot wirklich löschen?')) return;
+  const drafts = getDrafts();
+  drafts.splice(i, 1);
+  saveDrafts(drafts);
+  renderDrafts();
+}
+
+/* ---------- Übersicht: Reiter, Suche, ganze Zeile klickbar ---------- */
+document.querySelectorAll('.ov-tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.ov-tab').forEach(x => x.classList.toggle('on', x === b));
+  ['drafts-list','done-list'].forEach(id => document.getElementById(id).hidden = id !== b.dataset.ov);
+}));
+document.getElementById('ov-search').addEventListener('input', renderDrafts);
+document.addEventListener('click', e => {
+  const row = e.target.closest('.draft-item[data-href]');
+  if (row && !e.target.closest('a,button')) location.href = row.dataset.href;
+});
+
+/* ---------- Accordion ---------- */
+document.addEventListener('click', e => {
+  const head = e.target.closest('[data-card-head]');
+  if (!head) return;
+  head.closest('[data-card]').classList.toggle('expanded');
+});
+
+/* ---------- Flash ---------- */
+function flash(msg){
+  const f = document.getElementById('flash-msg');
+  f.textContent = msg;
+  f.style.opacity = '1';
+  clearTimeout(window._flashT);
+  window._flashT = setTimeout(() => { f.style.opacity = '0'; }, 1800);
+}
+
+HM_bootstrap().then(() => { settings = loadSettings(); init(); if (location.hash === '#einstellungen') openSettings(); });
+</script>
+<script src="/pwa.js"></script>
+</body>
+</html>

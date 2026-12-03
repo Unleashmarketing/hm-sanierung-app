@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1C2B36">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HM Hub">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HM Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1C2B36;--navy-dark:#101A21;--accent:#9C6B2E;--accent-dark:#7C5322;--accent-soft:#F1E7D6;
+  --orange:#E87A1A;--ground:#E9E6DE;--paper:#FFFFFF;--text:#20262B;--muted:#5C6670;--border:#DCD7CC;
+  --success:#4B6B4E;--radius:6px;
+  --font-display:'Source Serif 4',Georgia,serif;--font-body:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font-family:var(--font-body);background:var(--ground);color:var(--text);min-height:100vh;font-size:16px;line-height:1.5}
+a{color:inherit}
+.topbar{background:var(--navy);color:#fff;padding:14px max(4vw,16px);padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--accent);position:sticky;top:0;z-index:10}
+.topbar img{width:42px;height:42px;border-radius:8px;display:block}
+.brand b{display:block;font-family:var(--font-display);font-size:1.25rem;line-height:1.1}
+.brand span{font-size:.8rem;color:#9FA9B2}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.user{font-size:.82rem;color:#C9D1D8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--radius);border:1px solid transparent;font:600 .9rem var(--font-body);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:focus-visible,.tile:focus-visible,.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+
+main{max-width:1180px;margin:0 auto;padding:clamp(20px,3.5vw,40px) max(4vw,16px) 60px}
+.hello{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.hello h1{font-family:var(--font-display);font-size:clamp(30px,4.4vw,44px);line-height:1.05;color:var(--navy);text-wrap:balance}
+.hello p{color:var(--muted);margin-top:6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-line{background:var(--paper);color:var(--navy);border-color:var(--border)}
+.btn-line:hover{border-color:var(--accent)}
+
+.board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-bottom:34px}
+.panel{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.panel-head h2{font-family:var(--font-display);font-size:1.15rem;color:var(--navy)}
+.panel-head a{font-size:.86rem;font-weight:600;color:var(--accent-dark);text-decoration:none}
+.panel-head a:hover{text-decoration:underline}
+
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--border)}
+.fig{padding:18px 20px}
+.fig+.fig{border-left:1px solid var(--border)}
+.fig .v{font-family:var(--font-display);font-size:clamp(24px,3vw,34px);font-weight:700;color:var(--navy);line-height:1.1;white-space:nowrap}
+.fig .l{font-size:.82rem;color:var(--muted);margin-top:4px}
+
+.rows{list-style:none}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 20px;border-top:1px solid #EFEBE2;text-decoration:none}
+.rows li:first-child .row{border-top:0}
+.row:hover{background:#FBF8F2}
+.tag{font-size:.72rem;font-weight:700;padding:4px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent-dark);white-space:nowrap}
+.tag.bad{background:#E3ECEF;color:#2F5566}
+.row .who{font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .what{font-size:.84rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sum{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .sum small{display:block;font-weight:400;color:var(--muted);font-size:.76rem}
+.empty{padding:28px 20px;color:var(--muted)}
+
+.side{display:flex;flex-direction:column;gap:18px}
+.house{background:var(--navy);color:#fff;border-radius:var(--radius);padding:22px;position:relative;overflow:hidden;min-height:190px}
+.house h3{font-family:var(--font-display);font-size:1.2rem;margin-bottom:6px}
+.house p{color:#C9D1D8;font-size:.9rem;max-width:30ch}
+.house svg{position:absolute;right:-10px;bottom:-14px;width:190px;height:150px;opacity:.95}
+.house .btn{margin-top:14px;background:var(--orange);color:#fff}
+.house .btn:hover{background:#cf6a12}
+
+.sec-title{font-family:var(--font-display);font-size:1.35rem;color:var(--navy);margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-decoration:none;min-height:128px;transition:border-color .15s,transform .15s}
+a.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tile svg{width:30px;height:30px;color:var(--accent)}
+.tile b{font-size:1rem;color:var(--navy)}
+.tile span{font-size:.85rem;color:var(--muted)}
+.tile.soon{background:transparent;border-style:dashed;cursor:default}
+.tile.soon svg{color:#A8A296}
+.tile.soon b{color:#6E6A60}
+.soon-badge{align-self:flex-start;font-size:.72rem;font-weight:600;color:#6E6A60;border:1px solid #C9C3B5;border-radius:4px;padding:1px 7px;margin-top:auto}
+.note{font-size:.8rem;color:var(--muted);margin-top:28px}
+.loading{opacity:.55}
+
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}.house{min-height:0}.house svg{width:140px;height:110px}}
+@media(max-width:600px){
+  .user{display:none}
+  .brand span{display:none}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tile{padding:14px;min-height:0}
+  .tile span:not(.soon-badge){display:none}
+  .soon-badge{margin-top:4px}
+  .figs{grid-template-columns:minmax(0,1fr)}
+  .fig+.fig{border-left:0;border-top:1px solid var(--border)}
+  .fig{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 18px}
+  .row{grid-template-columns:minmax(0,1fr) auto;padding:12px 16px}
+  .row .tag{display:none}
+  .actions .btn{flex:1}
+}
+@media(prefers-reduced-motion:reduce){a.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <img src="/icons/icon-192.png" alt="">
+  <div class="brand"><b>HM Hub</b><span>HeinzelMänner GmbH</span></div>
+  <div class="top-right">
+    <span class="user" id="user"></span>
+    <button class="btn btn-ghost" type="button" data-install hidden>Als App installieren</button>
+  </div>
+</header>
+
+<main>
+  <section class="hello">
+    <div>
+      <h1 id="hello">Guten Tag</h1>
+      <p id="today"></p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="/angebot.html">+ Angebot Entrümpelung</a>
+      <a class="btn btn-line" href="/bad.html">+ Angebot Bad</a>
+    </div>
+  </section>
+
+  <section class="board">
+    <div class="panel loading" id="offers-panel">
+      <div class="panel-head"><h2>Offene Angebote</h2><a href="/app.html">Alle Angebote →</a></div>
+      <div class="figs">
+        <div class="fig"><div class="v" id="f-open">–</div><div class="l">offen</div></div>
+        <div class="fig"><div class="v" id="f-sum">–</div><div class="l">Volumen offen, brutto</div></div>
+        <div class="fig"><div class="v" id="f-done">–</div><div class="l">erledigt insgesamt</div></div>
+      </div>
+      <ul class="rows" id="recent"><li class="empty">Angebote werden geladen …</li></ul>
+    </div>
+
+    <div class="side">
+      <div class="house">
+        <h3>Neuer Auftrag?</h3>
+        <p>Beschreib den Auftrag in einem Satz, der KI-Assistent im Angebotsrechner füllt das Formular aus.</p>
+        <a class="btn" href="/angebot.html">Angebot starten</a>
+        <svg viewBox="0 0 190 150" aria-hidden="true">
+          <path d="M20 78 L95 18 L170 78" fill="none" stroke="#E87A1A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="44" y="72" width="102" height="78" fill="#26394A"/>
+          <path d="M66 92 v42 M66 112 h22 M88 92 v42 M104 134 v-42 l12 22 l12 -22 v42" fill="none" stroke="#E87A1A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Einstellungen</h2><a href="/app.html#einstellungen">Öffnen →</a></div>
+        <p style="padding:14px 20px 18px;color:var(--muted);font-size:.9rem">Preise, Firmendaten und eigene Kategorien gelten für alle Angebote und alle Mitarbeiter.</p>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="sec-title">Bereiche</h2>
+  <div class="tiles" id="tiles"></div>
+  <p class="note">Angemeldet über Cloudflare Access. Alle Angebote werden automatisch gespeichert und sind auf jedem Gerät gleich.</p>
+</main>
+
+<script src="/config.js"></script>
+<script>
+{
+  const I = {
+    doc:'<path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/>',
+    bath:'<path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z M6 12V6a2 2 0 0 1 4 0 M7 20l-1 2 M17 20l1 2"/>',
+    box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8"/>',
+    gear:'<path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/>',
+    users:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M16 3a4 4 0 0 1 0 8 M22 21a7 7 0 0 0-4-6"/>',
+    cal:'<path d="M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4"/>',
+    check:'<path d="M4 5h16v16H4z M8 13l3 3 5-6"/>',
+    grid:'<path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/>',
+    cap:'<path d="M2 9l10-5 10 5-10 5z M6 11v5c3 2 9 2 12 0v-5 M22 9v6"/>'
+  };
+  const TILES = [
+    {href:'/app.html', icon:'doc', t:'Angebote', d:'Alle Angebote suchen, öffnen, als erledigt markieren'},
+    {href:'/angebot.html', icon:'box', t:'Entrümpelung', d:'Rechner für Entrümpelung, Maler, Boden, Trockenbau, Abriss'},
+    {href:'/bad.html', icon:'bath', t:'Badsanierung', d:'Rechner mit drei Paketen und Zusatzleistungen'},
+    {href:'/app.html#einstellungen', icon:'gear', t:'Einstellungen', d:'Preise, Firmendaten, Kategorien'},
+    {icon:'users', t:'Kunden', d:'Kontakte und Verlauf je Kunde'},
+    {icon:'cal', t:'Termine', d:'Besichtigungen und Einsätze'},
+    {icon:'check', t:'To-dos', d:'Aufgaben im Team verteilen'},
+    {icon:'grid', t:'Produktkatalog', d:'Türen, Fenster, Bad, Fliesen'},
+    {icon:'cap', t:'Büro-Akademie', d:'Schulungen für neue Kollegen'}
+  ];
+  const svg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>';
+  document.getElementById('tiles').innerHTML = TILES.map(x => x.href
+    ? '<a class="tile" href="' + x.href + '">' + svg(x.icon) + '<b>' + x.t + '</b><span>' + x.d + '</span></a>'
+    : '<div class="tile soon">' + svg(x.icon) + '<b>' + x.t + '</b><span>' + x.d + '</span><span class="soon-badge">kommt bald</span></div>'
+  ).join('');
+
+  const now = new Date();
+  const h = now.getHours();
+  document.getElementById('hello').textContent = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  document.getElementById('today').textContent = now.toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+
+  const firstLine = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).filter(x => !/^(firma|z\.\s*h)/i.test(x))[0] || '';
+  const eur0 = n => new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR', maximumFractionDigits:0}).format(n || 0);
+
+  function render(){
+    const all = getDrafts();
+    const open = all.filter(d => !d.done);
+    const sum = open.reduce((a, d) => a + (Number(d.totalBrutto) || 0), 0);
+    document.getElementById('f-open').textContent = String(open.length);
+    document.getElementById('f-sum').textContent = eur0(sum);
+    document.getElementById('f-done').textContent = String(all.length - open.length);
+    const list = document.getElementById('recent');
+    if (!open.length){ list.innerHTML = '<li class="empty">Keine offenen Angebote. Leg oben ein neues an.</li>'; return; }
+    list.innerHTML = all.map((d, i) => ({d, i})).filter(x => !x.d.done).slice(0, 7).map(({d, i}) => {
+      const page = d.type === 'bad' ? '/bad.html' : '/angebot.html';
+      const who = firstLine(d.recipient) || 'Ohne Empfänger';
+      const what = [d.event, d.location].filter(Boolean).join(' · ') || '—';
+      return '<li><a class="row" href="' + page + '?draftIndex=' + i + '">' +
+        '<span class="tag' + (d.type === 'bad' ? ' bad' : '') + '">' + (d.type === 'bad' ? 'Bad' : 'Entr.') + '</span>' +
+        '<span><span class="who" style="display:block">' + escapeHtml(who) + '</span><span class="what" style="display:block">' + escapeHtml(what) + '</span></span>' +
+        '<span class="sum">' + escapeHtml(fmt(Number(d.totalBrutto) || 0)) + '<small>' + escapeHtml(d.offerId || '') + '</small></span></a></li>';
+    }).join('');
+  }
+
+  render();
+  HM_bootstrap().then(() => {
+    document.getElementById('offers-panel').classList.remove('loading');
+    if (HM_USER) document.getElementById('user').textContent = HM_USER;
+    render();
+  });
+}
+</script>
+<script src="/pwa.js"></script>
+</body>
+</html>

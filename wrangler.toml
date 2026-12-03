@@ -1,0 +1,16 @@
+# HM Sanierungs-Hub · Cloudflare Pages
+name = "hm-hub"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hm-hub"
+database_id = "BITTE-NACH-ANLEGEN-EINTRAGEN"
+migrations_dir = "migrations"
+
+[vars]
+# Werte aus Cloudflare Zero Trust → Access → Anwendung "HM Hub"
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+KI_MODEL = "claude-sonnet-5-5"

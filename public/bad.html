@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1C2B36">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HM Hub">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeinzelMänner · Badsanierung kalkulieren</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700;8..60,800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+:root{
+  --navy:#1C2B36;
+  --navy-dark:#101A21;
+  --accent:#9C6B2E;
+  --accent-dark:#7C5322;
+  --accent-soft:#F1E7D6;
+  --cream:#FBFAF6;
+  --warm-grey:#DAD5C9;
+  --text:#20262B;
+  --text-muted:#5C6670;
+  --border:#DCD7CC;
+  --success:#4B6B4E;
+  --danger:#8B3A2B;
+  --radius:4px;
+  --font-display:'Source Serif 4', Georgia, serif;
+  --font-body:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:'IBM Plex Mono', 'SF Mono', monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font-body);
+  background:#DAD6CB;
+  color:var(--text);
+  height:100vh;
+  display:flex;
+  overflow:hidden;
+}
+
+@page{
+  size:A4 portrait;
+  margin:16mm 20mm 14mm 20mm;
+}
+
+.editor-panel{
+  width:460px;
+  background:var(--cream);
+  padding:0;
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  z-index:10;
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+}
+.editor-head{
+  position:sticky;
+  top:0;
+  background:var(--navy);
+  color:#fff;
+  padding:16px 22px;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  border-bottom:2px solid var(--accent);
+}
+.editor-head .logo-svg{width:34px;height:34px;flex-shrink:0}
+.editor-head h1{font-family:var(--font-display);font-size:1.05rem;font-weight:600;letter-spacing:-0.005em}
+.editor-head .sub{font-family:var(--font-mono);font-size:0.66rem;color:#9FA9B2;text-transform:uppercase;letter-spacing:0.1em;margin-top:3px}
+.editor-head .back{
+  margin-left:auto;
+  color:#fff;
+  font-size:0.72rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  text-decoration:none;
+  border:1px solid rgba(255,255,255,0.3);
+  padding:7px 12px;
+  border-radius:3px;
+}
+.editor-head .back:hover{background:rgba(255,255,255,0.08)}
+
+.editor-body{padding:18px 22px 28px}
+
+.section-title{
+  color:var(--navy);
+  font-family:var(--font-display);
+  font-size:1rem;
+  font-weight:600;
+  margin:26px 0 12px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:baseline;
+  gap:9px;
+}
+.section-title:first-child{margin-top:6px}
+.section-title .num{
+  font-family:var(--font-mono);
+  color:var(--accent-dark);
+  font-size:0.72rem;
+  font-weight:600;
+  letter-spacing:0.02em;
+}
+.section-title .num::before{content:"["}
+.section-title .num::after{content:"]"}
+
+.section-box{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:15px 16px;
+  margin-bottom:14px;
+}
+
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{
+  display:block;
+  font-size:0.68rem;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.07em;
+  color:var(--text-muted);
+  margin-bottom:6px;
+}
+.field input[type=text],
+.field input[type=number],
+.field input[type=date],
+.field textarea,
+.field select{
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--border);
+  border-radius:3px;
+  font-family:var(--font-body);
+  font-size:0.86rem;
+  background:#FBFAF7;
+  color:var(--text);
+  transition:border-color 0.15s,background 0.15s;
+}
+.field input:focus,.field textarea:focus,.field select:focus{
+  outline:none;
+  border-color:var(--accent);
+  background:#fff;
+}
+.field textarea{resize:vertical;min-height:80px;line-height:1.45;font-size:0.84rem}
+.field .hint{font-size:0.72rem;color:var(--text-muted);margin-top:5px}
+
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+.checkbox{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:0.85rem;
+  font-weight:500;
+  color:var(--navy);
+  cursor:pointer;
+  margin-bottom:9px;
+}
+.checkbox input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:2px 0 12px}
+.pgrid .pc label{display:block;font-family:var(--font-mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:4px;white-space:nowrap}
+.pgrid .pc .pin{display:flex;align-items:center;border:1px solid var(--border);border-radius:2px;background:#FBFAF7}
+.pgrid .pc input{flex:1;min-width:0;width:100%;border:0;background:transparent;padding:6px 7px;font-family:var(--font-mono);font-size:0.8rem;font-weight:600;text-align:right;color:var(--text)}
+.pgrid .pc input:focus{outline:none}
+.pgrid .pc .pin:focus-within{border-color:var(--accent);background:#fff}
+.pgrid .pc .u{padding:0 7px 0 2px;font-family:var(--font-mono);font-size:0.66rem;color:var(--text-muted);white-space:nowrap}
+.subhead{font-family:var(--font-mono);font-size:0.64rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent-dark);margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--border)}
+.service-body .row-2,.service-body .row-3{grid-template-columns:1fr;gap:0}
+.service-body .field input[type=number]{width:150px;max-width:100%}
+.service-body .price-row{margin:6px 0 4px}
+.service-body .price-row label{width:44px}
+.service-body .price-row input,.service-body .field .price-row input{width:96px;flex:none;padding:5px 7px;font-size:0.78rem}
+.service-body .field{margin-bottom:12px}
+.service-body .checkbox + .price-row{margin-top:-2px}
+.disp-opts{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
+.disp-opts-title{font-family:var(--font-mono);font-size:0.64rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:9px}
+.price-row{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-top:5px;
+  margin-bottom:3px;
+}
+.price-row label{
+  font-family:var(--font-mono);
+  font-size:0.64rem;
+  color:var(--text-muted);
+  font-weight:500;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  white-space:nowrap;flex-shrink:0;
+}
+.price-row input{
+  width:66px;
+  padding:5px 7px;
+  border:1px solid var(--border);
+  border-radius:2px;
+  font-family:var(--font-mono);
+  font-size:0.78rem;
+  font-weight:600;
+  text-align:right;
+  background:#FBFAF7;
+  color:var(--text);
+}
+.price-row input:focus{outline:none;border-color:var(--accent);background:#fff}
+.price-row .unit{white-space:nowrap;font-family:var(--font-mono);font-size:0.66rem;color:var(--text-muted)}
+
+.services-stack{display:flex;flex-direction:column;gap:8px}
+.service-block{
+  background:#fff;
+  border:1px solid var(--border);
+  border-left:3px solid var(--border);
+  border-radius:3px;
+  overflow:hidden;
+  transition:border-color .15s;
+}
+.service-block.enabled{
+  border-left-color:var(--accent);
+}
+.service-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 14px;
+  background:#fff;
+  cursor:pointer;
+  user-select:none;
+  gap:10px;
+  transition:background .15s;
+}
+.service-head:hover{background:#FAF9F5}
+.service-checkbox{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  cursor:pointer;
+  flex:1;
+  min-width:0;
+}
+.service-checkbox input{
+  width:16px;height:16px;
+  accent-color:var(--accent);
+  cursor:pointer;
+  flex-shrink:0;
+}
+.service-icon{
+  width:20px;height:20px;
+  stroke:var(--text-muted);
+  stroke-width:1.6;
+  fill:none;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex-shrink:0;
+}
+.service-block.enabled .service-icon{stroke:var(--accent-dark)}
+.service-name{
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:0.94rem;
+  color:var(--navy);
+}
+.service-info{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+}
+.service-subtotal{
+  font-family:var(--font-mono);
+  font-weight:600;
+  color:var(--accent-dark);
+  font-size:0.84rem;
+  min-width:60px;
+  text-align:right;
+}
+.service-subtotal.empty{color:var(--text-muted);font-weight:400;font-size:0.76rem}
+.service-toggle{
+  color:var(--text-muted);
+  font-size:0.8rem;
+  width:18px;
+  transition:transform .2s;
+}
+.service-block.expanded .service-toggle{transform:rotate(180deg)}
+.service-body{
+  display:none;
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+  background:#FBFAF7;
+}
+.service-block.expanded .service-body{display:block}
+.service-block:not(.enabled) .service-body{opacity:0.6}
+.svc-hint{
+  font-family:var(--font-mono);
+  font-size:0.68rem;
+  color:var(--text-muted);
+  margin-top:6px;
+  margin-bottom:12px;
+}
+.svc-hint strong{color:var(--accent-dark);font-weight:600}
+
+.calc-summary{
+  background:var(--navy);
+  color:#fff;
+  border-radius:var(--radius);
+  padding:16px 18px;
+  margin-top:10px;
+  border-top:2px solid var(--accent);
+}
+.calc-summary .label{font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:#9FA9B2;font-weight:500}
+.calc-summary .val{font-family:var(--font-display);font-size:1.75rem;font-weight:700;letter-spacing:-0.01em;margin-top:3px}
+.calc-summary .breakdown{font-size:0.76rem;color:#9FA9B2;margin-top:7px;line-height:1.5}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:10px 14px;
+  border:none;
+  border-radius:6px;
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:0.76rem;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+  cursor:pointer;
+  transition:background 0.15s;
+  color:#fff;
+  width:100%;
+}
+.btn-add{background:var(--navy)}
+.btn-add:hover{background:var(--navy-dark)}
+.btn-save{background:var(--accent);margin-top:20px;font-size:0.8rem;padding:14px}
+.btn-save:hover{background:var(--accent-dark)}
+.btn-print{background:transparent;color:var(--navy);border:1px solid var(--navy);margin-top:8px;font-size:0.8rem;padding:14px}
+.btn-print:hover{background:var(--navy);color:#fff}
+
+.positions-list{margin-bottom:10px}
+.position-item{
+  display:grid;
+  grid-template-columns:1fr 90px 26px;
+  gap:8px;
+  align-items:center;
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:3px;
+  padding:9px 10px;
+  margin-bottom:5px;
+  font-size:0.82rem;
+}
+.position-item .desc{font-weight:500;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.position-item .desc .cat-badge{
+  display:block;
+  font-family:var(--font-mono);
+  font-size:0.62rem;
+  font-weight:500;
+  color:var(--accent-dark);
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  margin-top:2px;
+}
+.position-item .amt{text-align:right;font-family:var(--font-mono);font-weight:600;color:var(--navy)}
+.position-item .del-x{
+  color:var(--danger);
+  cursor:pointer;
+  font-weight:bold;
+  font-size:1.05rem;
+  text-align:center;
+  user-select:none;
+}
+.position-item .del-x:hover{opacity:0.6}
+
+.anfahrt-info{
+  background:#F5F3ED;
+  border:1px solid var(--border);
+  border-left:2px solid var(--accent);
+  border-radius:2px;
+  padding:9px 11px;
+  font-family:var(--font-mono);
+  font-size:0.7rem;
+  color:var(--navy);
+  margin-top:7px;
+  line-height:1.6;
+}
+.anfahrt-info strong{font-weight:600}
+
+.preview-panel{
+  flex-grow:1;
+  padding:32px 24px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:24px;
+}
+.a4-page{
+  width:210mm;
+  min-height:297mm;
+  background:#fff;
+  padding:18mm 20mm 12mm;
+  box-shadow:0 2px 24px rgba(0,0,0,0.16);
+  box-sizing:border-box;
+  position:relative;
+  display:block;
+  page-break-after:always;
+  flex-shrink:0;
+  font-size:10pt;
+  line-height:1.45;
+  color:#20262B;
+}
+
+.page-frame{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:auto;
+}
+.page-frame > tbody > tr > td,
+.page-frame > tfoot > tr > td{
+  padding:0;
+  border:none;
+  vertical-align:top;
+}
+.page-frame > tfoot > tr > td.page-foot{
+  padding-top:5mm;
+}
+
+.print-logo{
+  position:absolute;
+  top:14mm;
+  right:20mm;
+  width:30mm;
+  height:30mm;
+  z-index:5;
+}
+
+.sender-line{
+  font-family:var(--font-mono);
+  font-size:6.5pt;
+  color:#5C6670;
+  border-bottom:0.5px solid #C9C3B5;
+  padding-bottom:1mm;
+  margin-bottom:5mm;
+  letter-spacing:0.03em;
+  width:90mm;
+}
+
+.address-box{
+  font-size:11pt;
+  line-height:1.5;
+  margin-bottom:14mm;
+  min-height:30mm;
+  white-space:pre-line;
+}
+
+.meta-table{
+  width:75mm;
+  font-family:var(--font-mono);
+  font-size:8.5pt;
+  margin-left:auto;
+  margin-bottom:8mm;
+  margin-top:-30mm;
+  border-collapse:collapse;
+}
+.meta-table td{padding:1mm 0}
+.meta-table td:first-child{color:#5C6670;width:32mm}
+.meta-table td:last-child{font-weight:600;color:#1C2B36;text-align:right}
+
+.doc-title{
+  font-family:var(--font-display);
+  font-size:19pt;
+  font-weight:700;
+  color:#1C2B36;
+  margin-bottom:3mm;
+  letter-spacing:-0.01em;
+}
+.intro-text{
+  font-size:10pt;
+  line-height:1.6;
+  white-space:pre-wrap;
+  margin-bottom:8mm;
+}
+
+.object-grid{
+  display:flex;
+  flex-wrap:wrap;
+  border:1px solid #DCD7CC;
+  border-radius:2px;
+  margin-bottom:6mm;
+  overflow:hidden;
+  font-size:9pt;
+}
+.object-grid > div{
+  flex:1 1 0;
+  min-width:0;
+  padding:3mm 4mm;
+  border-right:1px solid #DCD7CC;
+}
+.object-grid > div:last-child{border-right:none}
+.object-grid .lbl{
+  font-family:var(--font-mono);
+  font-size:6.5pt;
+  text-transform:uppercase;
+  letter-spacing:0.07em;
+  color:#5C6670;
+  font-weight:500;
+}
+.object-grid .val{font-weight:600;color:#1C2B36;font-size:10pt;margin-top:1mm}
+
+.svc-section{
+  margin:0 0 7mm;
+  break-inside:avoid;
+  page-break-inside:avoid;
+}
+.svc-section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  border-bottom:1.5px solid #1C2B36;
+  padding-bottom:1.5mm;
+  margin-bottom:2mm;
+}
+.svc-section-title{
+  font-family:var(--font-display);
+  font-size:12pt;
+  font-weight:600;
+  color:#1C2B36;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+}
+.svc-section-sub{
+  font-family:var(--font-mono);
+  font-size:7.5pt;
+  color:#7C5322;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+.svc-section-meta{
+  font-size:8.5pt;
+  color:#5C6670;
+  margin-bottom:2mm;
+  line-height:1.5;
+}
+.svc-section-meta strong{color:#1C2B36}
+
+.surcharge-head{
+  padding:2.5mm 0;
+  margin:5mm 0 2mm;
+  font-family:var(--font-mono);
+  font-size:8pt;
+  font-weight:600;
+  color:#1C2B36;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  border-bottom:1.5px solid #1C2B36;
+}
+
+.calc-table{
+  width:100%;
+  border-collapse:collapse;
+  margin-bottom:5mm;
+  font-size:9.5pt;
+}
+.calc-table th{
+  background:#F5F3ED;
+  color:#5C6670;
+  font-family:var(--font-mono);
+  font-weight:600;
+  text-align:left;
+  padding:2.5mm 4mm;
+  font-size:7.5pt;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  border-bottom:1px solid #1C2B36;
+}
+.calc-table th:last-child{text-align:right}
+.calc-table td{
+  padding:2.6mm 4mm;
+  border-bottom:0.5px solid #DCD7CC;
+  vertical-align:top;
+}
+.calc-table td:last-child{
+  text-align:right;
+  font-family:var(--font-mono);
+  white-space:nowrap;
+  font-weight:600;
+}
+.calc-table .pos-title{font-weight:600;color:#1C2B36}
+.calc-table .pos-desc{font-size:8pt;color:#5C6670;margin-top:0.5mm}
+.calc-table tr.subtotal td{
+  border-top:1px solid #1C2B36;
+  border-bottom:none;
+  padding-top:3mm;
+  font-weight:700;
+}
+.calc-table tr.discount td{color:#4B6B4E}
+.calc-table tr.surcharge td{color:#7C5322}
+
+.total-box{
+  background:#1C2B36;
+  color:#fff;
+  border-radius:2px;
+  border-top:2px solid #9C6B2E;
+  padding:5mm 6mm;
+  margin:4mm 0 6mm;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.total-box .label{font-family:var(--font-mono);font-size:8pt;text-transform:uppercase;letter-spacing:0.09em;color:#9FA9B2;font-weight:500}
+.total-box .price{font-family:var(--font-display);font-size:22pt;font-weight:700;letter-spacing:-0.01em;color:#fff}
+.total-box .price small{font-family:var(--font-body);font-size:9pt;font-weight:500;color:#9FA9B2;margin-left:5mm}
+.total-box .badge{
+  color:#D9BE93;
+  font-family:var(--font-mono);
+  padding:0;
+  font-size:7.5pt;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  display:inline-block;
+  margin-bottom:2mm;
+}
+
+.tax-table{
+  width:60mm;
+  margin-left:auto;
+  font-family:var(--font-mono);
+  font-size:8.5pt;
+  border-collapse:collapse;
+  margin-top:-3mm;
+  margin-bottom:6mm;
+}
+.tax-table td{padding:1mm 0}
+.tax-table td:last-child{text-align:right;font-weight:600}
+
+.included{
+  background:#FAF7F0;
+  border-left:2px solid #9C6B2E;
+  border-radius:0;
+  padding:4mm 5mm;
+  margin-bottom:6mm;
+}
+.included h3{
+  font-family:var(--font-mono);
+  font-size:8pt;
+  color:#1C2B36;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  margin-bottom:2mm;
+}
+.included ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:1mm 4mm;font-size:8.5pt}
+.included li{padding-left:5mm;position:relative;line-height:1.4}
+.included li::before{
+  content:"✓";
+  position:absolute;
+  left:0;
+  color:#4B6B4E;
+  font-weight:bold;
+}
+
+.zahlung{
+  font-size:8.5pt;
+  color:#5C6670;
+  line-height:1.5;
+  margin-bottom:6mm;
+  white-space:pre-wrap;
+}
+
+.doc-footer{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:6mm;
+  font-family:var(--font-mono);
+  font-size:6.5pt;
+  color:#5C6670;
+  border-top:0.5px solid #DCD7CC;
+  padding-top:2mm;
+  line-height:1.6;
+}
+.doc-footer strong{color:#1C2B36;display:block;margin-bottom:0.5mm;font-weight:600}
+
+.signature-row{
+  display:none;
+  grid-template-columns:1fr 1fr;
+  gap:16mm;
+  margin-top:20mm;
+  margin-bottom:10mm;
+  font-size:8pt;
+  color:#5C6670;
+}
+.show-signature .signature-row{display:grid}
+.signature-row .sig{border-top:1px solid #20262B;padding-top:1.5mm}
+
+@media print{
+  html, body{
+    background:white;
+    margin:0;
+    padding:0;
+    height:auto;
+    width:auto;
+    overflow:visible;
+    display:block;
+  }
+  .editor-panel,
+  .no-print,
+  #flash-msg{
+    display:none !important;
+  }
+  .preview-panel{
+    padding:0;
+    margin:0;
+    background:white;
+    overflow:visible;
+    display:block;
+    width:100%;
+    gap:0;
+  }
+  .a4-page{
+    box-shadow:none;
+    margin:0;
+    padding:0;
+    width:auto;
+    min-height:0;
+    display:block;
+    overflow:visible;
+    position:relative;
+    page-break-after:auto;
+    break-after:auto;
+  }
+  .print-logo{
+    position:absolute;
+    top:0;
+    right:0;
+    width:30mm;
+    height:30mm;
+  }
+  .page-frame{width:100%;display:block}
+  .page-frame > tbody,
+  .page-frame > tfoot,
+  .page-frame > tbody > tr,
+  .page-frame > tfoot > tr,
+  .page-frame > tbody > tr > td,
+  .page-frame > tfoot > tr > td{display:block}
+  .calc-table thead{display:table-header-group}
+  .page-frame > tfoot{break-inside:avoid;page-break-inside:avoid}
+  .object-grid,
+  .total-box,
+  .included,
+  .signature-row,
+  .tax-table,
+  .meta-table,
+  .doc-footer{
+    page-break-inside:avoid;
+    break-inside:avoid;
+  }
+  .calc-table tr{
+    page-break-inside:avoid;
+    break-inside:avoid;
+  }
+  h1, h2, h3, .doc-title, .doc-subtitle, .included h3{
+    page-break-after:avoid;
+    break-after:avoid;
+  }
+  p, .intro-text, .zahlung{
+    orphans:3;
+    widows:3;
+  }
+  *{
+    -webkit-print-color-adjust:exact !important;
+    print-color-adjust:exact !important;
+    color-adjust:exact !important;
+  }
+}
+
+@media screen and (max-width: 1100px){
+  body{flex-direction:column;height:auto;overflow:auto}
+  .editor-panel{width:100%;max-height:none}
+  .preview-panel{padding:20px}
+  .a4-page{transform-origin:top center}
+}
+/* ---- Aufgeräumter Editor: aufklappbare Abschnitte, mehr Luft ---- */
+.editor-body{padding:22px 26px 32px}
+.section-title{cursor:pointer;user-select:none;margin:18px 0 0;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;transition:background .15s}
+.section-title:hover{background:#FBFAF7}
+.section-title::after{content:"▾";margin-left:auto;color:var(--accent-dark);font-size:0.85rem;transition:transform .2s}
+.section-title.collapsed::after{transform:rotate(-90deg)}
+.section-title:not(.collapsed){border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
+.section-title + .section-box,.section-title + .services-stack{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.section-title + .services-stack{border:1px solid var(--border);border-top:none;padding:12px;background:#fff;border-radius:0 0 var(--radius) var(--radius)}
+.section-box{padding:18px 18px;margin-bottom:0}
+.field{margin-bottom:16px}
+.row-2,.row-3{gap:14px}
+.checkbox{margin-bottom:12px;line-height:1.35;align-items:flex-start}
+.checkbox input{margin-top:2px;flex:0 0 auto}
+.services-stack{gap:10px}
+.calc-summary{margin-top:22px}
+/* ---- Mengen-Tabelle im Angebot ---- */
+.calc-table.qty-table td.q-pos{width:11mm;font-family:var(--font-mono);font-weight:600;color:#5C6670;white-space:nowrap}
+.calc-table.qty-table td.q-num{text-align:right;font-family:var(--font-mono);white-space:nowrap;width:22mm}
+.calc-table.qty-table th:nth-child(n+3){text-align:right}
+.calc-table.qty-table tr.qty-head th{background:#F5F3ED}
+</style>
+<style>
+.x-row{display:grid;grid-template-columns:1fr 62px 84px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--border);font-size:0.82rem}
+.x-row:last-child{border-bottom:none}
+.x-row label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.x-row input[type=number]{width:100%;padding:6px 7px;border:1px solid var(--border);border-radius:3px;background:#FBFAF7;color:var(--text);font-size:0.8rem}
+.x-head{display:grid;grid-template-columns:1fr 62px 84px;gap:6px;font-family:var(--font-mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);padding-bottom:4px}
+.pkg-edit{border:1px solid var(--border);border-radius:4px;padding:12px;margin-bottom:12px;background:#fff}
+.pkg-edit h4{font-family:var(--font-display);font-size:0.95rem;color:var(--navy);margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+.pkg-edit h4 span{font-family:var(--font-mono);font-size:0.75rem;color:var(--accent-dark)}
+.pkg-grid{display:flex;flex-direction:column;gap:2.5mm;margin:4mm 0 6mm}
+.pkg-card{border:1px solid #DCD7CC;border-radius:2mm;padding:3mm 3.5mm;display:grid;grid-template-columns:42mm minmax(0,1fr);gap:4mm;position:relative;background:#fff;break-inside:avoid;page-break-inside:avoid;max-width:100%;min-width:0}
+.pkg-card.rec{border:2px solid #1C2B36;background:#FBFAF6}
+.pkg-card .rec-badge{position:absolute;top:-2.2mm;left:5mm;background:#9C6B2E;color:#fff;font-family:var(--font-mono);font-size:6.5pt;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:0.8mm 2.5mm;border-radius:1mm;white-space:nowrap}
+.pkg-card .lvl{font-family:var(--font-mono);font-size:7pt;color:#7C5322;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.pkg-card .pkg-head{display:flex;flex-direction:column;border-right:1px solid #DCD7CC;padding-right:4mm}
+.pkg-card .nm{font-family:var(--font-display);font-size:13pt;font-weight:700;color:#1C2B36;margin:0.5mm 0 1.5mm}
+.pkg-card .pr{font-family:var(--font-display);font-size:15pt;font-weight:700;color:#1C2B36;border-top:1px solid #DCD7CC;padding-top:1.5mm;margin-top:auto}
+.pkg-card .pr small{display:block;font-family:var(--font-body);font-size:7pt;font-weight:500;color:#5C6670;margin-top:0.5mm}
+.pkg-card ul{list-style:none;font-size:8pt;line-height:1.4;column-count:2;column-gap:6mm;margin:0;padding:0;min-width:0;overflow-wrap:anywhere}
+.pkg-card li{padding-left:4mm;position:relative;margin-bottom:1.2mm;break-inside:avoid}
+.pkg-card li::before{content:'✓';position:absolute;left:0;color:#4B6B4E;font-weight:700}
+@media print{
+  html, body, .preview-panel{width:100% !important;max-width:100% !important;min-width:0 !important;overflow:visible !important}
+  .a4-page, .page-frame, .page-frame > tbody, .page-frame > tfoot, .page-frame > tbody > tr, .page-frame > tfoot > tr, .page-frame > tbody > tr > td, .page-frame > tfoot > tr > td{width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box}
+  .a4-page{padding-right:1.5mm !important}
+  .pkg-grid{display:block;break-inside:auto;page-break-inside:auto}
+  .pkg-card{margin-bottom:2.5mm;width:100%}
+  .pkg-card:last-child{margin-bottom:0}
+}
+.pkg-choice{display:flex;gap:6mm;font-size:9pt;margin:2mm 0 5mm;break-inside:avoid}
+.pkg-choice span::before{content:'';display:inline-block;width:3.2mm;height:3.2mm;border:1px solid #1C2B36;margin-right:1.5mm;vertical-align:-0.5mm}
+.bad-info{font-size:8.5pt;color:#5C6670;margin-bottom:2mm;line-height:1.5}
+.bad-info strong{color:#1C2B36}
+</style>
+</head>
+<body>
+
+<aside class="editor-panel">
+  <div class="editor-head">
+    <img class="logo-svg" id="logo-editor" src="HM Logo.png" alt="Logo">
+    <div>
+      <h1>Badsanierung kalkulieren</h1>
+      <div class="sub" id="hdr-offer-id">AG-···-2026</div>
+    </div>
+    <a href="app.html" class="back" title="Zurück zur Angebotsübersicht">← Angebote</a>
+  </div>
+
+  <div class="editor-body">
+
+    <div class="section-title"><span class="num">0</span> Angebot &amp; Empfänger</div>
+    <div class="section-box">
+      <div class="field">
+        <label>Kundentyp</label>
+        <select id="meta-kundentyp">
+          <option value="privat" selected>Privatkunde</option>
+          <option value="geschaeftlich">Geschäftskunde</option>
+        </select>
+        <div class="hint">Privat: Paketpreise brutto. Geschäftlich: Paketpreise netto zzgl. MwSt.</div>
+      </div>
+      <div class="field">
+        <label>Empfänger / Anschrift</label>
+        <textarea id="meta-recipient" rows="4" placeholder="Frau Maria Mustermann&#10;Hauptstraße 12&#10;69115 Heidelberg"></textarea>
+      </div>
+      <div class="field">
+        <label>Anlass / Bezeichnung</label>
+        <input type="text" id="meta-event" placeholder="z. B. Sanierung Hauptbad">
+      </div>
+      <div class="field">
+        <label>Objekt-Adresse</label>
+        <input type="text" id="meta-location" placeholder="Hauptstraße 12, 69115 Heidelberg">
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Wunschtermin</label><input type="date" id="meta-date"></div>
+        <div class="field"><label>Reserviert bis</label><input type="date" id="meta-valid-until"></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Angebotsnummer</label><input type="text" id="meta-offer-id"></div>
+        <div class="field"><label>Sachbearbeiter</label><input type="text" id="meta-clerk" placeholder="z. B. Sascha Heck"></div>
+      </div>
+      <div class="disp-opts">
+        <div class="disp-opts-title">Darstellung im Angebot</div>
+        <label class="checkbox"><input type="checkbox" id="opt-signature" checked> Paketwahl &amp; Unterschriftsfelder anzeigen</label>
+        <label class="checkbox"><input type="checkbox" id="opt-mengen"> Mengenberechnung: Zusatzleistungen mit Menge, Einzelpreis und Gesamtpreis ausweisen</label>
+        <label class="checkbox"><input type="checkbox" id="opt-show-etage" checked> Etage im Angebot anzeigen</label>
+        <label class="checkbox"><input type="checkbox" id="opt-show-termin" checked> Bauzeit im Angebot anzeigen</label>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">1</span> Anschreiben</div>
+    <div class="section-box">
+      <div class="field"><label>Anrede</label><input type="text" id="inp-greeting" value="Sehr geehrte Damen und Herren,"></div>
+      <div class="field"><label>Einleitung</label>
+        <textarea id="inp-intro" rows="4">vielen Dank für Ihr Interesse an einer Badsanierung. Gerne bieten wir Ihnen die Sanierung Ihres Bades in drei Ausstattungspaketen zum Festpreis an. Alle Pakete enthalten die komplette Ausführung aus einer Hand – Sie wählen lediglich die Ausstattung, die zu Ihnen passt.</textarea>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">2</span> Das Bad</div>
+    <div class="section-box">
+      <div class="field">
+        <label>Art der Sanierung</label>
+        <select id="bad-typ">
+          <option value="komplett" selected>Komplettsanierung Bad</option>
+          <option value="dusche">Teilsanierung / Dusche</option>
+          <option value="barriere">Barrierefreies Bad</option>
+          <option value="gaeste">Gäste-WC</option>
+        </select>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Grundfläche (m²)</label><input type="number" id="bad-size" step="0.5" min="1" value="6"></div>
+        <div class="field">
+          <label>Zustand / Baujahr</label>
+          <select id="bad-zustand">
+            <option value="1" selected>Normal (ab 1980)</option>
+            <option value="1.08">Altbau (+8 %)</option>
+            <option value="1.15">Altbau, schwieriger Untergrund (+15 %)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Etage</label>
+          <select id="bad-etage">
+            <option>Erdgeschoss</option><option>1. Obergeschoss</option><option>2. Obergeschoss</option><option>3. OG oder höher</option><option>Dachgeschoss</option><option>Keller</option>
+          </select>
+        </div>
+        <div class="field"><label>Bauzeit ca.</label><input type="text" id="bad-bauzeit" value="ca. 10–15 Arbeitstage"></div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Aufzug vorhanden</label>
+          <select id="bad-aufzug"><option>Nein</option><option>Ja</option></select>
+        </div>
+        <div class="field">
+          <label>Bad während Bauzeit</label>
+          <select id="bad-ersatz"><option>Zweites Bad/WC vorhanden</option><option>Kein Ersatz vorhanden</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">3</span> Zusatzleistungen (für alle Pakete)</div>
+    <div class="section-box">
+      <div class="x-head"><span>Leistung</span><span>Menge</span><span>€ / Einheit</span></div>
+      <div id="x-list"></div>
+      <div class="row-2" style="margin-top:10px">
+        <div class="field"><label>Sonstige Position</label><input type="text" id="x-sonst-text" placeholder="z. B. Waschmaschinenanschluss"></div>
+        <div class="field"><label>Betrag netto (€)</label><input type="number" id="x-sonst-amt" step="1" placeholder="0"></div>
+      </div>
+      <div class="field" style="margin-top:10px"><label>Rabatt – Bezeichnung (gilt für alle Pakete)</label>
+        <input type="text" id="rabatt-titel" placeholder="z. B. Stammkundenrabatt" value="Rabatt"></div>
+      <div class="row-2">
+        <div class="field"><label>Rabatt-Art</label>
+          <select id="rabatt-art"><option value="pct">Prozent (%)</option><option value="eur">Fester Betrag (€ je Paket)</option></select></div>
+        <div class="field"><label>Rabatt-Wert</label><input type="number" id="rabatt-wert" min="0" step="1" value="0"></div>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">4</span> Die drei Pakete</div>
+    <div class="section-box">
+      <div id="pkg-edit-list"></div>
+      <div class="field">
+        <label>Empfohlenes Paket</label>
+        <select id="pkg-recommended">
+          <option value="basic">Basis</option>
+          <option value="comfort" selected>Komfort</option>
+          <option value="premium">Premium</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">5</span> Zahlung</div>
+    <div class="section-box">
+      <div class="field"><label>Text Zahlungsbedingungen</label>
+        <textarea id="inp-zahlung">Zahlungsplan: 30 % bei Auftragserteilung, 40 % nach Abschluss der Rohinstallation, 30 % nach Fertigstellung und Abnahme. Zahlbar jeweils innerhalb von 7 Tagen ohne Abzug. Es gelten unsere AGB.</textarea>
+      </div>
+    </div>
+
+    <div class="calc-summary">
+      <div class="label" id="live-total-label">Empfohlenes Paket brutto</div>
+      <div class="val" id="live-total">0,00 €</div>
+      <div class="breakdown" id="live-breakdown">–</div>
+    </div>
+
+    <div class="autosave-hint" id="autosave-hint" style="font-size:0.75rem;color:var(--text-muted);text-align:center;padding:8px 0;font-style:italic">Änderungen werden automatisch gespeichert</div>
+    <button class="btn btn-print" onclick="window.print()">Angebot drucken / als PDF</button>
+  </div>
+</aside>
+
+<main class="preview-panel">
+  <article class="a4-page" id="page1">
+    <img class="print-logo" id="logo-print" src="HM Logo.png" alt="Logo">
+    <table class="page-frame">
+      <tbody>
+        <tr>
+          <td class="page-body">
+            <div class="sender-line" id="prev-sender-line"></div>
+            <div class="address-box" id="prev-recipient"></div>
+            <table class="meta-table">
+              <tr><td>Angebot Nr.</td><td id="prev-offer-id">–</td></tr>
+              <tr><td>Datum</td><td id="prev-date-today">–</td></tr>
+              <tr><td>Wunschtermin</td><td id="prev-date">–</td></tr>
+              <tr><td>Reserviert bis</td><td id="prev-valid">–</td></tr>
+              <tr><td>Sachbearbeiter</td><td id="prev-clerk">–</td></tr>
+            </table>
+            <h1 class="doc-title" id="prev-event">Angebot Badsanierung</h1>
+            <p style="font-size:10pt;margin-bottom:3mm;font-weight:600" id="prev-greeting"></p>
+            <div class="intro-text" id="prev-intro"></div>
+            <div class="object-grid" id="prev-object-bar">
+              <div><div class="lbl">Objekt-Adresse</div><div class="val" id="prev-obj-addr">–</div></div>
+              <div><div class="lbl">Bad</div><div class="val" id="prev-obj-bad">–</div></div>
+              <div><div class="lbl">Bauzeit</div><div class="val" id="prev-obj-zeit">–</div></div>
+            </div>
+
+            <div class="svc-section-head" style="margin-top:4mm">
+              <div class="svc-section-title">Ihre Paketauswahl</div>
+              <div class="svc-section-sub" id="prev-price-mode">Festpreise inkl. MwSt.</div>
+            </div>
+            <div class="bad-info">Alle drei Pakete umfassen denselben Leistungsumfang – sie unterscheiden sich nur in der Ausstattung und den verwendeten Materialien.</div>
+            <div class="pkg-grid" id="prev-pkgs"></div>
+
+            <div id="prev-extras-wrap" style="display:none">
+              <div class="surcharge-head">In allen Paketpreisen bereits enthalten</div>
+              <table class="calc-table" style="margin-bottom:5mm">
+                <thead id="prev-extras-head"><tr><th>Zusatzleistung</th><th>Betrag</th></tr></thead>
+                <tbody id="prev-extras"></tbody>
+              </table>
+            </div>
+
+            <div class="included">
+              <h3>In jedem Paket enthalten</h3>
+              <ul id="prev-included-list"></ul>
+            </div>
+            <div class="zahlung" id="prev-zahlung"></div>
+            <div id="prev-choice-wrap">
+              <div class="surcharge-head" style="margin-top:3mm">Gewünschtes Paket bitte ankreuzen</div>
+              <div class="pkg-choice" id="prev-choice"></div>
+              <div class="signature-row">
+                <div class="sig">Ort, Datum</div>
+                <div class="sig">Unterschrift Auftraggeber</div>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr><td class="page-foot"><div class="doc-footer" id="prev-doc-footer"></div></td></tr>
+      </tfoot>
+    </table>
+  </article>
+</main>
+
+<script src="config.js"></script>
+<script>
+'use strict';
+let settings = { prices:{}, company:{} };
+const state = { draftIndex:null, meta:{} };
+const LEVELS = ['basic','comfort','premium'];
+const LEVEL_LABEL = { basic:'Basis', comfort:'Komfort', premium:'Premium' };
+const TYP_LABEL = { komplett:'Komplettsanierung', dusche:'Teilsanierung / Dusche', barriere:'Barrierefreies Bad', gaeste:'Gäste-WC' };
+const PKG_DEFAULTS = {
+  basic: { name:'Basis', features:[
+    'Markenkeramik Standardserie (WC wandhängend, Waschtisch 60 cm)',
+    'Fliesen nach Wahl bis 30 €/m² Materialwert',
+    'Wandfliesen im Spritzwasserbereich (ca. 1,20 m hoch)',
+    'Duschwanne mit Duschabtrennung oder Badewanne',
+    'Aufputz-Armaturen in Markenqualität',
+    'Spiegel und Standard-Accessoires'
+  ]},
+  comfort: { name:'Komfort', features:[
+    'Markenkeramik gehobene Serie, spülrandloses WC mit Soft-Close',
+    'Fliesen nach Wahl bis 60 €/m² Materialwert',
+    'Nassbereiche raumhoch gefliest',
+    'Bodengleiche Dusche mit Echtglas-Abtrennung',
+    'Unterputz-Armaturen mit Thermostat',
+    'Waschtisch mit Unterschrank, LED-Spiegel'
+  ]},
+  premium: { name:'Premium', features:[
+    'Designkeramik Premium-Serie (z. B. Villeroy & Boch)',
+    'Großformatfliesen bis 120 €/m² Materialwert, raumhoch',
+    'Bodengleiche Walk-in-Dusche mit Rinnenablauf, maßgefertigtes Glas',
+    'Regendusche mit Thermostat, Unterputz-Armaturen',
+    'Designmöbel / Doppelwaschtisch nach Wunsch',
+    'Indirekte Beleuchtung, Vorbereitung Dusch-WC'
+  ]}
+};
+const EXTRAS = [
+  { key:'fbh',         label:'Elektrische Fußbodenheizung', unit:'m²',  qtyFromSize:true },
+  { key:'leitungen',   label:'Wasser-/Abwasserleitungen erneuern', unit:'Psch.' },
+  { key:'elektro',     label:'Elektroinstallation erneuern', unit:'Psch.' },
+  { key:'wanne_dusche',label:'Umbau Badewanne zu Dusche', unit:'Psch.' },
+  { key:'heizkoerper', label:'Design-Handtuchheizkörper', unit:'Stk' },
+  { key:'decke_led',   label:'Abgehängte Decke mit LED-Spots', unit:'m²', qtyFromSize:true },
+  { key:'fenster',     label:'Fenster tauschen', unit:'Stk' },
+  { key:'tuer',        label:'Badtür erneuern', unit:'Stk' },
+  { key:'spiegel',     label:'Spiegelschrank mit Beleuchtung', unit:'Stk' }
+];
+const INCLUDED = [
+  'Demontage des alten Bades inkl. Entsorgung',
+  'Abdichtung nach DIN 18534',
+  'Sanitärinstallation & Anschluss aller Objekte',
+  'Fliesenarbeiten inkl. Verfugung & Silikon',
+  'Malerarbeiten an Decke und freien Wandflächen',
+  'Schutz von Zugangswegen & Böden',
+  'Koordination aller Gewerke aus einer Hand',
+  'Endreinigung & Übergabe',
+  'Fester Ansprechpartner während der Bauzeit',
+  'Schriftlicher Festpreis – keine Nachforderungen'
+];
+
+function $(id){ return document.getElementById(id); }
+function num(id){ return Math.max(0, parseFloat(($(id)||{}).value) || 0); }
+function chk(id){ const el=$(id); return !!(el && el.checked); }
+function setVal(id, v){ const el=$(id); if (el && v != null && v !== '') el.value = v; }
+function eur(n){ return (Math.round(n*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €'; }
+function eur0(n){ return Math.round(n).toLocaleString('de-DE') + ' €'; }
+function formatDate(iso){ if(!iso) return '–'; const d=new Date(iso); return isNaN(d)?iso:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+
+function buildEditor(){
+  const p = settings.prices;
+  $('x-list').innerHTML = EXTRAS.map(x => `
+    <div class="x-row">
+      <label><input type="checkbox" id="x-${x.key}-on"> ${escapeHtml(x.label)}</label>
+      <input type="number" id="x-${x.key}-qty" step="0.5" min="0" value="1" title="Menge (${x.unit})">
+      <input type="number" id="x-${x.key}-price" step="1" value="${p['bad_x_'+x.key] ?? 0}" title="€ netto je ${x.unit}">
+    </div>`).join('');
+  $('pkg-edit-list').innerHTML = LEVELS.map(l => `
+    <div class="pkg-edit">
+      <h4>${LEVEL_LABEL[l]} <span id="pkg-${l}-calc">–</span></h4>
+      <div class="field"><label>Paketname</label><input type="text" id="pkg-${l}-name" value="${escapeHtml(PKG_DEFAULTS[l].name)}"></div>
+      <div class="field"><label>Leistungen (eine pro Zeile)</label><textarea id="pkg-${l}-features" rows="6">${escapeHtml(PKG_DEFAULTS[l].features.join('\n'))}</textarea></div>
+      <div class="field" style="margin-bottom:0"><label id="pkg-${l}-price-lbl">Endpreis (brutto €)</label><input type="number" id="pkg-${l}-price" step="1" min="0" data-manual="false"></div>
+    </div>`).join('');
+}
+
+function applyCompany(){
+  const c = settings.company;
+  $('logo-editor').src = c.logo; $('logo-print').src = c.logo;
+  $('prev-sender-line').textContent = c.name + ' · ' + c.strasse + ' · ' + c.plzOrt;
+  $('prev-doc-footer').innerHTML =
+    '<div><strong>' + escapeHtml(c.name) + '</strong>Hausmeister Dienste und<br>Gebäude Service<br>' + escapeHtml(c.strasse) + '<br>' + escapeHtml(c.plzOrt) + '</div>' +
+    '<div><strong>Kontakt</strong>Tel.: ' + escapeHtml(c.tel) + '<br>Mobil: ' + escapeHtml(c.mobil) + '<br>' + escapeHtml(c.email) + '</div>' +
+    '<div><strong>Geschäftsführer</strong>' + escapeHtml(c.geschaeftsfuehrer) + '<br>USt-IdNr.<br>' + escapeHtml(c.ustid) + '</div>';
+}
+
+function autoOfferId(){
+  // Nächste freie Nummer: überspringt Nummern, die es schon gibt (z. B. von einem anderen Gerät).
+  const used = new Set(getDrafts().map(d => String(d.offerId || '').toLowerCase()));
+  const year = new Date().getFullYear();
+  let last = parseInt(localStorage.getItem(HM_STORAGE.lastId) || '100', 10) + 1;
+  while (used.has(('AG-' + String(last).padStart(3, '0') + '-' + year).toLowerCase())) last++;
+  localStorage.setItem(HM_STORAGE.lastId, String(last));
+  if (window.pushLastId) window.pushLastId(last);
+  return 'AG-' + String(last).padStart(3, '0') + '-' + year;
+}
+
+/* Preisberechnung – Prinzip: Grundpauschale + m² × Satz je Paket, × Zustand, + Zusatzleistungen */
+function calc(){
+  const p = settings.prices;
+  const typ = $('bad-typ').value;
+  const size = num('bad-size');
+  const factor = parseFloat($('bad-zustand').value) || 1;
+  const mwst = (p.kon_mwst_pct ?? 19) / 100;
+  const isB2B = $('meta-kundentyp').value === 'geschaeftlich';
+  const extras = [];
+  EXTRAS.forEach(x => {
+    if (!chk('x-'+x.key+'-on')) return;
+    const qty = num('x-'+x.key+'-qty'), price = num('x-'+x.key+'-price');
+    extras.push({ label:x.label, qty, unit:x.unit, amt: qty*price });
+  });
+  const sonstAmt = num('x-sonst-amt'), sonstTxt = $('x-sonst-text').value.trim();
+  if (sonstAmt > 0) extras.push({ label: sonstTxt || 'Sonstige Leistung', qty:1, unit:'Psch.', amt:sonstAmt });
+  const extrasSum = extras.reduce((s,e)=>s+e.amt,0);
+  const base = p['bad_'+typ+'_base'] || 0;
+  const pkgs = {};
+  LEVELS.forEach(l => {
+    const calcNetto = Math.round((base + size * (p['bad_'+typ+'_'+l] || 0)) * factor + extrasSum);
+    const calcMain = isB2B ? calcNetto : calcNetto * (1+mwst);
+    const priceField = $('pkg-'+l+'-price');
+    const manual = priceField.dataset.manual === 'true' ? parseFloat(priceField.value) : NaN;
+    const listMain = manual > 0 ? manual : Math.round(calcMain);
+    const rArt = $('rabatt-art') ? $('rabatt-art').value : 'pct';
+    const rWert = Math.max(0, num('rabatt-wert') || 0);
+    const rabatt = Math.round((rArt === 'pct' ? listMain * Math.min(rWert,100) / 100 : Math.min(rWert, listMain)) * 100) / 100;
+    const main = listMain - rabatt;
+    const netto = isB2B ? main : main / (1+mwst);
+    pkgs[l] = { calcMain: Math.round(calcMain), main, netto, mwst: netto*mwst, brutto: netto*(1+mwst), manual: manual > 0, listMain, rabatt, rArt, rWert };
+  });
+  return { typ, size, isB2B, mwst, extras, pkgs };
+}
+
+function render(){
+  const c = calc();
+  scheduleAutosave();
+  const meta = {
+    recipient: $('meta-recipient').value, event: $('meta-event').value, location: $('meta-location').value,
+    date: $('meta-date').value, validUntil: $('meta-valid-until').value, offerId: $('meta-offer-id').value, clerk: $('meta-clerk').value
+  };
+  state.meta = meta;
+  const rec = $('pkg-recommended').value;
+  const unitTxt = c.isB2B ? 'netto' : 'brutto';
+
+  LEVELS.forEach(l => {
+    $('pkg-'+l+'-calc').textContent = 'berechnet: ' + eur0(c.pkgs[l].calcMain) + ' ' + unitTxt;
+    const priceField = $('pkg-'+l+'-price');
+    if (!c.pkgs[l].manual) priceField.value = c.pkgs[l].calcMain;
+    $('pkg-'+l+'-price-lbl').textContent = 'Endpreis (' + unitTxt + ' €)' + (c.pkgs[l].manual ? ' · manuell' : ' · automatisch');
+  });
+  $('hdr-offer-id').textContent = meta.offerId || 'AG-···';
+  $('live-total-label').textContent = 'Empfohlen: ' + ($('pkg-'+rec+'-name').value || LEVEL_LABEL[rec]) + ' (' + unitTxt + ')';
+  $('live-total').textContent = eur(c.pkgs[rec].main);
+  $('live-breakdown').textContent = LEVELS.map(l => LEVEL_LABEL[l] + ' ' + eur0(c.pkgs[l].main)).join(' · ');
+
+  $('prev-recipient').textContent = meta.recipient;
+  $('prev-offer-id').textContent = meta.offerId || '–';
+  $('prev-date-today').textContent = new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  $('prev-date').textContent = formatDate(meta.date);
+  $('prev-valid').textContent = formatDate(meta.validUntil);
+  $('prev-clerk').textContent = meta.clerk || '–';
+  $('prev-event').textContent = meta.event ? 'Angebot Badsanierung – ' + meta.event : 'Angebot Badsanierung';
+  if (window.HM_applyAutoGreeting) HM_applyAutoGreeting(document.getElementById('meta-recipient').value);
+  $('prev-greeting').textContent = $('inp-greeting').value;
+  $('prev-intro').textContent = $('inp-intro').value;
+  const objCells = [{lbl:'Objekt-Adresse', val: meta.location || '–'}];
+  objCells.push({lbl:'Bad', val: TYP_LABEL[c.typ] + ' · ' + String(c.size).replace('.', ',') + ' m²' + (chk('opt-show-etage') ? ' · ' + $('bad-etage').value : '')});
+  if (chk('opt-show-termin')) objCells.push({lbl:'Bauzeit', val: $('bad-bauzeit').value || 'nach Vereinbarung'});
+  $('prev-object-bar').innerHTML = objCells.map(cell =>
+    '<div><div class="lbl">' + cell.lbl + '</div><div class="val">' + escapeHtml(cell.val) + '</div></div>'
+  ).join('');
+  $('prev-price-mode').textContent = c.isB2B ? 'Festpreise netto zzgl. ' + Math.round(c.mwst*100) + ' % MwSt.' : 'Festpreise inkl. ' + Math.round(c.mwst*100) + ' % MwSt.';
+
+  $('prev-pkgs').innerHTML = LEVELS.map(l => {
+    const k = c.pkgs[l];
+    const feats = $('pkg-'+l+'-features').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    const sub = c.isB2B ? 'netto · zzgl. MwSt. ' + eur(k.mwst) : 'inkl. MwSt. · netto ' + eur(k.netto);
+    return `<div class="pkg-card${l===rec?' rec':''}">
+      ${l===rec ? '<div class="rec-badge">Unsere Empfehlung</div>' : ''}
+      <div class="pkg-head">
+        <div class="lvl">Paket ${LEVELS.indexOf(l)+1}</div>
+        <div class="nm">${escapeHtml($('pkg-'+l+'-name').value || LEVEL_LABEL[l])}</div>
+        ${k.rabatt > 0 ? `<div class="pkg-rabatt" style="font-size:8.5pt;color:#5C6670"><s>${eur(k.listMain)}</s> · ${escapeHtml(($('rabatt-titel').value||'Rabatt').trim()||'Rabatt')} ${k.rArt==='pct' ? String(k.rWert).replace('.',',')+' %' : ''} −${eur(k.rabatt)}</div>` : ''}
+        <div class="pr">${eur(k.main)}<small>${sub}</small></div>
+      </div>
+      <ul>${feats.map(f=>'<li>'+escapeHtml(f)+'</li>').join('')}</ul>
+    </div>`;
+  }).join('');
+
+  $('prev-extras-wrap').style.display = c.extras.length ? '' : 'none';
+  const mengen = chk('opt-mengen');
+  const gross = v => c.isB2B ? v : v*(1+c.mwst);
+  const n2 = v => (Math.round(v*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  $('prev-extras').parentElement.classList.toggle('qty-table', mengen);
+  $('prev-extras-head').innerHTML = mengen
+    ? '<tr><th>Pos.</th><th>Zusatzleistung</th><th>Menge</th><th>EP (€)</th><th>GP (€)</th></tr>'
+    : '<tr><th>Zusatzleistung</th><th>Betrag</th></tr>';
+  $('prev-extras').innerHTML = c.extras.map((e, i) => {
+    const q = Number(e.qty) || 1;
+    return mengen
+      ? `<tr><td class="q-pos">Z${i+1}</td><td><div class="pos-title">${escapeHtml(e.label)}</div></td><td class="q-num">${String(e.qty).replace('.',',')} ${escapeHtml(e.unit||'psch')}</td><td class="q-num">${n2(gross(e.amt)/q)}</td><td>${n2(gross(e.amt))}</td></tr>`
+      : `<tr><td><div class="pos-title">${escapeHtml(e.label)}</div><div class="pos-desc">${String(e.qty).replace('.',',')} ${e.unit}</div></td><td>${eur(gross(e.amt))}</td></tr>`;
+  }).join('');
+  $('prev-included-list').innerHTML = INCLUDED.map(t => '<li>' + escapeHtml(t) + '</li>').join('');
+  $('prev-zahlung').textContent = $('inp-zahlung').value;
+  const sigOn = chk('opt-signature');
+  $('prev-choice-wrap').style.display = sigOn ? '' : 'none';
+  document.getElementById('page1').classList.toggle('show-signature', sigOn);
+  $('prev-choice').innerHTML = LEVELS.map(l => '<span>' + escapeHtml($('pkg-'+l+'-name').value || LEVEL_LABEL[l]) + ' – ' + eur(c.pkgs[l].main) + '</span>').join('');
+}
+
+function saveDraft(){
+  const c = calc();
+  const rec = $('pkg-recommended').value;
+  const fields = {};
+  document.querySelectorAll('.editor-body input[id],.editor-body select[id],.editor-body textarea[id]').forEach(el => {
+    // Automatically displayed prices are recalculated when this draft is reopened.
+    fields[el.id] = /^pkg-(basic|comfort|premium)-price$/.test(el.id) && el.dataset.manual !== 'true'
+      ? '' : el.type === 'checkbox' ? el.checked : el.value;
+  });
+  // Only save real changes: opening an existing offer just records a baseline.
+  const sig = JSON.stringify(fields);
+  if (sig === _savedSig || (_savedSig === null && state.draftIndex !== null)) { _savedSig = sig; return; }
+  _savedSig = sig;
+  const drafts = getDrafts();
+  const existing = (state.draftIndex !== null && drafts[state.draftIndex]) ? drafts[state.draftIndex] : {};
+  const draft = Object.assign({}, existing, state.meta, {
+    type: 'bad', fields,
+    totalBrutto: c.pkgs[rec].brutto,
+    savedAt: new Date().toLocaleString('de-DE', {dateStyle:'short', timeStyle:'short'}),
+    done: existing.done || false
+  });
+  if (state.draftIndex !== null && drafts[state.draftIndex]) drafts[state.draftIndex] = draft;
+  else { drafts.unshift(draft); state.draftIndex = 0; history.replaceState(null, '', 'bad.html?draftIndex=0'); }
+  saveDrafts(drafts);
+  $('autosave-hint').textContent = 'Gespeichert · ' + draft.savedAt;
+}
+let _autosaveT = null;
+let _savedSig = null;
+function scheduleAutosave(){ clearTimeout(_autosaveT); _autosaveT = setTimeout(saveDraft, 600); }
+
+function init(){
+  applyCompany();
+  buildEditor();
+  const params = new URLSearchParams(location.search);
+  const nrParam = params.get('nr');
+  if (nrParam){
+    const ds = getDrafts();
+    const ni = ds.findIndex(x => String(x.offerId||'').toLowerCase() === nrParam.trim().toLowerCase());
+    if (ni >= 0){
+      if (ds[ni].type !== 'bad'){ location.replace('angebot.html?nr=' + encodeURIComponent(nrParam)); return; }
+      params.set('draftIndex', String(ni));
+    } else alert('Angebot ' + nrParam + ' wurde nicht gefunden.');
+  }
+  let restored = false;
+  if (params.has('draftIndex')){
+    state.draftIndex = parseInt(params.get('draftIndex'), 10);
+    const d = getDrafts()[state.draftIndex];
+    if (d && d.fields){
+      Object.keys(d.fields).forEach(id => {
+        const el = $(id); if (!el) return;
+        if (el.type === 'checkbox') el.checked = !!d.fields[id]; else el.value = d.fields[id];
+        if (/^pkg-(basic|comfort|premium)-price$/.test(id)) el.dataset.manual = Number(d.fields[id]) > 0 ? 'true' : 'false';
+      });
+      restored = true;
+    } else state.draftIndex = null;
+  }
+  if (!restored) setVal('meta-offer-id', autoOfferId());
+  document.querySelector('.editor-body').addEventListener('input', e => {
+    if (/^pkg-(basic|comfort|premium)-price$/.test(e.target.id)) {
+      e.target.dataset.manual = Number(e.target.value) > 0 ? 'true' : 'false';
+    }
+    render();
+  });
+  document.querySelector('.editor-body').addEventListener('change', e => {
+    // Bei m²-Leistungen Menge automatisch auf die Badfläche setzen
+    const m = e.target.id && e.target.id.match(/^x-(.+)-on$/);
+    if (m && e.target.checked){ const x = EXTRAS.find(x => x.key === m[1]); if (x && x.qtyFromSize) $('x-'+x.key+'-qty').value = num('bad-size'); }
+    render();
+  });
+  render();
+}
+
+HM_bootstrap().then(() => { settings = loadSettings(); init(); });
+</script>
+<style>
+.cs-wrap{position:relative;width:100%}
+.cs-wrap select{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
+.cs-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid var(--border);border-radius:3px;background:#FBFAF7;color:var(--text);font-family:var(--font-body);font-size:0.86rem;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.cs-btn:hover{border-color:var(--accent)}
+.cs-wrap.open .cs-btn,.cs-btn:focus{outline:none;border-color:var(--accent);background:#fff}
+.cs-btn .cs-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-btn .cs-arrow{width:8px;height:8px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg) translateY(-2px);transition:transform .15s;flex-shrink:0}
+.cs-wrap.open .cs-arrow{transform:rotate(-135deg) translateY(-2px)}
+.cs-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:500;background:#fff;border:1px solid var(--accent);border-radius:4px;box-shadow:0 10px 28px rgba(28,43,54,.18);max-height:280px;overflow-y:auto;display:none;padding:4px}
+.cs-wrap.open .cs-list{display:block}
+.cs-opt{padding:8px 10px;border-radius:3px;font-size:0.85rem;cursor:pointer;color:var(--text)}
+.cs-opt:hover,.cs-opt.active{background:var(--accent-soft)}
+.cs-opt.sel{color:var(--accent-dark);font-weight:600}
+.cs-opt.sel::before{content:'✓ ';}
+.cs-opt.dis{opacity:.45;cursor:default}
+@media print{.cs-list{display:none!important}}
+</style>
+<script>
+(function(){
+  function enhance(sel){
+    if (sel._cs || sel.multiple) return; sel._cs = true;
+    const wrap = document.createElement('div'); wrap.className='cs-wrap';
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
+    sel.tabIndex = -1;
+    const btn = document.createElement('button'); btn.type='button'; btn.className='cs-btn';
+    btn.innerHTML='<span class="cs-label"></span><span class="cs-arrow"></span>';
+    const list = document.createElement('div'); list.className='cs-list';
+    wrap.appendChild(btn); wrap.appendChild(list);
+    const label = btn.firstChild;
+    function sync(){ const o = sel.options[sel.selectedIndex]; label.textContent = o ? o.text : ''; btn.disabled = sel.disabled; }
+    function build(){
+      list.innerHTML='';
+      Array.from(sel.options).forEach((o,i)=>{
+        const d=document.createElement('div'); d.className='cs-opt'+(i===sel.selectedIndex?' sel':'')+(o.disabled?' dis':'');
+        d.textContent=o.text;
+        d.addEventListener('mousedown',e=>{ e.preventDefault(); if(o.disabled) return; choose(i); });
+        list.appendChild(d);
+      });
+    }
+    function choose(i){
+      close();
+      if (sel.selectedIndex !== i){ sel.selectedIndex = i; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true})); }
+      sync();
+    }
+    function open(){ document.querySelectorAll('.cs-wrap.open').forEach(w=>w!==wrap&&w.classList.remove('open')); build(); wrap.classList.add('open'); const s=list.querySelector('.sel'); if(s) s.scrollIntoView({block:'nearest'}); }
+    function close(){ wrap.classList.remove('open'); }
+    btn.addEventListener('click',()=> wrap.classList.contains('open') ? close() : open());
+    btn.addEventListener('blur',close);
+    btn.addEventListener('keydown',e=>{
+      const n=sel.options.length; let i=sel.selectedIndex;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); i = e.key==='ArrowDown'?Math.min(n-1,i+1):Math.max(0,i-1); choose(i); }
+      else if(e.key==='Escape') close();
+    });
+    sel.addEventListener('change',sync);
+    new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+    sel._csSync = sync; sync();
+  }
+  function scan(){ document.querySelectorAll('select').forEach(enhance); document.querySelectorAll('select').forEach(s=>s._csSync&&s._csSync()); }
+  new MutationObserver(()=>document.querySelectorAll('select').forEach(enhance)).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded',scan); scan();
+  setInterval(scan, 400); // fängt programmatisch gesetzte Werte ab
+})();
+</script>
+<script src="greeting.js"></script>
+<script src="editor-tabs.js"></script>
+<script src="/pwa.js"></script>
+</body>
+</html>

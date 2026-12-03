@@ -1,0 +1,20 @@
+{
+  "name": "hm-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev",
+    "db:init:local": "wrangler d1 migrations apply hm-hub --local",
+    "db:init": "wrangler d1 migrations apply hm-hub --remote",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.cjs"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.170.0"
+  }
+}
