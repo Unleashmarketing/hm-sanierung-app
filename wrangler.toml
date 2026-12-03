@@ -2,6 +2,8 @@
 name = "hm-sanierung-app"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+# Variablen, die im Dashboard angelegt wurden, beim Deploy nicht löschen
+keep_vars = true
 
 [assets]
 directory = "./public"
@@ -20,6 +22,5 @@ enabled = true
 # Secrets (im Dashboard unter Settings → Variables and Secrets, Typ "Secret"):
 #   HUB_PASSWORD       gemeinsames Passwort für alle Mitarbeiter
 #   ANTHROPIC_API_KEY  für den KI-Assistenten
-[vars]
-KI_MODEL = "claude-sonnet-5-5"
-KI_MODEL_FAST = "claude-haiku-5-5"
+# Modelle (optional): KI_MODEL für die Ausfüllhilfe im Rechner, KI_MODEL_FAST für den Dashboard-Assistenten.
+# Standard im Code: claude-sonnet-5-5 bzw. claude-haiku-5-5. Zum Ändern im Dashboard als Variable anlegen.
