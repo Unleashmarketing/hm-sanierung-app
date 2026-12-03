@@ -6,7 +6,7 @@ compatibility_date = "2026-11-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = true
 
 [[d1_databases]]
 binding = "DB"
@@ -17,8 +17,8 @@ migrations_dir = "migrations"
 [observability]
 enabled = true
 
+# Secrets (im Dashboard unter Settings → Variables and Secrets, Typ "Secret"):
+#   HUB_PASSWORD       gemeinsames Passwort für alle Mitarbeiter
+#   ANTHROPIC_API_KEY  für den KI-Assistenten
 [vars]
-# Werte aus Cloudflare Zero Trust → Access → Anwendung "HM Hub"
-ACCESS_TEAM_DOMAIN = ""
-ACCESS_AUD = ""
 KI_MODEL = "claude-sonnet-5-5"

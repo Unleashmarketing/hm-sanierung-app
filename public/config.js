@@ -213,13 +213,13 @@ const FIXED_CATEGORIES = [
 ];
 
 /* ---------- Cloud-Sync (geteilter Datenbestand, Cloudflare D1 über /api) ---------- */
-// Die Anmeldung übernimmt Cloudflare Access; die API prüft sie bei jeder Anfrage.
+// Die Anmeldung (gemeinsames Passwort) prüft der Server bei jeder Anfrage.
 async function _hmApi(path, opts){
   const res = await fetch('/api/' + path, Object.assign({
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' }
   }, opts || {}));
-  if (res.status === 401) { _hmShowOffline('Anmeldung abgelaufen – bitte Seite neu laden.'); throw new Error('Nicht angemeldet'); }
+  if (res.status === 401) { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); throw new Error('Nicht angemeldet'); }
   if (!res.ok) throw new Error('Serverfehler ' + res.status);
   return res.json();
 }

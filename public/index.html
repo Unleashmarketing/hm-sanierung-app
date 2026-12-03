@@ -116,6 +116,7 @@ a.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
   <div class="top-right">
     <span class="user" id="user"></span>
     <button class="btn btn-ghost" type="button" data-install hidden>Als App installieren</button>
+    <button class="btn btn-ghost" type="button" id="logout">Abmelden</button>
   </div>
 </header>
 
@@ -162,7 +163,7 @@ a.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
 
   <h2 class="sec-title">Bereiche</h2>
   <div class="tiles" id="tiles"></div>
-  <p class="note">Angemeldet über Cloudflare Access. Alle Angebote werden automatisch gespeichert und sind auf jedem Gerät gleich.</p>
+  <p class="note">Alle Angebote werden automatisch gespeichert und sind auf jedem Gerät gleich.</p>
 </main>
 
 <script src="/config.js"></script>
@@ -198,7 +199,8 @@ a.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
 
   const now = new Date();
   const h = now.getHours();
-  document.getElementById('hello').textContent = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  const greet = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  document.getElementById('hello').textContent = greet;
   document.getElementById('today').textContent = now.toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
 
   const firstLine = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).filter(x => !/^(firma|z\.\s*h)/i.test(x))[0] || '';
@@ -224,10 +226,16 @@ a.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
     }).join('');
   }
 
+  document.getElementById('logout').addEventListener('click', async () => {
+    try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+    try { localStorage.removeItem(HM_STORAGE.drafts); localStorage.removeItem(HM_STORAGE.settings); } catch (e) {}
+    location.replace('/login');
+  });
+
   render();
   HM_bootstrap().then(() => {
     document.getElementById('offers-panel').classList.remove('loading');
-    if (HM_USER) document.getElementById('user').textContent = HM_USER;
+    if (HM_USER) { document.getElementById('user').textContent = 'Angemeldet: ' + HM_USER; document.getElementById('hello').textContent = greet + ', ' + HM_USER.split(' ')[0]; }
     render();
   });
 }

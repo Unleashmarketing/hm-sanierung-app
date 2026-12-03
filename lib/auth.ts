@@ -1,56 +1,104 @@
-/* Prüft die Anmeldung über Cloudflare Access.
-   Access setzt bei jeder Anfrage den Header Cf-Access-Jwt-Assertion (ein signiertes JWT).
-   Wir prüfen Signatur, Ablaufzeit, Aussteller und Zielgruppe (AUD) selbst, damit die API
-   auch dann geschlossen bleibt, wenn Access einmal falsch eingestellt sein sollte. */
+/* HM Hub · Anmeldung mit einem gemeinsamen Passwort.
+   Nach dem Login bekommt der Browser ein signiertes Cookie, das lange gilt und sich bei
+   Nutzung selbst verlängert ("einmal angemeldet, immer angemeldet").
+   Wird das Passwort (Secret HUB_PASSWORD) geändert, sind alle Geräte abgemeldet. */
 
 export type Env = {
   DB: D1Database;
-  ASSETS: { fetch: (req: Request | string) => Promise<Response> };
-  ACCESS_TEAM_DOMAIN?: string; // z. B. "hm-sanierung.cloudflareaccess.com"
-  ACCESS_AUD?: string;         // "Application Audience (AUD) Tag" der Access-Anwendung
-  DEV_NO_AUTH?: string;        // nur lokal: "1" schaltet die Prüfung ab
+  ASSETS: Fetcher;
+  HUB_PASSWORD?: string;   // gemeinsames Passwort (als Secret hinterlegen)
+  DEV_NO_AUTH?: string;    // nur lokal: "1" schaltet die Anmeldung ab
   ANTHROPIC_API_KEY?: string;
   KI_MODEL?: string;
 };
 
-type Jwk = JsonWebKey & { kid: string };
-let certCache: { at: number; keys: Jwk[] } | null = null;
+export const COOKIE = "hm_session";
+const MAX_AGE = 400 * 24 * 3600;        // höchste Dauer, die Browser erlauben
+const RENEW_AFTER = 7 * 24 * 3600;      // Cookie wird erneuert, wenn älter als 7 Tage
+const MAX_ATTEMPTS = 10;                // Fehlversuche je IP …
+const WINDOW_MIN = 15;                  // … in 15 Minuten
 
-const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const enc = new TextEncoder();
+const b64url = (b: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64url = (s: string) =>
+  Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 
-async function certs(team: string): Promise<Jwk[]> {
-  if (certCache && Date.now() - certCache.at < 10 * 60_000) return certCache.keys;
-  const res = await fetch(`https://${team}/cdn-cgi/access/certs`);
-  if (!res.ok) throw new Error("Access-Zertifikate nicht abrufbar");
-  const { keys } = (await res.json()) as { keys: Jwk[] };
-  certCache = { at: Date.now(), keys };
-  return keys;
+/* Zufälliger Schlüsselanteil, einmalig in der Datenbank erzeugt. Zusammen mit dem Passwort
+   ergibt er den Signaturschlüssel: neues Passwort → alte Cookies ungültig. */
+async function salt(env: Env): Promise<string> {
+  const row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'session_salt'").first<{ v: string }>();
+  if (row?.v) return row.v;
+  const fresh = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('session_salt', ?1)").bind(fresh).run();
+  const again = await env.DB.prepare("SELECT v FROM meta WHERE k = 'session_salt'").first<{ v: string }>();
+  return again?.v ?? fresh;
 }
 
-export async function currentUser(request: Request, env: Env): Promise<string | null> {
-  if (env.DEV_NO_AUTH === "1") return "lokal@test";
-  const team = (env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const aud = env.ACCESS_AUD || "";
-  if (!team || !aud) return null; // nicht eingerichtet → alles gesperrt
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token) return null;
-  const [h, p, sig] = token.split(".");
-  if (!h || !p || !sig) return null;
+async function hmacKey(env: Env) {
+  const raw = await crypto.subtle.digest("SHA-256", enc.encode((await salt(env)) + "\u0000" + (env.HUB_PASSWORD ?? "")));
+  return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
+export type Session = { name: string; iat: number };
+
+export async function makeCookie(env: Env, name: string): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify({ n: name, iat: Math.floor(Date.now() / 1000) })));
+  const sig = b64url(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(payload)));
+  return `${COOKIE}=${payload}.${sig}; Max-Age=${MAX_AGE}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export const clearCookie = () => `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`;
+
+export async function readSession(request: Request, env: Env): Promise<Session | null> {
+  if (env.DEV_NO_AUTH === "1") return { name: "Lokal", iat: Math.floor(Date.now() / 1000) };
+  if (!env.HUB_PASSWORD) return null; // nicht eingerichtet → alles gesperrt
+  const cookie = request.headers.get("Cookie") || "";
+  const m = cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
+  if (!m) return null;
+  const [payload, sig] = m[1].split(".");
+  if (!payload || !sig) return null;
   try {
-    const header = JSON.parse(new TextDecoder().decode(b64url(h))) as { kid?: string; alg?: string };
-    const payload = JSON.parse(new TextDecoder().decode(b64url(p))) as { aud?: string | string[]; exp?: number; iss?: string; email?: string };
-    if (header.alg !== "RS256") return null;
-    const key = (await certs(team)).find((k) => k.kid === header.kid);
-    if (!key) return null;
-    const cryptoKey = await crypto.subtle.importKey("jwk", key, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, b64url(sig), new TextEncoder().encode(`${h}.${p}`));
+    const ok = await crypto.subtle.verify("HMAC", await hmacKey(env), fromB64url(sig), enc.encode(payload));
     if (!ok) return null;
-    const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!auds.includes(aud)) return null;
-    if (!payload.exp || payload.exp * 1000 < Date.now()) return null;
-    if (payload.iss !== `https://${team}`) return null;
-    return payload.email || "unbekannt";
+    const data = JSON.parse(new TextDecoder().decode(fromB64url(payload))) as { n?: string; iat?: number };
+    if (!data.iat || data.iat * 1000 + MAX_AGE * 1000 < Date.now()) return null;
+    return { name: String(data.n || "Mitarbeiter").slice(0, 60), iat: data.iat };
   } catch {
     return null;
   }
+}
+
+export const needsRenewal = (s: Session) => Date.now() / 1000 - s.iat > RENEW_AFTER;
+
+/* Vergleich in konstanter Zeit, damit die Antwortzeit nichts über das Passwort verrät. */
+async function samePassword(a: string, b: string) {
+  const [ha, hb] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(a)), crypto.subtle.digest("SHA-256", enc.encode(b))]);
+  const x = new Uint8Array(ha), y = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+export async function login(request: Request, env: Env): Promise<Response> {
+  if (!env.HUB_PASSWORD) return Response.json({ error: "Der Login ist noch nicht eingerichtet (HUB_PASSWORD fehlt)." }, { status: 503 });
+  const ip = request.headers.get("CF-Connecting-IP") || "unbekannt";
+  const since = new Date(Date.now() - WINDOW_MIN * 60_000).toISOString();
+  const tries = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ?1 AND at > ?2").bind(ip, since).first<{ n: number }>();
+  if ((tries?.n ?? 0) >= MAX_ATTEMPTS) {
+    return Response.json({ error: `Zu viele Fehlversuche. Bitte in ${WINDOW_MIN} Minuten erneut versuchen.` }, { status: 429 });
+  }
+  const body = (await request.json().catch(() => ({}))) as { name?: unknown; password?: unknown };
+  const name = String(body.name ?? "").trim().slice(0, 60);
+  const password = String(body.password ?? "");
+  if (!name) return Response.json({ error: "Bitte deinen Namen eintragen." }, { status: 400 });
+  if (!(await samePassword(password, env.HUB_PASSWORD))) {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO login_attempts (ip, at) VALUES (?1, ?2)").bind(ip, new Date().toISOString()),
+      env.DB.prepare("DELETE FROM login_attempts WHERE at < ?1").bind(new Date(Date.now() - 86_400_000).toISOString()),
+    ]);
+    await new Promise((r) => setTimeout(r, 800));
+    return Response.json({ error: "Das Passwort stimmt nicht." }, { status: 401 });
+  }
+  return Response.json({ ok: true, name }, { headers: { "Set-Cookie": await makeCookie(env, name), "cache-control": "no-store" } });
 }

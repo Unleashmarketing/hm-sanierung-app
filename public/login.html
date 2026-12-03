@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1C2B36">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HM Hub">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Anmelden · HM Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1C2B36;--accent:#9C6B2E;--accent-dark:#7C5322;--border:#DCD7CC;--muted:#5C6670;--danger:#8B3A2B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:grid;place-items:center;padding:24px 16px;font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,sans-serif;color:#20262B;
+  background:linear-gradient(180deg,var(--navy) 0 38%,#E9E6DE 38% 100%)}
+.card{width:100%;max-width:400px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:30px 26px;box-shadow:0 18px 40px rgba(16,26,33,.18)}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.head img{width:54px;height:54px;border-radius:10px;border:1px solid var(--border)}
+h1{font:700 1.6rem/1.1 'Source Serif 4',Georgia,serif;color:var(--navy)}
+.head p{color:var(--muted);font-size:.88rem}
+label{display:block;font-weight:600;font-size:.88rem;color:var(--navy);margin:14px 0 6px}
+input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font:16px Inter,sans-serif;background:#FBFAF7}
+input:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(156,107,46,.15)}
+button{width:100%;min-height:48px;margin-top:22px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 1rem Inter,sans-serif;cursor:pointer}
+button:hover{background:var(--accent-dark)}
+button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+.err{min-height:1.4em;margin-top:12px;color:var(--danger);font-size:.88rem;font-weight:500}
+.hint{margin-top:16px;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="head">
+    <img src="/icons/icon-192.png" alt="">
+    <div><h1>HM Hub</h1><p>HeinzelMänner GmbH · intern</p></div>
+  </div>
+  <form id="f" novalidate>
+    <label for="name">Dein Name</label>
+    <input id="name" name="name" autocomplete="name" placeholder="z. B. Anabell" required>
+    <label for="pw">Passwort</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" required>
+    <button id="go" type="submit">Anmelden</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+  <p class="hint">Einmal angemeldet, bleibt dieses Gerät angemeldet. Das Passwort bekommst du von der Geschäftsführung.</p>
+</main>
+<script>
+{
+  const f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
+  const name = document.getElementById('name'), pw = document.getElementById('pw');
+  try { name.value = localStorage.getItem('hm_name') || ''; } catch (e) {}
+  (name.value ? pw : name).focus();
+  const next = new URLSearchParams(location.search).get('next') || '/';
+  const safeNext = /^\/(?!\/)/.test(next) ? next : '/';
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    if (!name.value.trim()) { err.textContent = 'Bitte deinen Namen eintragen.'; name.focus(); return; }
+    if (!pw.value) { err.textContent = 'Bitte das Passwort eintragen.'; pw.focus(); return; }
+    go.disabled = true; go.textContent = 'Anmelden …';
+    try {
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify({ name: name.value.trim(), password: pw.value }) });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(r.error || 'Anmeldung fehlgeschlagen.');
+      try { localStorage.setItem('hm_name', name.value.trim()); } catch (e) {}
+      location.replace(safeNext);
+    } catch (e2) {
+      err.textContent = e2.message;
+      pw.select();
+      go.disabled = false; go.textContent = 'Anmelden';
+    }
+  });
+}
+</script>
+<script src="/pwa.js"></script>
+</body>
+</html>

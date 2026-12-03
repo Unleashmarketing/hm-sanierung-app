@@ -1,7 +1,7 @@
 /* HM Hub · Cloudflare Worker
    Liefert die Seiten aus public/ (statische Dateien) und beantwortet /api/*.
-   Jede API-Anfrage braucht eine gültige Anmeldung über Cloudflare Access. */
-import { currentUser, type Env } from "../lib/auth";
+   Alles außer Login-Seite, Icons und App-Dateien braucht eine Anmeldung. */
+import { clearCookie, login, makeCookie, needsRenewal, readSession, type Env } from "../lib/auth";
 import * as state from "./state";
 import * as settings from "./settings";
 import * as meta from "./meta";
@@ -24,31 +24,59 @@ const ROUTES: Route[] = [
   { path: /^\/api\/import$/, methods: { POST: importer.onRequestPost } },
 ];
 
-const json = (body: unknown, status: number) =>
-  Response.json(body, { status, headers: { "cache-control": "no-store" } });
+const json = (body: unknown, status: number, headers: Record<string, string> = {}) =>
+  Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
+
+/* Ohne Anmeldung erreichbar: Login-Seite und was Browser/App zum Installieren brauchen. */
+const PUBLIC = /^\/(login(\.html)?|manifest\.webmanifest|sw\.js|pwa\.js|favicon\.png|icons\/[\w.-]+)$/;
+
+const wantsPage = (req: Request, path: string) =>
+  req.method === "GET" && (path === "/" || path.endsWith(".html") || !path.includes(".") || (req.headers.get("Accept") || "").includes("text/html"));
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    const path = url.pathname;
 
-    const route = ROUTES.find((r) => r.path.test(url.pathname));
-    if (!route) return json({ error: "Nicht gefunden" }, 404);
-    const handler = route.methods[request.method];
-    if (!handler) return json({ error: "Methode nicht erlaubt" }, 405);
-
-    const user = await currentUser(request, env);
-    if (!user) return json({ error: "Nicht angemeldet. Bitte Seite neu laden." }, 401);
-
-    const params = (url.pathname.match(route.path)?.groups ?? {}) as Record<string, string>;
-    try {
-      const res = await handler({ request, env, params, data: { user }, waitUntil: ctx.waitUntil.bind(ctx) });
-      const out = new Response(res.body, res);
-      out.headers.set("cache-control", "no-store");
-      return out;
-    } catch (err) {
-      console.error("api error", url.pathname, err);
-      return json({ error: "Serverfehler" }, 500);
+    if (path === "/api/login" && request.method === "POST") return login(request, env);
+    if (path === "/api/logout" && request.method === "POST") {
+      return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
     }
+    if (PUBLIC.test(path)) return env.ASSETS.fetch(request);
+
+    const session = await readSession(request, env);
+    if (!session) {
+      if (!path.startsWith("/api/") && wantsPage(request, path)) {
+        const next = path + url.search;
+        return Response.redirect(`${url.origin}/login?next=${encodeURIComponent(next)}`, 302);
+      }
+      return json({ error: "Nicht angemeldet. Bitte Seite neu laden." }, 401);
+    }
+
+    let res: Response;
+    if (!path.startsWith("/api/")) {
+      res = await env.ASSETS.fetch(request);
+    } else {
+      const route = ROUTES.find((r) => r.path.test(path));
+      if (!route) return json({ error: "Nicht gefunden" }, 404);
+      const handler = route.methods[request.method];
+      if (!handler) return json({ error: "Methode nicht erlaubt" }, 405);
+      const params = (path.match(route.path)?.groups ?? {}) as Record<string, string>;
+      try {
+        const out = await handler({ request, env, params, data: { user: session.name }, waitUntil: ctx.waitUntil.bind(ctx) });
+        res = new Response(out.body, out);
+        res.headers.set("cache-control", "no-store");
+      } catch (err) {
+        console.error("api error", path, err);
+        return json({ error: "Serverfehler" }, 500);
+      }
+    }
+
+    // Angemeldet bleiben: Cookie regelmäßig erneuern.
+    if (env.DEV_NO_AUTH !== "1" && needsRenewal(session)) {
+      res = new Response(res.body, res);
+      res.headers.append("Set-Cookie", await makeCookie(env, session.name));
+    }
+    return res;
   },
 } satisfies ExportedHandler<Env>;
