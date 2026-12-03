@@ -48,3 +48,17 @@ npm run check          # Typprüfung
 
 - Alte Lovable-App abschalten. Die alte Supabase-Tabelle `hm_shared` ist für jeden mit dem öffentlichen Schlüssel les- und schreibbar: dort die Daten löschen oder das Projekt entfernen.
 - `public/umzug.html` und `functions/api/import.ts` können danach gelöscht werden.
+
+## Projekte, Aufgaben, Sekretariat (Dez. 2026)
+
+- **Aufgaben** `/aufgaben.html` – API `GET/POST /api/todos`, `PATCH/DELETE /api/todos/:id`
+- **Projekte (Kanban)** `/projekte.html` – Spalten Anfrage → Besichtigung → Angebot → In Arbeit → Abrechnung → Erledigt.
+  API `GET/POST /api/auftraege`, `GET/PATCH/DELETE /api/auftraege/:id`, Upload `POST /api/auftraege/:id/dokumente`
+  (Rohdaten, Header `x-filename`, `x-kind`; max. 25 MB), `GET/DELETE /api/dokumente/:id`.
+  Dokumente liegen im KV-Namespace `hm-hub-dokumente` (Binding `FILES`), weil R2 im Konto nicht aktiv ist.
+- **Angebote für Ben** `GET /api/preise`, `GET/POST /api/angebote`, `GET/PATCH /api/angebote/:nr`, `GET /api/angebote/:nr/pdf`
+- **Sekretariat** `GET/POST /api/sekretariat` – Laufberichte von Ben für die Übersicht.
+- **Ben-Zugang**: `Authorization: Bearer <token>`. In D1 steht nur der SHA-256-Hash (`meta.ben_token_hash`).
+  Neuer Token: Zufallswert erzeugen, Hash in `meta` schreiben, Token in Bens geplante Aufgabe eintragen.
+- Assistent: Pop-up über „Assistent“ in der Navigation, mit Spracheingabe (Mikrofon) und Vorlesen.
+- Migration `0004_projekte.sql` ist auf der Remote-D1 eingespielt.

@@ -1,7 +1,7 @@
 /* HM Hub · Cloudflare Worker
    Liefert die Seiten aus public/ (statische Dateien) und beantwortet /api/*.
    Alles außer Login-Seite, Icons und App-Dateien braucht eine Anmeldung. */
-import { clearCookie, login, makeCookie, needsRenewal, readSession, type Env } from "../lib/auth";
+import { clearCookie, login, makeCookie, needsRenewal, readSession, readToken, type Env } from "../lib/auth";
 import * as state from "./state";
 import * as settings from "./settings";
 import * as meta from "./meta";
@@ -11,6 +11,10 @@ import * as ki from "./ki-angebot";
 import * as importer from "./import";
 import * as assistant from "./assistant";
 import * as kataloge from "./kataloge";
+import * as todos from "./todos";
+import * as jobs from "./jobs";
+import * as offersApi from "./offers-api";
+import * as runs from "./runs";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handler = (ctx: any) => Promise<Response> | Response;
@@ -28,6 +32,17 @@ const ROUTES: Route[] = [
   { path: /^\/api\/me$/, methods: { GET: (c: { data: { user: string } }) => Response.json({ user: c.data.user }) } },
   { path: /^\/api\/kataloge$/, methods: { GET: kataloge.onRequestList } },
   { path: /^\/api\/kataloge\/(?<id>[^/]+)$/, methods: { PUT: kataloge.onRequestPut, DELETE: kataloge.onRequestDelete } },
+  { path: /^\/api\/todos$/, methods: { GET: todos.onList, POST: todos.onCreate } },
+  { path: /^\/api\/todos\/(?<id>[^/]+)$/, methods: { PATCH: todos.onUpdate, DELETE: todos.onDelete } },
+  { path: /^\/api\/auftraege$/, methods: { GET: jobs.onList, POST: jobs.onCreate } },
+  { path: /^\/api\/auftraege\/(?<id>[^/]+)$/, methods: { GET: jobs.onGet, PATCH: jobs.onUpdate, DELETE: jobs.onDelete } },
+  { path: /^\/api\/auftraege\/(?<id>[^/]+)\/dokumente$/, methods: { POST: jobs.onUpload } },
+  { path: /^\/api\/dokumente\/(?<id>[^/]+)$/, methods: { GET: jobs.onDownload, DELETE: jobs.onDocDelete } },
+  { path: /^\/api\/preise$/, methods: { GET: offersApi.onPrices } },
+  { path: /^\/api\/angebote$/, methods: { GET: offersApi.onList, POST: offersApi.onCreate } },
+  { path: /^\/api\/angebote\/(?<nr>[^/]+)$/, methods: { GET: offersApi.onGet, PATCH: offersApi.onUpdate } },
+  { path: /^\/api\/angebote\/(?<nr>[^/]+)\/pdf$/, methods: { GET: offersApi.onPdf } },
+  { path: /^\/api\/sekretariat$/, methods: { GET: runs.onList, POST: runs.onCreate } },
 ];
 
 const json = (body: unknown, status: number, headers: Record<string, string> = {}) =>
@@ -50,7 +65,7 @@ export default {
     }
     if (PUBLIC.test(path)) return env.ASSETS.fetch(request);
 
-    const session = await readSession(request, env);
+    const session = (await readSession(request, env)) ?? (path.startsWith("/api/") && path !== "/api/import" ? await readToken(request, env) : null);
     if (!session) {
       if (!path.startsWith("/api/") && wantsPage(request, path)) {
         const next = path + url.search;
@@ -79,7 +94,7 @@ export default {
     }
 
     // Angemeldet bleiben: Cookie regelmäßig erneuern.
-    if (env.DEV_NO_AUTH !== "1" && needsRenewal(session)) {
+    if (env.DEV_NO_AUTH !== "1" && session.name !== "Ben" && needsRenewal(session)) {
       res = new Response(res.body, res);
       res.headers.append("Set-Cookie", await makeCookie(env, session.name));
     }

@@ -2,9 +2,9 @@
    Macht den Hub installierbar und lädt die Seiten schneller.
    Seiten und Skripte: immer zuerst frisch vom Server, nur ohne Netz aus dem Zwischenspeicher.
    Daten (/api) werden NIE zwischengespeichert. */
-const CACHE = 'hm-hub-v4';
+const CACHE = 'hm-hub-v5';
 const SHELL = ['/', '/app.html', '/angebot.html', '/bad.html', '/config.js', '/greeting.js',
-  '/editor-tabs.js', '/pwa.js', '/theme.css', '/hub.css', '/hub.js', '/manifest.webmanifest', '/icons/icon-192.png', '/HM%20Logo.png'];
+  '/editor-tabs.js', '/pwa.js', '/theme.css', '/hub.css', '/hub.js', '/assistant.js', '/todos.js', '/projekte.html', '/aufgaben.html', '/manifest.webmanifest', '/icons/icon-192.png', '/HM%20Logo.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

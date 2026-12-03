@@ -1,0 +1,137 @@
+import type { Env } from "../lib/auth";
+
+/* Aufträge für das Projekte-Board, mit Rechnungen, Notizen und Dokumenten (Cloudflare KV). */
+type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string } };
+
+export const COLUMNS = ["anfrage", "besichtigung", "angebot", "arbeit", "abrechnung", "erledigt"];
+export const COLUMN_LABELS: Record<string, string> = { anfrage: "Anfrage", besichtigung: "Besichtigung", angebot: "Angebot", arbeit: "In Arbeit", abrechnung: "Abrechnung", erledigt: "Erledigt" };
+
+export type Invoice = { id: string; nr: string; date: string; amount: number; status: string; docId?: string; note?: string };
+export type JobData = {
+  title: string; customer?: string; phone?: string; email?: string; address?: string; notes?: string;
+  offers?: string[]; invoices?: Invoice[]; source?: string; due?: string; value?: number;
+};
+export type Job = JobData & { id: string; status: string; sort: number; created_at: string; updated_at: string; updated_by: string | null; docs?: Doc[] };
+type Doc = { id: string; name: string; mime: string | null; size: number | null; kind: string; created_at: string; created_by: string | null };
+
+const newId = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const s = (v: unknown, max = 500) => (v == null ? undefined : String(v).trim().slice(0, max));
+
+function cleanData(b: Record<string, unknown>, base: JobData): JobData {
+  const d: JobData = { ...base };
+  for (const k of ["title", "customer", "phone", "email", "address", "source", "due"] as const) if (k in b) d[k] = s(b[k], 300) ?? "";
+  if ("notes" in b) d.notes = s(b.notes, 20000) ?? "";
+  if ("value" in b) d.value = Number(b.value) || 0;
+  if ("offers" in b) d.offers = Array.isArray(b.offers) ? [...new Set(b.offers.map((x) => String(x).slice(0, 80)))].slice(0, 50) : [];
+  if ("invoices" in b && Array.isArray(b.invoices)) {
+    d.invoices = b.invoices.slice(0, 100).map((x) => {
+      const i = x as Record<string, unknown>;
+      return { id: s(i.id, 40) || newId("r"), nr: s(i.nr, 80) || "", date: s(i.date, 20) || "", amount: Math.round((Number(i.amount) || 0) * 100) / 100, status: i.status === "bezahlt" ? "bezahlt" : "offen", docId: s(i.docId, 80), note: s(i.note, 500) };
+    });
+  }
+  if (!d.title) throw new Error("title fehlt");
+  return d;
+}
+
+async function rowToJob(env: Env, r: { id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }, withDocs: boolean): Promise<Job> {
+  const job: Job = { ...(JSON.parse(r.data) as JobData), id: r.id, status: r.status, sort: r.sort, created_at: r.created_at, updated_at: r.updated_at, updated_by: r.updated_by };
+  if (withDocs) {
+    const { results } = await env.DB.prepare("SELECT id, name, mime, size, kind, created_at, created_by FROM documents WHERE job_id = ?1 AND deleted = 0 ORDER BY created_at DESC").bind(r.id).all<Doc>();
+    job.docs = results;
+  }
+  return job;
+}
+
+export async function listJobs(env: Env): Promise<Job[]> {
+  const { results } = await env.DB.prepare("SELECT id, status, sort, data, created_at, updated_at, updated_by FROM jobs WHERE deleted = 0 ORDER BY sort ASC, created_at DESC").all<{ id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }>();
+  const docs = await env.DB.prepare("SELECT job_id, COUNT(*) AS n FROM documents WHERE deleted = 0 GROUP BY job_id").all<{ job_id: string; n: number }>();
+  const dc = new Map(docs.results.map((x) => [x.job_id, x.n]));
+  return Promise.all(results.map(async (r) => ({ ...(await rowToJob(env, r, false)), docCount: dc.get(r.id) || 0 } as Job)));
+}
+
+export const onList = async ({ env }: Ctx) => Response.json({ columns: COLUMNS.map((k) => ({ key: k, label: COLUMN_LABELS[k] })), jobs: await listJobs(env) });
+
+export const onGet = async ({ env, params }: Ctx) => {
+  const r = await env.DB.prepare("SELECT id, status, sort, data, created_at, updated_at, updated_by FROM jobs WHERE id = ?1 AND deleted = 0").bind(params.id).first<{ id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }>();
+  if (!r) return Response.json({ error: "Auftrag nicht gefunden" }, { status: 404 });
+  return Response.json({ job: await rowToJob(env, r, true) });
+};
+
+export async function createJob(env: Env, b: Record<string, unknown>, user: string) {
+  const data = cleanData(b, { title: "" });
+  const status = COLUMNS.includes(String(b.status)) ? String(b.status) : "anfrage";
+  const id = newId("j");
+  await env.DB.prepare("INSERT INTO jobs (id, status, sort, data, updated_by) VALUES (?1, ?2, ?3, ?4, ?5)").bind(id, status, -Date.now(), JSON.stringify(data), user).run();
+  return id;
+}
+
+export const onCreate = async ({ request, env, data }: Ctx) => {
+  const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!b) return Response.json({ error: "Ungültig" }, { status: 400 });
+  try { return Response.json({ ok: true, id: await createJob(env, b, data.user) }); }
+  catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
+};
+
+export const onUpdate = async ({ request, env, params, data }: Ctx) => {
+  const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!b) return Response.json({ error: "Ungültig" }, { status: 400 });
+  const r = await env.DB.prepare("SELECT data FROM jobs WHERE id = ?1 AND deleted = 0").bind(params.id).first<{ data: string }>();
+  if (!r) return Response.json({ error: "Auftrag nicht gefunden" }, { status: 404 });
+  let d: JobData;
+  try { d = cleanData(b, JSON.parse(r.data)); } catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
+  const status = "status" in b ? (COLUMNS.includes(String(b.status)) ? String(b.status) : null) : undefined;
+  if (status === null) return Response.json({ error: "status: " + COLUMNS.join(", ") }, { status: 400 });
+  const sort = "sort" in b && Number.isFinite(Number(b.sort)) ? Number(b.sort) : undefined;
+  await env.DB.prepare("UPDATE jobs SET data = ?1, status = COALESCE(?2, status), sort = COALESCE(?3, sort), updated_at = datetime('now'), updated_by = ?4 WHERE id = ?5")
+    .bind(JSON.stringify(d), status ?? null, sort ?? null, data.user, params.id).run();
+  return Response.json({ ok: true });
+};
+
+export const onDelete = async ({ env, params, data }: Ctx) => {
+  await env.DB.prepare("UPDATE jobs SET deleted = 1, updated_at = datetime('now'), updated_by = ?2 WHERE id = ?1").bind(params.id, data.user).run();
+  return Response.json({ ok: true });
+};
+
+/* Dokumente: Upload als rohe Datei (Header x-filename, x-kind), gespeichert in KV */
+const MAX_DOC = 25 * 1024 * 1024;
+export const onUpload = async ({ request, env, params, data }: Ctx) => {
+  if (!env.FILES) return Response.json({ error: "Dokumentenablage ist nicht eingerichtet." }, { status: 503 });
+  const job = await env.DB.prepare("SELECT id FROM jobs WHERE id = ?1 AND deleted = 0").bind(params.id).first();
+  if (!job) return Response.json({ error: "Auftrag nicht gefunden" }, { status: 404 });
+  const len = Number(request.headers.get("content-length") || 0);
+  if (len > MAX_DOC) return Response.json({ error: "Datei zu groß (max. 25 MB)" }, { status: 413 });
+  let name = "Dokument";
+  try { name = decodeURIComponent(request.headers.get("x-filename") || "Dokument"); } catch { /* Standardname */ }
+  name = name.replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 160) || "Dokument";
+  const kind = ["dokument", "rechnung", "foto"].includes(String(request.headers.get("x-kind"))) ? String(request.headers.get("x-kind")) : "dokument";
+  const mime = (request.headers.get("content-type") || "application/octet-stream").slice(0, 120);
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_DOC) return Response.json({ error: "Datei zu groß (max. 25 MB)" }, { status: 413 });
+  if (!body.byteLength) return Response.json({ error: "Leere Datei" }, { status: 400 });
+  const id = newId("d");
+  await env.FILES.put(`jobs/${params.id}/${id}`, body);
+  await env.DB.prepare("INSERT INTO documents (id, job_id, name, mime, size, kind, created_by) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(id, params.id, name, mime, body.byteLength, kind, data.user).run();
+  return Response.json({ ok: true, id, name });
+};
+
+export const onDownload = async ({ env, params, request }: Ctx) => {
+  if (!env.FILES) return Response.json({ error: "Dokumentenablage ist nicht eingerichtet." }, { status: 503 });
+  const d = await env.DB.prepare("SELECT id, job_id, name, mime FROM documents WHERE id = ?1 AND deleted = 0").bind(params.id).first<{ id: string; job_id: string; name: string; mime: string | null }>();
+  if (!d) return new Response("Nicht gefunden", { status: 404 });
+  const obj = await env.FILES.get(`jobs/${d.job_id}/${d.id}`, "stream");
+  if (!obj) return new Response("Nicht gefunden", { status: 404 });
+  const inline = new URL(request.url).searchParams.get("ansehen") === "1";
+  const safe = d.name.replace(/"/g, "'");
+  return new Response(obj, { headers: {
+    "content-type": d.mime || "application/octet-stream",
+    "content-disposition": `${inline ? "inline" : "attachment"}; filename="${safe.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(d.name)}`,
+    "x-content-type-options": "nosniff",
+    "content-security-policy": "sandbox",
+  } });
+};
+
+export const onDocDelete = async ({ env, params, data }: Ctx) => {
+  await env.DB.prepare("UPDATE documents SET deleted = 1 WHERE id = ?1").bind(params.id).run();
+  void data;
+  return Response.json({ ok: true });
+};

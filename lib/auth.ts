@@ -11,6 +11,7 @@ export type Env = {
   ANTHROPIC_API_KEY?: string;
   KI_MODEL?: string;
   KI_MODEL_FAST?: string;  // schnelleres Modell für den Dashboard-Assistenten
+  FILES?: KVNamespace;     // Dokumentenablage für Aufträge (Cloudflare KV, max. 25 MB je Datei)
 };
 
 export const COOKIE = "hm_session";
@@ -102,4 +103,18 @@ export async function login(request: Request, env: Env): Promise<Response> {
     return Response.json({ error: "Das Passwort stimmt nicht." }, { status: 401 });
   }
   return Response.json({ ok: true, name }, { headers: { "Set-Cookie": await makeCookie(env, name), "cache-control": "no-store" } });
+}
+
+/* Zugang für Ben (Sekretariat): "Authorization: Bearer <Token>". In der Datenbank liegt nur der SHA-256-Hash
+   des Tokens (meta.ben_token_hash). Neues Token = neuen Hash eintragen. */
+export async function readToken(request: Request, env: Env): Promise<Session | null> {
+  const h = request.headers.get("Authorization") || "";
+  const m = h.match(/^Bearer\s+([A-Za-z0-9_-]{32,200})$/);
+  if (!m) return null;
+  const row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'ben_token_hash'").first<{ v: string }>();
+  if (!row?.v) return null;
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(m[1])))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  let diff = hash.length ^ row.v.length;
+  for (let i = 0; i < Math.min(hash.length, row.v.length); i++) diff |= hash.charCodeAt(i) ^ row.v.charCodeAt(i);
+  return diff === 0 ? { name: "Ben", iat: Math.floor(Date.now() / 1000) } : null;
 }

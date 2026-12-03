@@ -16,6 +16,10 @@ database_name = "hm-hub"
 database_id = "4842ded9-c098-4c61-8da0-91d3e7c9c08b"
 migrations_dir = "migrations"
 
+[[kv_namespaces]]
+binding = "FILES"
+id = "7117c481f48f4989b0f93415c2f9f1cd"
+
 [observability]
 enabled = true
 

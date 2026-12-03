@@ -14,7 +14,7 @@
 .hn-brand img{width:32px;height:32px;border-radius:8px;background:#fff;display:block}
 .hn-links{display:flex;align-items:stretch;gap:2px;align-self:stretch;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .hn-links::-webkit-scrollbar{display:none}
-.hn-links a{display:flex;align-items:center;gap:6px;padding:0 13px;color:#C5CED6;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-0px}
+.hn-links a{flex:none;display:flex;align-items:center;gap:6px;padding:0 13px;color:#C5CED6;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-0px}
 .hn-links a:hover{color:#fff}
 .hn-links a.on{color:#fff;border-bottom-color:var(--hn-brass)}
 .hn-links a small{font-size:11px;opacity:.7}
@@ -22,7 +22,6 @@
 .hn-ask{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:9px;background:var(--hn-navy-2);color:#DCE3E9;font-weight:600}
 .hn-ask:hover{background:#2C4357;color:#fff}
 .hn-ask svg{width:16px;height:16px;color:var(--hn-brass)}
-.hn-ask kbd{font:600 11px Manrope,sans-serif;color:#8FA0AD;border:1px solid #3A5064;border-radius:5px;padding:1px 5px}
 .hn-user{position:relative}
 .hn-av{width:34px;height:34px;border-radius:50%;background:var(--hn-brass);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
 .hn-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:220px;background:#fff;color:var(--hn-ink);border:1px solid var(--hn-line);border-radius:12px;
@@ -37,7 +36,7 @@
 .hn-sub{position:sticky;top:58px;z-index:899;background:#fff;border-bottom:1px solid var(--hn-line);font:600 13.5px/1.4 Manrope,system-ui,sans-serif;
   display:flex;gap:4px;padding:0 max(2.4vw,14px);overflow-x:auto;scrollbar-width:none}
 .hn-sub::-webkit-scrollbar{display:none}
-.hn-sub a{display:flex;align-items:center;gap:7px;padding:12px 12px 10px;color:var(--hn-muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}
+.hn-sub a{flex:none;display:flex;align-items:center;gap:7px;padding:12px 12px 10px;color:var(--hn-muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}
 .hn-sub a:hover{color:var(--hn-ink)}
 .hn-sub a.on{color:var(--hn-ink);border-bottom-color:var(--hn-brass)}
 .hn-sub svg{width:16px;height:16px}
@@ -52,7 +51,7 @@ body.hn-calc .hn,body.hn-calc .hn-sub{position:relative;top:auto}
   .hn-brand span{display:none}
   .hn-links{order:3;flex-basis:100%;height:44px;margin:0 calc(-1 * max(2.4vw,14px));padding:0 6px;border-top:1px solid #2A3F52}
   .hn-right{margin-left:auto;padding:11px 0}
-  .hn-ask kbd,.hn-ask span{display:none}
+  .hn-ask span{display:none}
   .hn-sub{top:102px}
 }
 @media print{.hn,.hn-sub{display:none!important}.hn-row{display:block!important}}

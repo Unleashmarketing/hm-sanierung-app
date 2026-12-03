@@ -1,0 +1,30 @@
+import type { Env } from "../lib/auth";
+
+/* Sekretariat (Ben): Bericht je Lauf speichern und für die Übersicht anzeigen. */
+type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string } };
+
+export const onCreate = async ({ request, env }: Ctx) => {
+  const text = await request.text();
+  if (text.length > 100_000) return Response.json({ error: "Zu groß" }, { status: 413 });
+  let b: Record<string, unknown>;
+  try { b = JSON.parse(text); } catch { return Response.json({ error: "Ungültig" }, { status: 400 }); }
+  const s = (v: unknown, max = 4000) => (v == null ? "" : String(v).slice(0, max));
+  const n = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+  const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 40).map((x) => s(x, 400)) : []);
+  const data = {
+    slot: s(b.slot, 20), briefing: s(b.briefing, 4000),
+    anruf: s(b.anruf, 300), anruf_dauer_sek: n(b.anruf_dauer_sek),
+    mails_gelesen: n(b.mails_gelesen), entwuerfe: n(b.entwuerfe), neue_todos: n(b.neue_todos), termine: n(b.termine),
+    erledigt: list(b.erledigt), offen: list(b.offen), probleme: list(b.probleme),
+  };
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO runs (data) VALUES (?1)").bind(JSON.stringify(data)),
+    env.DB.prepare("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 200)"),
+  ]);
+  return Response.json({ ok: true });
+};
+
+export const onList = async ({ env }: Ctx) => {
+  const { results } = await env.DB.prepare("SELECT id, at, data FROM runs ORDER BY id DESC LIMIT 10").all<{ id: number; at: string; data: string }>();
+  return Response.json({ laeufe: results.map((r) => ({ id: r.id, at: r.at + "Z", ...JSON.parse(r.data) })) });
+};

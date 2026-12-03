@@ -733,6 +733,7 @@ function renderDraftBucket(elId, items, isDone, emptyMsg){
       </div>
       <div class="actions">
         <a class="open-btn" href="${d.type === 'bad' ? 'bad.html' : 'angebot.html'}?draftIndex=${i}">Öffnen</a>
+        <a class="del-btn done-btn" style="text-decoration:none;color:var(--navy)!important;border-color:var(--border)!important" href="/projekte.html?ausAngebot=${encodeURIComponent(d.offerId || '')}" title="Angebot angenommen? Auftrag im Projekte-Board anlegen">→ Auftrag</a>
         <button class="del-btn done-btn" onclick="handleToggleDone(${i})">${isDone ? '↺ Wieder öffnen' : '✓ Erledigt'}</button>
         <button class="del-btn" onclick="handleDeleteDraft(${i})">Löschen</button>
       </div>

@@ -12,7 +12,6 @@
     gear:'<path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/>'
   };
   var svg = function(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>'; };
-  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
   var head = document.createElement('header');
   head.className = 'hn';
@@ -20,12 +19,14 @@
     '<a class="hn-brand" href="/"><img src="/icons/icon-192.png" alt=""><span>HM Hub</span></a>' +
     '<nav class="hn-links" aria-label="Bereiche">' +
       '<a href="/"' + (path === '/' ? ' class="on" aria-current="page"' : '') + '>Übersicht</a>' +
+      '<a href="/projekte.html"' + (path === '/projekte' ? ' class="on" aria-current="page"' : '') + '>Projekte</a>' +
+      '<a href="/aufgaben.html"' + (path === '/aufgaben' ? ' class="on" aria-current="page"' : '') + '>Aufgaben</a>' +
       '<a href="/app.html"' + (inOffers ? ' class="on" aria-current="page"' : '') + '>Angebotstool</a>' +
       '<a href="/katalog/"' + (inKatalog ? ' class="on" aria-current="page"' : '') + '>Produktkatalog</a>' +
       '<a href="' + AKADEMIE + '" target="_blank" rel="noopener">Büro-Akademie <small>↗</small></a>' +
     '</nav>' +
     '<div class="hn-right">' +
-      '<a class="hn-ask" href="/#assistent" id="hn-ask">' + svg('spark') + '<span>Assistent</span><kbd>' + (mac ? '⌘K' : 'Strg K') + '</kbd></a>' +
+      '<button class="hn-ask" type="button" id="hn-ask" aria-haspopup="dialog">' + svg('spark') + '<span>Assistent</span></button>' +
       '<div class="hn-user" id="hn-user"><button class="hn-av" type="button" id="hn-av" aria-haspopup="true" aria-expanded="false" title="Konto">·</button>' +
         '<div class="hn-menu" role="menu"><div class="who">Angemeldet als<b id="hn-name">…</b></div>' +
         '<button type="button" data-install hidden>Als App installieren</button>' +
@@ -81,16 +82,9 @@
     av.textContent = r.user.trim().split(/\s+/).map(function(w){ return w[0]; }).slice(0, 2).join('').toUpperCase();
   }).catch(function(){});
 
-  // Assistent: auf der Übersicht direkt fokussieren, sonst dorthin springen.
-  function openAsk(e){
-    var input = document.getElementById('ask-in');
-    if (input){ if (e) e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); input.focus(); input.select(); }
-    else if (!e){ location.href = '/#assistent'; }
-  }
-  document.getElementById('hn-ask').addEventListener('click', openAsk);
-  document.addEventListener('keydown', function(e){
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); openAsk(); }
-  });
+  // Assistent: öffnet überall ein Fenster über der Seite (kein Seitenwechsel).
+  var sc = document.createElement('script'); sc.src = '/assistant.js'; document.head.appendChild(sc);
+  document.getElementById('hn-ask').addEventListener('click', function(){ if (window.HMAssistant) window.HMAssistant.open(); });
   if (location.hash === '#einstellungen' || inOffers){
     window.addEventListener('hashchange', function(){
       if (!sub) return;
