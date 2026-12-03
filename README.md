@@ -16,7 +16,7 @@ Ein Cloudflare Worker (`hm-sanierung-app`) liefert die Seiten aus `public/` aus 
 | PDF | `lib/pdf.ts` | Angebots-PDF mit pdf-lib |
 | Login | `lib/auth.ts`, `public/login.html` | Gemeinsames Passwort, danach signiertes Cookie (400 Tage, verlängert sich bei Nutzung); max. 10 Fehlversuche je IP in 15 Min. |
 
-API-Endpunkte: `POST /api/login`, `POST /api/logout`, `GET /api/state`, `PUT /api/settings`, `PUT /api/meta`, `PUT|DELETE /api/offers/:key`, `POST /api/angebot-pdf`, `POST /api/ki-angebot`, `POST /api/import`.
+API-Endpunkte: `POST /api/assistant` (Dashboard-Assistent), `POST /api/login`, `POST /api/logout`, `GET /api/state`, `PUT /api/settings`, `PUT /api/meta`, `PUT|DELETE /api/offers/:key`, `POST /api/angebot-pdf`, `POST /api/ki-angebot`, `POST /api/import`.
 
 ## Einrichtung
 
@@ -25,7 +25,7 @@ Erledigt: D1-Datenbank `hm-hub` (Tabellen angelegt, ID steht in `wrangler.toml`)
 Noch offen:
 
 1. **Passwort festlegen:** Worker `hm-sanierung-app` → Settings → Variables and Secrets → Add → Typ **Secret**, Name `HUB_PASSWORD`, Wert = gemeinsames Passwort. Speichern und neu deployen.
-2. **KI-Schlüssel:** genauso als Secret `ANTHROPIC_API_KEY` (aus console.anthropic.com).
+2. **KI-Schlüssel:** genauso als Secret `ANTHROPIC_API_KEY` (aus console.anthropic.com). Damit laufen der Dashboard-Assistent (Modell `KI_MODEL_FAST`) und die Ausfüllhilfe im Rechner (`KI_MODEL`).
 3. **Daten umziehen:** `/umzug.html` öffnen → „Alte Daten laden“ → „In den Hub übernehmen“.
 
 Ohne `HUB_PASSWORD` bleibt alles außer der Login-Seite gesperrt. **Alle abmelden** (z. B. wenn jemand ausscheidet): `HUB_PASSWORD` ändern.

@@ -10,6 +10,7 @@ export type Env = {
   DEV_NO_AUTH?: string;    // nur lokal: "1" schaltet die Anmeldung ab
   ANTHROPIC_API_KEY?: string;
   KI_MODEL?: string;
+  KI_MODEL_FAST?: string;  // schnelleres Modell für den Dashboard-Assistenten
 };
 
 export const COOKIE = "hm_session";

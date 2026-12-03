@@ -1,0 +1,3 @@
+/* HM Hub · gemeinsame Feinheiten für die Rechner-Seiten (nach deren eigenen Styles geladen) */
+.new-btn,.btn-settings,.open-btn,.editor-head .back,.btn,button{letter-spacing:normal!important;text-transform:none!important}
+[hidden]{display:none!important}
