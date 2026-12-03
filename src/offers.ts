@@ -1,4 +1,4 @@
-import type { Env } from "../../../lib/auth";
+import type { Env } from "../lib/auth";
 
 /* Ein Angebot speichern (PUT) oder ins Archiv legen (DELETE).
    Gelöscht wird nie endgültig: das Angebot bekommt deleted = 1 und bleibt in der Datenbank. */

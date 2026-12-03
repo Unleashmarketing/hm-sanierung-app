@@ -4,32 +4,30 @@ Interner Hub der HeinzelMänner GmbH: Angebote für Entrümpelung und Badsanieru
 
 ## Aufbau
 
+Ein Cloudflare Worker (`hm-sanierung-app`) liefert die Seiten aus `public/` aus und beantwortet `/api/*`.
+
 | Teil | Wo | Was |
 |---|---|---|
 | Seiten | `public/` | `index.html` (Hub-Start), `app.html` (Angebotsübersicht + Einstellungen), `angebot.html` (Entrümpelung), `bad.html` (Bad), `umzug.html` (einmaliger Datenumzug) |
 | App | `public/manifest.webmanifest`, `public/sw.js`, `public/pwa.js` | Installierbar als App, Icons in `public/icons/` |
-| API | `functions/api/` | Cloudflare Pages Functions, alle hinter Cloudflare Access |
-| Datenbank | `migrations/` | Cloudflare D1: `settings`, `offers` (gelöschte bleiben als Archiv), `meta` (Nummernzähler) |
+| Worker | `src/index.ts` | Router: statische Dateien oder API, Login-Prüfung |
+| API | `src/*.ts` | Ein Modul je Endpunkt |
+| Datenbank | `migrations/` | Cloudflare D1 `hm-hub`: `settings`, `offers` (gelöschte bleiben als Archiv), `meta` (Nummernzähler) |
 | PDF | `lib/pdf.ts` | Angebots-PDF mit pdf-lib |
 | Login | `lib/auth.ts` | Prüft das Cloudflare-Access-Token bei jeder API-Anfrage |
 
 API-Endpunkte: `GET /api/state`, `PUT /api/settings`, `PUT /api/meta`, `PUT|DELETE /api/offers/:key`, `POST /api/angebot-pdf`, `POST /api/ki-angebot`, `POST /api/import`.
 
-## Einrichtung (einmalig)
+## Einrichtung
 
-1. **Datenbank anlegen:** Cloudflare-Dashboard → Storage & Databases → D1 → „Create“, Name `hm-hub`. Die angezeigte Database-ID in `wrangler.toml` bei `database_id` eintragen.
-2. **Tabellen anlegen:** In D1 → `hm-hub` → Console den Inhalt von `migrations/0001_init.sql` ausführen (oder `npm run db:init`).
-3. **Pages-Projekt:** Workers & Pages → Create → Pages → „Connect to Git“ → Repo `hm-sanierung-app` wählen, Projektname `hm-hub`. Build-Befehl leer lassen, Ausgabeordner `public`. Nach dem ersten Deploy läuft der Hub unter `hm-hub.pages.dev`.
-4. **Datenbank verbinden:** Pages-Projekt → Settings → Bindings → D1 database → Variable `DB` → Datenbank `hm-hub`.
-5. **Login (Cloudflare Access):** Zero Trust → Access → Applications → Add → Self-hosted. Domain `hm-hub.pages.dev`. Policy „Allow“ mit den E-Mail-Adressen der Mitarbeiter, Login per „One-time PIN“ (Code per Mail).
-   Danach in der Anwendung den **Application Audience (AUD) Tag** kopieren.
-6. **Variablen setzen:** Pages-Projekt → Settings → Variables and Secrets:
-   - `ACCESS_TEAM_DOMAIN` = `<team>.cloudflareaccess.com` (steht unter Zero Trust → Settings → Custom Pages)
-   - `ACCESS_AUD` = der AUD-Tag aus Schritt 5
-   - `ANTHROPIC_API_KEY` = Schlüssel aus console.anthropic.com (als **Secret**), für den KI-Assistenten
-   - optional `KI_MODEL` (Standard `claude-sonnet-5-5`)
-   Danach einmal neu deployen.
-7. **Daten umziehen:** `https://hm-hub.pages.dev/umzug.html` öffnen → „Alte Daten laden“ → „In den Hub übernehmen“.
+Erledigt: D1-Datenbank `hm-hub` (Tabellen angelegt, ID steht in `wrangler.toml`) und Worker `hm-sanierung-app`, der bei jedem Push auf `main` automatisch neu gebaut wird (Deploy-Befehl `npx wrangler deploy`).
+
+Noch offen:
+
+1. **Login (Cloudflare Access):** Zero Trust → Access → Applications → Add → Self-hosted. Domain = Adresse des Workers (`hm-sanierung-app.<konto>.workers.dev`). Policy „Allow“ mit den E-Mail-Adressen der Mitarbeiter, Anmeldung per „One-time PIN“. Danach den **Application Audience (AUD) Tag** kopieren.
+2. **Werte eintragen:** In `wrangler.toml` unter `[vars]` `ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) und `ACCESS_AUD` setzen und pushen.
+3. **KI-Schlüssel:** Worker → Settings → Variables and Secrets → Secret `ANTHROPIC_API_KEY` (aus console.anthropic.com).
+4. **Daten umziehen:** `/umzug.html` öffnen → „Alte Daten laden“ → „In den Hub übernehmen“.
 
 Ohne `ACCESS_TEAM_DOMAIN` und `ACCESS_AUD` bleibt die API absichtlich komplett gesperrt.
 

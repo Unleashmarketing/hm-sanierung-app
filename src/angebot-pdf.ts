@@ -1,5 +1,5 @@
-import type { Env } from "../../lib/auth";
-import { renderDocPdf, setAssetFetcher, type PrintDoc } from "../../lib/pdf";
+import type { Env } from "../lib/auth";
+import { renderDocPdf, setAssetFetcher, type PrintDoc } from "../lib/pdf";
 
 /* Erzeugt das Angebots-PDF aus dem Dokument, das die Seite schickt (Layout wie im Druck). */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {

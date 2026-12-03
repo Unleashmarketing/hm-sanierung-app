@@ -1,4 +1,4 @@
-import type { Env } from "../../lib/auth";
+import type { Env } from "../lib/auth";
 
 /* Speichert Firmendaten, Preise und eigene Kategorien. */
 export const onRequestPut: PagesFunction<Env, string, { user: string }> = async ({ request, env, data }) => {

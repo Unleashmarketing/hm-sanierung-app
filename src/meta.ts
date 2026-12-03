@@ -1,4 +1,4 @@
-import type { Env } from "../../lib/auth";
+import type { Env } from "../lib/auth";
 
 /* Angebotsnummern-Zähler: wird nie kleiner, damit zwei Geräte keine Nummer doppelt vergeben. */
 export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {

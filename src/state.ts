@@ -1,4 +1,4 @@
-import type { Env } from "../../lib/auth";
+import type { Env } from "../lib/auth";
 
 /* Lädt alles, was die Seiten beim Start brauchen: Einstellungen, Angebote, Zähler, Nutzer. */
 export const onRequestGet: PagesFunction<Env, string, { user: string }> = async ({ env, data }) => {

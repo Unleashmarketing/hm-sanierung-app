@@ -1,4 +1,4 @@
-import type { Env } from "../../lib/auth";
+import type { Env } from "../lib/auth";
 
 /* KI-Assistent: füllt das Angebotsformular aus einer freien Beschreibung aus.
    Läuft über die Claude-API (Anthropic). Schlüssel als Secret ANTHROPIC_API_KEY hinterlegen. */

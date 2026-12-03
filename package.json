@@ -1,13 +1,14 @@
 {
-  "name": "hm-hub",
+  "name": "hm-sanierung-app",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler pages dev",
+    "dev": "wrangler dev",
     "db:init:local": "wrangler d1 migrations apply hm-hub --local",
     "db:init": "wrangler d1 migrations apply hm-hub --remote",
     "check": "tsc --noEmit",
-    "test": "node --test tests/*.cjs"
+    "test": "node --test tests/*.cjs",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "pdf-lib": "1.17.1"

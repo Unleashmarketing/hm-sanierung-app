@@ -1,13 +1,21 @@
-# HM Sanierungs-Hub · Cloudflare Pages
-name = "hm-hub"
-pages_build_output_dir = "public"
+# HM Hub · Cloudflare Worker mit statischen Dateien
+name = "hm-sanierung-app"
+main = "src/index.ts"
 compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "hm-hub"
 database_id = "4842ded9-c098-4c61-8da0-91d3e7c9c08b"
 migrations_dir = "migrations"
+
+[observability]
+enabled = true
 
 [vars]
 # Werte aus Cloudflare Zero Trust → Access → Anwendung "HM Hub"

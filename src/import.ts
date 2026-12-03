@@ -1,4 +1,4 @@
-import type { Env } from "../../lib/auth";
+import type { Env } from "../lib/auth";
 
 /* Einmaliger Umzug aus dem alten Angebotstool (Lovable/Supabase).
    Übernimmt Einstellungen, alle Angebote in ihrer Reihenfolge und den Nummernzähler.
