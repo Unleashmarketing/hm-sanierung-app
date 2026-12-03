@@ -123,7 +123,7 @@ export const savedAtNow = () => new Date().toLocaleString("de-DE", { dateStyle: 
 
 export function summarize(d: Draft) {
   return {
-    angebotsnummer: String(d.offerId ?? ""), art: d.type === "bad" ? "Badsanierung" : "Entrümpelung/Sanierung",
+    angebotsnummer: String(d.offerId ?? ""), key: offerKey(d), art: d.type === "bad" ? "Badsanierung" : "Entrümpelung/Sanierung",
     titel: String(d.event ?? ""), objekt: String(d.location ?? ""), empfaenger: String(d.recipient ?? ""),
     bruttoSumme: typeof d.totalBrutto === "number" ? Math.round(d.totalBrutto * 100) / 100 : null,
     erledigt: !!d.done, gespeichert: String(d.savedAt ?? ""),

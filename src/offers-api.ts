@@ -1,6 +1,6 @@
 import type { Env } from "../lib/auth";
 import { allCategories, type Draft } from "../lib/types";
-import { buildPositions, calcTotals, findOffer, loadOffers, loadSettings, newDraft, nextOfferId, positionJson, saveCategories, saveOffer, savedAtNow, summarize, validatePositions, type CreateInput } from "../lib/offers";
+import { buildPositions, calcTotals, findOffer, loadOffers, offerKey, loadSettings, newDraft, nextOfferId, positionJson, saveCategories, saveOffer, savedAtNow, summarize, validatePositions, type CreateInput } from "../lib/offers";
 import { renderOfferPdf, setAssetFetcher } from "../lib/pdf";
 
 /* Angebote per API: auflisten, ansehen, anlegen, ändern, erledigt setzen, PDF.
@@ -48,8 +48,9 @@ export const onCreate = async ({ request, env, data }: Ctx) => {
   if (changed) await saveCategories(env, s, data.user);
   const totals = calcTotals(positions, s.prices);
   const offerId = await nextOfferId(env, rows);
-  await saveOffer(env, newDraft(a, offerId, positions, totals.brutto), data.user);
-  return Response.json({ ok: true, angebotsnummer: offerId, ...totals, link: `/angebot.html?nr=${offerId}` });
+  const draft = newDraft(a, offerId, positions, totals.brutto);
+  await saveOffer(env, draft, data.user);
+  return Response.json({ ok: true, angebotsnummer: offerId, key: offerKey(draft), ...totals, link: `/angebot.html?nr=${offerId}` });
 };
 
 export const onUpdate = async ({ request, env, params, data }: Ctx) => {
