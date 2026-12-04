@@ -2,6 +2,7 @@ import type { Env } from "../lib/auth";
 import { cleanCustomer, customerKey, findOrCreateCustomer, getCustomer, loadCustomers, newCustomerId, type Customer, type CustomerData } from "../lib/customers";
 import { loadOffers } from "../lib/offers";
 import { COLUMN_LABELS, listJobs, type Job } from "./jobs";
+import { invNet, projectOpen } from "./rechnungen";
 
 /* Kundenverwaltung: Kunden mit ihren Projekten, Angeboten, Rechnungen und Dokumenten.
    Status: aktiv (Projekt in Arbeit/Abrechnung), interessent (nur Anfrage/Angebot, nie beauftragt),
@@ -63,6 +64,8 @@ function build(customers: Customer[], jobs: Job[], offers: Awaited<ReturnType<ty
       volumen_offen: r2(g.jobs.filter((j) => j.status !== "erledigt").reduce((a, j) => a + (Number(j.value) || 0), 0)),
       umsatz: r2(invoices.filter((i) => i.status === "bezahlt").reduce((a, i) => a + i.amount, 0)),
       rechnungen_offen: r2(invoices.filter((i) => i.status !== "bezahlt").reduce((a, i) => a + i.amount, 0)),
+      offen: r2(g.jobs.reduce((a, j) => a + projectOpen(j), 0)),          // offene Posten netto (beauftragt minus bezahlt)
+      bezahlt_netto: r2(invoices.filter((i) => i.status === "bezahlt").reduce((a, i) => a + invNet(i), 0)),
       rechnungen: invoices.length,
       angebote: g.offers.length,
       angebote_summe: r2(g.offers.reduce((a, o) => a + o.brutto, 0)),
@@ -101,7 +104,7 @@ export const onGet = async ({ env, params, data }: Ctx) => {
   return Response.json({
     kunde: { ...x.customer, status: x.status, stats: x.stats },
     projekte: x.jobs.map((j) => ({ id: j.id, title: j.title, status: j.status, spalte: COLUMN_LABELS[j.status] || j.status, value: Number(j.value) || 0, start: j.start || null, end: j.end || null, address: j.address || "", updated_at: j.updated_at.replace(" ", "T") + "Z",
-      offen: r2((j.invoices || []).filter((i) => i.status !== "bezahlt").reduce((a, i) => a + i.amount, 0)) }))
+      offen: projectOpen(j), rechnungen_offen: r2((j.invoices || []).filter((i) => i.status !== "bezahlt").reduce((a, i) => a + i.amount, 0)) }))
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
     angebote: x.offers,
     rechnungen: x.invoices.sort((a, b) => String(b.date).localeCompare(String(a.date))),

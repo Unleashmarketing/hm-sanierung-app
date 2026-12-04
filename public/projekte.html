@@ -123,6 +123,14 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 .ak-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--line-2);font-size:12.5px;color:var(--faint);align-items:center}
 .sumline{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px;font-weight:600}
 .sumline b{color:var(--ink)}
+.invsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.invsum div{background:#F7F9FA;border-radius:10px;padding:8px 11px}
+.invsum small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.invsum b{font-size:16px;font-weight:800;color:var(--ink)}
+.invsum b.red{color:var(--red)}.invsum b.ok{color:var(--ok)}
+@media (max-width:560px){.invsum{grid-template-columns:1fr 1fr}}
+.chk{font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;background:#FFF4E0;color:#8A5A00;margin-left:6px}
+#l-inv li.busy small{color:var(--accent-ink)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;z-index:3000;box-shadow:0 8px 24px rgba(16,26,33,.3)}
 @media (max-width:700px){
   .board{grid-auto-columns:86vw}
@@ -178,17 +186,9 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
       <a class="newrow" href="/app.html"><span aria-hidden="true">+</span> Neues Angebot erstellen</a>
     </section>
     <section class="ak-sec" data-p="rechnungen" hidden>
-      <p style="color:var(--muted);font-size:13.5px;margin-bottom:10px">Rechnungen aus Lexware hier mit Nummer und Betrag eintragen, PDF optional anhängen.</p>
+      <div class="invsum" id="inv-sum"></div>
       <ul class="lst" id="l-inv"></ul>
-      <div class="sumline" id="inv-sum"></div>
-      <h3>Rechnung hinzufügen</h3>
-      <form class="row-add" id="inv-form">
-        <label class="fl">Rechnungsnr.<input name="nr" required placeholder="RE-2026-…"></label>
-        <label class="fl">Datum<input name="date" type="date"></label>
-        <label class="fl">Betrag brutto (€)<input name="amount" type="number" step="0.01" min="0" required></label>
-        <button class="btn sm pri" type="submit" style="min-height:42px">Hinzufügen</button>
-        <label class="fl" style="grid-column:1 / -1">PDF (optional)<input name="pdf" type="file" accept="application/pdf,image/*"></label>
-      </form>
+      <label class="drop" id="inv-drop"><input type="file" id="inv-in" accept="application/pdf,image/*" multiple hidden><b>Rechnung (PDF) hierher ziehen</b> oder klicken zum Auswählen</label>
     </section>
     <section class="ak-sec" data-p="dokumente" hidden>
       <ul class="lst" id="l-doc"></ul>
@@ -233,11 +233,12 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   function cardHtml(j){
     const offs = (j.offers || []).map(offerByKey).filter(Boolean);
     const offSum = offs.reduce((s, d) => s + (Number(d.totalBrutto) || 0), 0);
-    const inv = j.invoices || [], invOpen = inv.filter(i => i.status !== 'bezahlt').reduce((s, i) => s + i.amount, 0);
+    const inv = j.invoices || [], invOpen = projectOpen(j);
     const tags = [];
     if (j.source === 'Ben') tags.push('<span class="tag ben">Ben</span>');
     if (offs.length) tags.push('<span class="tag acc">' + offs.length + ' Angebot' + (offs.length > 1 ? 'e' : '') + ' · ' + eur0(offSum) + '</span>');
-    if (inv.length) tags.push(invOpen > 0 ? '<span class="tag red">offen ' + eur0(invOpen) + '</span>' : '<span class="tag ok">bezahlt</span>');
+    if (invOpen > 0.005 && (inv.length || ['arbeit', 'abrechnung'].includes(j.status))) tags.push('<span class="tag red" title="offen netto">offen ' + eur0(invOpen) + '</span>');
+    else if (inv.length && invOpen <= 0.005) tags.push('<span class="tag ok">bezahlt</span>');
     if (j.docCount) tags.push('<span class="tag">' + j.docCount + ' Dok.</span>');
     if (j.start) tags.push('<span class="tag" title="Zeitraum">' + esc(range(j.start, j.end)) + '</span>');
     return '<div class="kc" role="button" tabindex="0" draggable="true" data-id="' + esc(j.id) + '"><button type="button" class="kc-del" data-kdel title="Auftrag löschen" aria-label="Auftrag löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><b>' + esc(j.title) + '</b>' +
@@ -452,31 +453,76 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     await save({offers: (cur.offers || []).filter(k => k !== b.dataset.unlink)}, 'Verknüpfung gelöst'); renderOffers();
   });
 
-  /* Rechnungen */
+  /* Rechnungen: PDF reinziehen → wird ausgelesen; offen = Auftragswert (bei beauftragten Projekten) minus bezahlt, netto */
+  const invNet = i => typeof i.net === 'number' ? i.net : (Number(i.amount) || 0) / 1.19;
+  const dmy = d => d ? d.split('-').reverse().join('.') : '';
+  let invBusy = [];
+  function projectOpen(j){
+    const inv = j.invoices || [], billed = inv.reduce((a, i) => a + invNet(i), 0), paid = inv.filter(i => i.status === 'bezahlt').reduce((a, i) => a + invNet(i), 0);
+    return ['arbeit', 'abrechnung', 'erledigt'].includes(j.status) ? Math.max(0, Math.max(Number(j.value) || 0, billed) - paid) : billed - paid;
+  }
   function renderInvoices(){
     const inv = cur.invoices || [];
     $('c-inv').textContent = inv.length || '';
-    $('l-inv').innerHTML = inv.length ? inv.map(i => '<li><span><b>' + esc(i.nr || 'ohne Nr.') + '</b><small>' + esc(i.date ? i.date.split('-').reverse().join('.') : 'ohne Datum') + (i.docId ? ' · <a href="/api/dokumente/' + encodeURIComponent(i.docId) + '?ansehen=1" target="_blank" style="color:var(--accent-ink);font-weight:700">PDF</a>' : '') + '</small></span>' +
-      '<span class="r"><span class="amt">' + eur(i.amount) + '</span><button type="button" class="st ' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '" data-toggle="' + esc(i.id) + '" title="Status umschalten">' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '</button><button type="button" class="mini del" data-rmi="' + esc(i.id) + '" title="Entfernen">✕</button></span></li>').join('')
-      : '<li><span class="empty">Noch keine Rechnung eingetragen.</span></li>';
-    const total = inv.reduce((s, i) => s + i.amount, 0), open = inv.filter(i => i.status !== 'bezahlt').reduce((s, i) => s + i.amount, 0);
-    $('inv-sum').innerHTML = inv.length ? '<span>Gesamt ' + eur(total) + '</span><b>' + (open ? 'offen ' + eur(open) : 'alles bezahlt') + '</b>' : '';
+    $('l-inv').innerHTML = (inv.length ? inv.map(i => {
+      const head = [i.nr ? 'Nr. ' + i.nr : 'ohne Nummer', i.kind].filter(Boolean).join(' · ');
+      const sub = [dmy(i.date), i.title, typeof i.net === 'number' ? 'netto ' + eur(i.net) : '', i.status !== 'bezahlt' && i.due ? 'fällig ' + dmy(i.due) : '', i.status === 'bezahlt' && i.paidAt ? 'bezahlt am ' + dmy(i.paidAt) : ''].filter(Boolean).join(' · ');
+      return '<li><span style="cursor:pointer" data-edit="' + esc(i.id) + '"><b>' + esc(head) + (i.check ? '<span class="chk">bitte prüfen</span>' : '') + '</b><small>' + esc(sub || '–') + (i.docId ? ' · <a href="/api/dokumente/' + encodeURIComponent(i.docId) + '?ansehen=1" target="_blank" style="color:var(--accent-ink);font-weight:700">PDF</a>' : '') + '</small></span>' +
+        '<span class="r"><span class="amt">' + eur(i.amount) + '</span><button type="button" class="st ' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '" data-toggle="' + esc(i.id) + '" title="Status umschalten">' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '</button><button type="button" class="mini del" data-rmi="' + esc(i.id) + '" title="Entfernen">✕</button></span></li>';
+    }).join('') : (invBusy.length ? '' : '<li><span class="empty">Noch keine Rechnung.</span></li>')) +
+      invBusy.map(n => '<li class="busy"><span><b>' + esc(n) + '</b><small>wird ausgelesen …</small></span></li>').join('');
+    const val = Number(cur.value) || 0, billed = inv.reduce((a, i) => a + invNet(i), 0), paid = inv.filter(i => i.status === 'bezahlt').reduce((a, i) => a + invNet(i), 0), open = projectOpen(cur);
+    $('inv-sum').innerHTML = '<div><small>Auftragswert netto</small><b>' + (val ? eur(val) : '–') + '</b></div><div><small>Berechnet netto</small><b>' + eur(billed) + '</b></div>' +
+      '<div><small>Bezahlt netto</small><b class="ok">' + eur(paid) + '</b></div><div><small>Offen netto</small><b class="' + (open > 0.005 ? 'red' : 'ok') + '">' + eur(open) + '</b></div>';
   }
-  $('inv-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = e.target, file = f.pdf.files[0];
-    let docId;
+  async function uploadInvoice(file){
+    if (file.size > 25 * 1024 * 1024){ toast(file.name + ' ist größer als 25 MB.'); return; }
+    invBusy.push(file.name); renderInvoices();
     try {
-      if (file){ const r = await uploadFile(file, 'rechnung'); docId = r.id; }
-      const inv = {id: 'r' + Date.now().toString(36), nr: f.nr.value.trim(), date: f.date.value, amount: Number(f.amount.value) || 0, status: 'offen', docId};
-      await save({invoices: [...(cur.invoices || []), inv]}, 'Rechnung eingetragen');
-      f.reset(); renderInvoices(); if (docId) refreshDocs();
-    } catch (err){ toast(err.message); }
-  });
+      const r = await api('/api/auftraege/' + encodeURIComponent(cur.id) + '/rechnungen', 'POST', file, {'content-type': file.type || 'application/pdf', 'x-filename': encodeURIComponent(file.name)});
+      const j = await api('/api/auftraege/' + encodeURIComponent(cur.id)); Object.assign(cur, {invoices: j.job.invoices, docs: j.job.docs, value: j.job.value, offers: j.job.offers});
+      if (j.job.value != null) $('f-info').querySelector('[name=value]').value = j.job.value;
+      toast(r.ausgelesen && !r.invoice.check ? 'Rechnung ' + (r.invoice.nr || '') + ' erfasst' : 'Rechnung abgelegt – bitte Angaben prüfen');
+    } catch (e){ toast(e.message); }
+    invBusy = invBusy.filter(n => n !== file.name);
+    renderInvoices(); renderDocs(); renderOffers();
+  }
+  async function uploadInvoices(files){ for (const f of files) await uploadInvoice(f); }
+  const invDrop = $('inv-drop');
+  $('inv-in').addEventListener('change', e => { uploadInvoices([...e.target.files]); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(t => invDrop.addEventListener(t, e => { e.preventDefault(); invDrop.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => invDrop.addEventListener(t, e => { e.preventDefault(); invDrop.classList.remove('on'); }));
+  invDrop.addEventListener('drop', e => { const f = [...(e.dataTransfer.files || [])]; if (f.length) uploadInvoices(f); });
+  /* Rechnung bearbeiten (falls etwas falsch ausgelesen wurde) */
+  function editInvoice(id){
+    const i = (cur.invoices || []).find(x => x.id === id); if (!i || !window.HMUI) return;
+    const v = k => esc(i[k] == null ? '' : i[k]);
+    const m = HMUI.modal({title: 'Rechnung', width: 560,
+      body: '<form class="ui-grid" novalidate>' +
+        '<label><span>Rechnungsnummer</span><input name="nr" value="' + v('nr') + '"></label><label><span>Datum</span><input name="date" type="date" value="' + v('date') + '"></label>' +
+        '<label><span>Art</span><input name="kind" value="' + v('kind') + '" placeholder="z. B. 1. Abschlagsrechnung"></label><label><span>Fällig</span><input name="due" type="date" value="' + v('due') + '"></label>' +
+        '<label class="full"><span>Betreff</span><input name="title" value="' + v('title') + '"></label>' +
+        '<label><span>Netto (€)</span><input name="net" type="number" step="0.01" value="' + v('net') + '"></label><label><span>Brutto (€)</span><input name="amount" type="number" step="0.01" value="' + v('amount') + '"></label>' +
+        '<label><span>Status</span><select name="status"><option value="offen"' + (i.status !== 'bezahlt' ? ' selected' : '') + '>offen</option><option value="bezahlt"' + (i.status === 'bezahlt' ? ' selected' : '') + '>bezahlt</option></select></label>' +
+        '<label><span>Bezahlt am</span><input name="paidAt" type="date" value="' + v('paidAt') + '"></label></form>',
+      foot: '<span class="sp"></span><button type="button" class="ui-btn" data-c>Abbrechen</button><button type="button" class="ui-btn pri" data-s>Speichern</button>'});
+    m.q('[data-c]').addEventListener('click', () => m.close());
+    m.q('[data-s]').addEventListener('click', async () => {
+      const f = m.q('form'), n = x => f.elements[x].value === '' ? undefined : Number(f.elements[x].value);
+      const upd = Object.assign({}, i, {nr: f.elements.nr.value.trim(), date: f.elements.date.value, kind: f.elements.kind.value.trim(), due: f.elements.due.value, title: f.elements.title.value.trim(),
+        net: n('net'), amount: n('amount') ?? (n('net') != null ? Math.round(n('net') * 119) / 100 : i.amount), status: f.elements.status.value, paidAt: f.elements.paidAt.value || undefined, check: false});
+      if (upd.net != null && upd.amount != null) upd.vat = Math.round((upd.amount - upd.net) * 100) / 100;
+      await save({invoices: (cur.invoices || []).map(x => x.id === id ? upd : x)}, 'Rechnung gespeichert'); m.close(); renderInvoices();
+    });
+  }
   $('l-inv').addEventListener('click', async e => {
-    const t = e.target.closest('[data-toggle]'), rm = e.target.closest('[data-rmi]');
-    if (t){ const inv = (cur.invoices || []).map(i => i.id === t.dataset.toggle ? Object.assign({}, i, {status: i.status === 'bezahlt' ? 'offen' : 'bezahlt'}) : i); await save({invoices: inv}); renderInvoices(); }
-    if (rm){ await save({invoices: (cur.invoices || []).filter(i => i.id !== rm.dataset.rmi)}, 'Rechnung entfernt'); renderInvoices(); }
+    const t = e.target.closest('[data-toggle]'), rm = e.target.closest('[data-rmi]'), ed = e.target.closest('[data-edit]');
+    if (t){ const today = new Date().toISOString().slice(0, 10); const inv = (cur.invoices || []).map(i => i.id === t.dataset.toggle ? Object.assign({}, i, i.status === 'bezahlt' ? {status: 'offen', paidAt: undefined} : {status: 'bezahlt', paidAt: today}) : i); await save({invoices: inv}, 'Status geändert'); renderInvoices(); return; }
+    if (rm){
+      if (rm.dataset.sure !== '1'){ rm.dataset.sure = '1'; rm.textContent = 'Löschen?'; setTimeout(() => { rm.dataset.sure = ''; rm.textContent = '✕'; }, 3000); return; }
+      await save({invoices: (cur.invoices || []).filter(i => i.id !== rm.dataset.rmi)}, 'Rechnung entfernt'); renderInvoices(); return;
+    }
+    if (ed && !e.target.closest('a')) editInvoice(ed.dataset.edit);
   });
 
   /* Dokumente */

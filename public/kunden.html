@@ -124,12 +124,12 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
     <button class="kpi" type="button" data-f="aktiv"><div class="l">Aktive Kunden</div><div class="v num" id="k-aktiv">–</div></button>
     <button class="kpi" type="button" data-f="interessent"><div class="l">Interessenten</div><div class="v num" id="k-int">–</div></button>
     <button class="kpi" type="button" data-f="ehemalig"><div class="l">Ehemalige Kunden</div><div class="v num" id="k-ehe">–</div></button>
-    <div class="kpi"><div class="l">Offene Rechnungen</div><div class="v num" id="k-offen">–</div></div>
+    <div class="kpi"><div class="l">Offene Posten netto</div><div class="v num" id="k-offen">–</div></div>
   </div>
   <div class="bar">
     <div class="seg" id="seg"></div>
     <input type="search" id="q" placeholder="Suchen nach Name, Adresse, Telefon …" aria-label="Kunden suchen">
-    <select id="sort" aria-label="Sortierung"><option value="name">A–Z</option><option value="last">Zuletzt aktiv</option><option value="umsatz">Umsatz</option><option value="offen">Offene Rechnungen</option></select>
+    <select id="sort" aria-label="Sortierung"><option value="name">A–Z</option><option value="last">Zuletzt aktiv</option><option value="umsatz">Umsatz</option><option value="offen">Offene Posten</option></select>
   </div>
   <div class="list" id="list"><div class="empty">Kunden werden geladen …</div></div>
 </main>
@@ -158,19 +158,19 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
     const cnt = s => K.filter(k => s === 'alle' || k.status === s).length;
     $('seg').innerHTML = FILTERS.map(([v, l]) => '<button type="button" data-v="' + v + '"' + (v === f ? ' class="on"' : '') + '>' + l + '<span>' + cnt(v) + '</span></button>').join('');
     $('k-aktiv').textContent = cnt('aktiv'); $('k-int').textContent = cnt('interessent'); $('k-ehe').textContent = cnt('ehemalig');
-    const off = K.reduce((a, k) => a + k.stats.rechnungen_offen, 0);
+    const off = K.reduce((a, k) => a + (k.stats.offen || 0), 0);
     $('k-offen').textContent = eur0(off); $('k-offen').classList.toggle('red', off > 0);
     const w = nrm($('q').value).split(/\s+/).filter(Boolean), so = $('sort').value;
     let list = K.filter(k => (f === 'alle' || k.status === f) && w.every(x => nrm([k.name, k.company, k.person, k.address, k.phone, k.email].join(' ')).includes(x)));
-    list.sort(so === 'last' ? (a, b) => b.stats.zuletzt.localeCompare(a.stats.zuletzt) : so === 'umsatz' ? (a, b) => b.stats.umsatz - a.stats.umsatz : so === 'offen' ? (a, b) => b.stats.rechnungen_offen - a.stats.rechnungen_offen : (a, b) => a.name.localeCompare(b.name, 'de'));
-    $('list').innerHTML = list.length ? '<div class="lh"><span>Kunde</span><span>Status</span><span class="r">Projekte</span><span class="r">Auftragsvolumen</span><span class="r">Umsatz bezahlt</span><span class="r">Offen</span><span class="r">Zuletzt</span></div>' + list.map(k => {
+    list.sort(so === 'last' ? (a, b) => b.stats.zuletzt.localeCompare(a.stats.zuletzt) : so === 'umsatz' ? (a, b) => b.stats.umsatz - a.stats.umsatz : so === 'offen' ? (a, b) => (b.stats.offen || 0) - (a.stats.offen || 0) : (a, b) => a.name.localeCompare(b.name, 'de'));
+    $('list').innerHTML = list.length ? '<div class="lh"><span>Kunde</span><span>Status</span><span class="r">Projekte</span><span class="r">Auftragsvolumen</span><span class="r">Bezahlt</span><span class="r">Offen netto</span><span class="r">Zuletzt</span></div>' + list.map(k => {
       const s = k.stats;
       return '<button type="button" class="row" data-id="' + esc(k.id) + '"><span class="who"><span class="av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.company && k.person ? k.person : '', k.address || k.phone].filter(Boolean).join(' · ') || (s.angebote ? s.angebote + ' Angebot' + (s.angebote === 1 ? '' : 'e') : '–')) + '</small></span></span>' +
         '<span class="st">' + kundenPill(k.status) + (k.status !== 'interessent' && s.neue_anfrage ? '<span class="tag" title="Offene Anfrage oder offenes Angebot">neu</span>' : '') + '</span>' +
         '<span class="c r hide-m num">' + (s.projekte ? s.projekte_offen + ' / ' + s.projekte : '–') + '</span>' +
         '<span class="c r hide-m num">' + (s.auftragsvolumen ? eur0(s.auftragsvolumen) : '<span class="muted">–</span>') + '</span>' +
         '<span class="c r hide-m num">' + (s.umsatz ? eur0(s.umsatz) : '–') + '</span>' +
-        '<span class="c r hide-m num' + (s.rechnungen_offen ? ' red' : ' muted') + '">' + (s.rechnungen_offen ? eur0(s.rechnungen_offen) : '–') + '</span>' +
+        '<span class="c r hide-m num' + (s.offen ? ' red' : ' muted') + '">' + (s.offen ? eur0(s.offen) : '–') + '</span>' +
         '<span class="c r hide-m muted">' + esc(ago(s.zuletzt)) + '</span></button>';
     }).join('') : '<div class="empty">' + (K.length ? 'Keine Kunden in dieser Ansicht.' : 'Noch keine Kunden. Kunden entstehen automatisch aus Projekten und Ben-Anfragen – oder oben „Neuer Kunde“.') + '</div>';
   }
@@ -191,7 +191,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
       '<div class="acts"><button class="btn sm" type="button" data-act="proj">' + svg('plus') + 'Neues Projekt</button><button class="btn sm ghost" type="button" data-act="edit">Bearbeiten</button>' +
         (k.phone ? '<a class="btn sm ghost" href="tel:' + esc(k.phone.replace(/[^\d+]/g, '')) + '">' + svg('phone') + 'Anrufen</a>' : '') + (k.email ? '<a class="btn sm ghost" href="mailto:' + esc(k.email) + '">' + svg('mail') + 'E-Mail</a>' : '') + '</div>' +
       '<div class="facts"><div><small>Projekte offen / gesamt</small><b class="num">' + s.projekte_offen + ' / ' + s.projekte + '</b></div><div><small>Auftragsvolumen netto</small><b class="num">' + eur0(s.auftragsvolumen) + '</b></div>' +
-        '<div><small>Umsatz bezahlt</small><b class="num">' + eur0(s.umsatz) + '</b></div><div><small>Rechnungen offen</small><b class="num' + (s.rechnungen_offen ? ' red' : '') + '">' + eur0(s.rechnungen_offen) + '</b></div></div>' +
+        '<div><small>Bezahlt brutto</small><b class="num">' + eur0(s.umsatz) + '</b></div><div><small>Offen netto</small><b class="num' + (s.offen ? ' red' : '') + '">' + eur0(s.offen) + '</b></div></div>' +
       '<div class="contact">' +
         row('user', k.person ? (k.company ? '<span class="ph">Ansprechpartner</span> ' : '') + esc((k.salutation ? k.salutation + ' ' : '') + k.person) : '<span class="ph">' + (k.company ? 'kein Ansprechpartner' : 'kein Name') + '</span>') +
         row('phone', k.phone ? '<a href="tel:' + esc(k.phone.replace(/[^\d+]/g, '')) + '">' + esc(k.phone) + '</a>' : '<span class="ph">keine Telefonnummer</span>') +
@@ -199,11 +199,11 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
         row('pin', k.address ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.address) + '" target="_blank" rel="noopener">' + esc(k.address) + '</a>' : '<span class="ph">keine Adresse</span>') +
       '</div>' + (k.notes ? '<div class="notes">' + esc(k.notes) + '</div>' : '') +
 
-      '<h3>Projekte <span>' + proj.length + '</span></h3><ul class="lst">' + (proj.length ? proj.map(p => '<li><button type="button" class="it" data-proj="' + esc(p.id) + '"><span class="dot" style="background:' + ((STATUS[p.status] || [])[1] || '#56636A') + '"></span><span class="t"><b>' + esc(p.title) + '</b><small>' + esc([p.spalte, p.start ? dmy(p.start) + (p.end && p.end !== p.start ? ' – ' + dmy(p.end) : '') : '', p.address].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + (p.value ? eur(p.value) : '–') + (p.offen ? '<small class="red">' + eur(p.offen) + ' offen</small>' : '') + '</span></button></li>').join('') : '<li class="em">Noch kein Projekt.</li>') + '</ul>' +
+      '<h3>Projekte <span>' + proj.length + '</span></h3><ul class="lst">' + (proj.length ? proj.map(p => '<li><button type="button" class="it" data-proj="' + esc(p.id) + '"><span class="dot" style="background:' + ((STATUS[p.status] || [])[1] || '#56636A') + '"></span><span class="t"><b>' + esc(p.title) + '</b><small>' + esc([p.spalte, p.start ? dmy(p.start) + (p.end && p.end !== p.start ? ' – ' + dmy(p.end) : '') : '', p.address].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + (p.value ? eur(p.value) : '–') + (p.offen ? '<small class="red">' + eur(p.offen) + ' offen netto</small>' : '') + '</span></button></li>').join('') : '<li class="em">Noch kein Projekt.</li>') + '</ul>' +
 
       '<h3>Angebote <span>' + off.length + '</span>' + (off.length ? '<small style="text-transform:none;letter-spacing:0;font-weight:700;color:var(--muted);margin-left:auto">' + eur(s.angebote_summe) + ' brutto</small>' : '') + '</h3><ul class="lst">' + (off.length ? off.map(o => '<li><a class="it" target="_blank" href="' + (o.type === 'bad' ? '/bad.html' : '/angebot.html') + '?nr=' + encodeURIComponent(o.offerId) + '"><span class="t"><b>' + esc(o.offerId + ' · ' + o.title) + '</b><small>' + esc([o.type === 'bad' ? 'Badsanierung' : 'Entrümpelung/Sanierung', o.jobTitle ? 'Projekt: ' + o.jobTitle : 'ohne Projekt', o.done ? 'erledigt' : '', o.savedAt].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + eur(o.brutto) + '</span></a></li>').join('') : '<li class="em">Keine Angebote.</li>') + '</ul>' +
 
-      '<h3>Rechnungen <span>' + inv.length + '</span></h3><ul class="lst">' + (inv.length ? inv.map(i => '<li><' + (i.docId ? 'a target="_blank" href="/api/dokumente/' + encodeURIComponent(i.docId) + '?ansehen=1"' : 'div') + ' class="it"><span class="t"><b>' + esc(i.nr || 'Rechnung') + (i.date ? ' · ' + esc(dmy(i.date)) : '') + '</b><small>' + esc(i.jobTitle) + '</small></span><span class="amt num">' + eur(i.amount) + '<small class="' + (i.status === 'bezahlt' ? 'ok' : 'red') + '">' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '</small></span></' + (i.docId ? 'a' : 'div') + '></li>').join('') : '<li class="em">Keine Rechnungen.</li>') + '</ul>' +
+      '<h3>Rechnungen <span>' + inv.length + '</span></h3><ul class="lst">' + (inv.length ? inv.map(i => '<li><' + (i.docId ? 'a target="_blank" href="/api/dokumente/' + encodeURIComponent(i.docId) + '?ansehen=1"' : 'div') + ' class="it"><span class="t"><b>' + esc([i.nr ? 'Nr. ' + i.nr : 'Rechnung', i.kind].filter(Boolean).join(' · ')) + (i.date ? ' · ' + esc(dmy(i.date)) : '') + '</b><small>' + esc([i.jobTitle, i.title].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + eur(i.amount) + '<small class="' + (i.status === 'bezahlt' ? 'ok' : 'red') + '">' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '</small></span></' + (i.docId ? 'a' : 'div') + '></li>').join('') : '<li class="em">Keine Rechnungen.</li>') + '</ul>' +
 
       '<h3>Dokumente <span>' + docs.length + '</span></h3><ul class="lst">' + (docs.length ? docs.map(d => '<li><a class="it" target="_blank" href="/api/dokumente/' + encodeURIComponent(d.id) + '?ansehen=1"><span class="t"><b>' + esc(d.name) + '</b><small>' + esc([d.jobTitle, d.kind === 'rechnung' ? 'Rechnung' : d.kind === 'foto' ? 'Foto' : '', new Date(String(d.created_at).replace(' ', 'T') + 'Z').toLocaleDateString('de-DE'), d.size ? Math.max(1, Math.round(d.size / 1024)) + ' KB' : ''].filter(Boolean).join(' · ')) + '</small></span></a></li>').join('') : '<li class="em">Keine Dokumente.</li>') + '</ul>' +
 

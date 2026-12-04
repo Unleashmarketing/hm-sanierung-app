@@ -14,6 +14,7 @@ import * as kataloge from "./kataloge";
 import * as todos from "./todos";
 import * as notes from "./notify";
 import * as kunden from "./kunden";
+import * as rechnungen from "./rechnungen";
 import * as jobs from "./jobs";
 import * as offersApi from "./offers-api";
 import * as runs from "./runs";
@@ -37,6 +38,7 @@ const ROUTES: Route[] = [
   { path: /^\/api\/me$/, methods: { GET: todos.onMe } },
   { path: /^\/api\/benachrichtigungen$/, methods: { GET: notes.onList } },
   { path: /^\/api\/benachrichtigungen\/gelesen$/, methods: { POST: notes.onRead } },
+  { path: /^\/api\/auftraege\/(?<id>[^/]+)\/rechnungen$/, methods: { POST: rechnungen.onUpload } },
   { path: /^\/api\/kunden$/, methods: { GET: kunden.onList, POST: kunden.onCreate } },
   { path: /^\/api\/kunden\/(?<id>[^/]+)$/, methods: { GET: kunden.onGet, PATCH: kunden.onUpdate, DELETE: kunden.onDelete } },
   { path: /^\/api\/personen$/, methods: { GET: todos.onUsers } },

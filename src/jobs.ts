@@ -8,7 +8,10 @@ type Ctx = { request: Request; env: Env; params: Record<string, string>; data: {
 export const COLUMNS = ["anfrage", "besichtigung", "angebot", "arbeit", "abrechnung", "erledigt"];
 export const COLUMN_LABELS: Record<string, string> = { anfrage: "Anfrage", besichtigung: "Besichtigung", angebot: "Angebot", arbeit: "In Arbeit", abrechnung: "Abrechnung", erledigt: "Erledigt" };
 
-export type Invoice = { id: string; nr: string; date: string; amount: number; status: string; docId?: string; note?: string };
+export type Invoice = {
+  id: string; nr: string; date: string; amount: number; status: string; docId?: string; note?: string;
+  net?: number; vat?: number; title?: string; kind?: string; offerRef?: string; due?: string; paidAt?: string; check?: boolean;
+};
 export type JobData = {
   title: string; customerId?: string; customer?: string; phone?: string; email?: string; address?: string; notes?: string;
   offers?: string[]; invoices?: Invoice[]; source?: string; due?: string; value?: number;
@@ -38,7 +41,11 @@ function cleanData(b: Record<string, unknown>, base: JobData): JobData {
   if ("invoices" in b && Array.isArray(b.invoices)) {
     d.invoices = b.invoices.slice(0, 100).map((x) => {
       const i = x as Record<string, unknown>;
-      return { id: s(i.id, 40) || newId("r"), nr: s(i.nr, 80) || "", date: s(i.date, 20) || "", amount: Math.round((Number(i.amount) || 0) * 100) / 100, status: i.status === "bezahlt" ? "bezahlt" : "offen", docId: s(i.docId, 80), note: s(i.note, 500) };
+      const money = (v: unknown) => (v == null || v === "" ? undefined : Math.round((Number(v) || 0) * 100) / 100);
+      const status = i.status === "bezahlt" ? "bezahlt" : "offen";
+      return { id: s(i.id, 40) || newId("r"), nr: s(i.nr, 80) || "", date: s(i.date, 20) || "", amount: money(i.amount) ?? 0, status, docId: s(i.docId, 80), note: s(i.note, 500),
+        net: money(i.net), vat: money(i.vat), title: s(i.title, 200), kind: s(i.kind, 60), offerRef: s(i.offerRef, 40), due: s(i.due, 20),
+        paidAt: status === "bezahlt" ? (s(i.paidAt, 20) || new Date().toISOString().slice(0, 10)) : undefined, check: i.check === true ? true : undefined };
     });
   }
   if (!d.title) throw new Error("title fehlt");
