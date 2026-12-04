@@ -106,7 +106,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
 .lst .em{padding:14px;color:#8C979E;font-size:14px}
 .dot{flex:none;width:10px;height:10px;border-radius:3px}
 .ok{color:var(--ok)}.red{color:var(--red)}
-.ktabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -22px 16px;padding:0 22px;overflow-x:auto;scrollbar-width:none;position:sticky;top:-18px;background:#fff;z-index:2}
+.ktabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:22px -22px 16px;padding:0 22px;overflow-x:auto;scrollbar-width:none;position:sticky;top:-18px;background:#fff;z-index:2}
 .ktabs::-webkit-scrollbar{display:none}
 .ktabs button{flex:none;border:0;background:none;padding:10px 12px;font-weight:700;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .ktabs button.on{color:var(--ink);border-bottom-color:var(--brass)}
@@ -160,7 +160,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
   const ago = iso => { const d = new Date(iso), days = Math.floor((Date.now() - d) / 864e5); return days < 1 ? 'heute' : days === 1 ? 'gestern' : days < 30 ? 'vor ' + days + ' Tagen' : d.toLocaleDateString('de-DE', {month:'short', year:'numeric'}); };
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); };
   const FILTERS = [['alle','Alle'],['aktiv','Aktiv'],['interessent','Interessenten'],['ehemalig','Ehemalig'],['kontakt','Kontakte']];
-  let K = [], f = 'alle', cur = null, ktab = 'info';
+  let K = [], f = 'alle', cur = null, ktab = 'proj';
 
   function render(){
     const cnt = s => K.filter(k => s === 'alle' || k.status === s).length;
@@ -190,7 +190,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
     $('a-body').innerHTML = '<p style="color:var(--muted)">Wird geladen …</p>';
     history.replaceState(null, '', '/kunden.html?kunde=' + encodeURIComponent(id));
     let r; try { r = await api('/api/kunden/' + encodeURIComponent(id)); } catch (e){ $('a-body').innerHTML = '<p class="red">' + esc(e.message) + '</p>'; return; }
-    if (!cur || cur.kunde.id !== id) ktab = 'info';
+    if (!cur || cur.kunde.id !== id) ktab = 'proj';
     cur = r; const k = r.kunde, s = k.stats;
     $('a-av').textContent = initials(k.name); $('a-name').textContent = k.name;
     $('a-sub').innerHTML = kundenPill(k.status) + (k.company ? '<span>Unternehmen</span>' : '<span>Privatkunde</span>') + '<span>·</span><span>Kunde seit ' + new Date(k.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('de-DE', {month:'long', year:'numeric'}) + '</span>';
@@ -199,8 +199,6 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
     $('a-body').innerHTML =
       '<div class="acts"><button class="btn sm" type="button" data-act="proj">' + svg('plus') + 'Neues Projekt</button><button class="btn sm ghost" type="button" data-act="edit">Bearbeiten</button>' +
         (k.phone ? '<a class="btn sm ghost" href="tel:' + esc(k.phone.replace(/[^\d+]/g, '')) + '">' + svg('phone') + 'Anrufen</a>' : '') + (k.email ? '<a class="btn sm ghost" href="mailto:' + esc(k.email) + '">' + svg('mail') + 'E-Mail</a>' : '') + '</div>' +
-      '<nav class="ktabs" id="ktabs">' + [['info','Übersicht'],['proj','Projekte',proj.length],['off','Angebote',off.length],['inv','Rechnungen',inv.length],['doc','Dokumente',docs.length]].map(t => '<button type="button" data-kt="' + t[0] + '"' + (t[0] === ktab ? ' class="on"' : '') + '>' + t[1] + (t[2] ? ' <span>' + t[2] + '</span>' : '') + '</button>').join('') + '</nav>' +
-      '<section class="kpane" data-kp="info"' + (ktab === 'info' ? '' : ' hidden') + '>' +
       '<div class="facts"><div><small>Projekte offen / gesamt</small><b class="num">' + s.projekte_offen + ' / ' + s.projekte + '</b></div><div><small>Auftragsvolumen netto</small><b class="num">' + eur0(s.auftragsvolumen) + '</b></div>' +
         '<div><small>Bezahlt brutto</small><b class="num">' + eur0(s.umsatz) + '</b></div><div><small>Offen netto</small><b class="num' + (s.offen ? ' red' : '') + '">' + eur0(s.offen) + '</b></div></div>' +
       '<div class="contact">' +
@@ -210,7 +208,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
         row('pin', k.address ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.address) + '" target="_blank" rel="noopener">' + esc(k.address) + '</a>' : '<span class="ph">keine Adresse</span>') +
       '</div>' + (k.notes ? '<div class="notes">' + esc(k.notes) + '</div>' : '') +
 
-      '</section><section class="kpane" data-kp="proj"' + (ktab === 'proj' ? '' : ' hidden') + '><ul class="lst">' + (proj.length ? proj.map(p => '<li><button type="button" class="it" data-proj="' + esc(p.id) + '"><span class="dot" style="background:' + ((STATUS[p.status] || [])[1] || '#56636A') + '"></span><span class="t"><b>' + esc(p.title) + '</b><small>' + esc([p.spalte, p.start ? dmy(p.start) + (p.end && p.end !== p.start ? ' – ' + dmy(p.end) : '') : '', p.address].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + (p.value ? eur(p.value) : '–') + (p.offen ? '<small class="red">' + eur(p.offen) + ' offen netto</small>' : '') + '</span></button></li>').join('') : '<li class="em">Noch kein Projekt.</li>') + '</ul>' +
+      '<nav class="ktabs" id="ktabs">' + [['proj','Projekte',proj.length],['off','Angebote',off.length],['inv','Rechnungen',inv.length],['doc','Dokumente',docs.length]].map(t => '<button type="button" data-kt="' + t[0] + '"' + (t[0] === ktab ? ' class="on"' : '') + '>' + t[1] + (t[2] ? ' <span>' + t[2] + '</span>' : '') + '</button>').join('') + '</nav>' + '<section class="kpane" data-kp="proj"' + (ktab === 'proj' ? '' : ' hidden') + '><ul class="lst">' + (proj.length ? proj.map(p => '<li><button type="button" class="it" data-proj="' + esc(p.id) + '"><span class="dot" style="background:' + ((STATUS[p.status] || [])[1] || '#56636A') + '"></span><span class="t"><b>' + esc(p.title) + '</b><small>' + esc([p.spalte, p.start ? dmy(p.start) + (p.end && p.end !== p.start ? ' – ' + dmy(p.end) : '') : '', p.address].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + (p.value ? eur(p.value) : '–') + (p.offen ? '<small class="red">' + eur(p.offen) + ' offen netto</small>' : '') + '</span></button></li>').join('') : '<li class="em">Noch kein Projekt.</li>') + '</ul>' +
 
       '</section><section class="kpane" data-kp="off"' + (ktab === 'off' ? '' : ' hidden') + '>' + (off.length ? '<p class="psum">Summe ' + eur(s.angebote_summe) + ' brutto</p>' : '') + '<ul class="lst">' + (off.length ? off.map(o => '<li><a class="it" target="_blank" href="' + (o.type === 'bad' ? '/bad.html' : '/angebot.html') + '?nr=' + encodeURIComponent(o.offerId) + '"><span class="t"><b>' + esc(o.offerId + ' · ' + o.title) + '</b><small>' + esc([o.type === 'bad' ? 'Badsanierung' : 'Entrümpelung/Sanierung', o.jobTitle ? 'Projekt: ' + o.jobTitle : 'ohne Projekt', o.done ? 'erledigt' : '', o.savedAt].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + eur(o.brutto) + '</span></a></li>').join('') : '<li class="em">Keine Angebote.</li>') + '</ul>' +
 
@@ -218,7 +216,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
 
       '</section><section class="kpane" data-kp="doc"' + (ktab === 'doc' ? '' : ' hidden') + '>' + (docs.length ? [...new Set(docs.map(d => d.jobTitle || 'Ohne Projekt'))].map(g => '<h4 class="dg">' + esc(g) + '</h4><ul class="lst">' + docs.filter(d => (d.jobTitle || 'Ohne Projekt') === g).map(d => '<li><a class="it" target="_blank" href="/api/dokumente/' + encodeURIComponent(d.id) + '?ansehen=1"><span class="t"><b>' + esc(d.name) + '</b><small>' + esc([d.kind === 'rechnung' ? 'Rechnung' : d.kind === 'foto' ? 'Foto' : 'Dokument', new Date(String(d.created_at).replace(' ', 'T') + 'Z').toLocaleDateString('de-DE'), d.size ? Math.max(1, Math.round(d.size / 1024)) + ' KB' : ''].filter(Boolean).join(' · ')) + '</small></span></a></li>').join('') + '</ul>').join('') : '<ul class="lst"><li class="em">Keine Dokumente.</li></ul>') + '</section>' +
 
-      '<div class="danger" data-kp-extra="info"' + (ktab === 'info' ? '' : ' hidden') + '><span>Löschen entfernt nur den Kunden – Projekte, Angebote und Rechnungen bleiben erhalten.</span><button type="button" data-act="del">Kunde löschen</button></div>';
+      '<div class="danger"><span>Löschen entfernt nur den Kunden – Projekte, Angebote und Rechnungen bleiben erhalten.</span><button type="button" data-act="del">Kunde löschen</button></div>';
   }
   function closeK(){ $('akte').classList.remove('open'); $('scrim').classList.remove('open'); cur = null; history.replaceState(null, '', '/kunden.html'); }
   $('a-close').addEventListener('click', closeK);
@@ -226,7 +224,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !document.querySelector('.ui-back')) closeK(); });
   $('a-body').addEventListener('click', async e => {
     const t = e.target.closest('[data-kt]');
-    if (t){ ktab = t.dataset.kt; $('a-body').querySelectorAll('[data-kt]').forEach(b => b.classList.toggle('on', b === t)); $('a-body').querySelectorAll('[data-kp]').forEach(p => p.hidden = p.dataset.kp !== ktab); $('a-body').querySelectorAll('[data-kp-extra]').forEach(p => p.hidden = p.dataset.kpExtra !== ktab); return; }
+    if (t){ ktab = t.dataset.kt; $('a-body').querySelectorAll('[data-kt]').forEach(b => b.classList.toggle('on', b === t)); $('a-body').querySelectorAll('[data-kp]').forEach(p => p.hidden = p.dataset.kp !== ktab); return; }
     const p = e.target.closest('[data-proj]'); if (p){ HMProject.open(p.dataset.proj); return; }
     const a = e.target.closest('[data-act]'); if (!a || !cur) return;
     const k = cur.kunde;
