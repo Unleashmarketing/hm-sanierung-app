@@ -193,7 +193,7 @@
     '<aside class="td-side" data-side hidden><div class="td-side-h"><h4>Kommentare <span data-cn2>0</span></h4><div class="td-mem" data-mem hidden></div></div>' +
       '<div class="td-thread" data-thread></div>' +
       '<form class="td-send" data-send><ul class="td-ment" data-ment hidden role="listbox" aria-label="Person erwähnen"></ul><div class="row"><textarea rows="1" placeholder="Kommentar schreiben … @ erwähnt jemanden" maxlength="2000" aria-label="Kommentar"></textarea><button type="submit">Senden</button></div>' +
-      '<div class="hint"><b>Enter</b> sendet · <b>Umschalt+Enter</b> neue Zeile · <b>@</b> erwähnt eine Person (sie wird benachrichtigt und sieht die Aufgabe)</div></form></aside>' +
+      '</form></aside>' +
     '</div></div>';
   var mount = function(){ document.body.appendChild(dlg); };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
@@ -227,7 +227,7 @@
       var mine = c.author === me;
       return '<div class="td-msg' + (mine ? ' me' : '') + '"><span class="av" title="' + esc(c.author_name) + '">' + esc(initials(c.author_name)) + '</span><div class="bub"><div class="hd"><b>' + esc(c.author_name) + '</b><span>' + esc(when(c.created_at)) + '</span>' +
         (mine ? '<button type="button" class="x" data-cdel="' + esc(c.id) + '" title="Kommentar löschen">löschen</button>' : '') + '</div>' + withMentions(esc(c.text)) + '</div></div>';
-    }).join('') : '<div class="none">Noch keine Kommentare.<br>Schreibt hier Rückfragen oder Absprachen – mit @Name holst du jemanden dazu.</div>';
+    }).join('') : '<div class="none">Noch keine Kommentare.</div>';
     dlg.querySelector('[data-cn]').textContent = list.length ? String(list.length) : '';
     dlg.querySelector('[data-cn2]').textContent = String(list.length);
     members = members || [];
