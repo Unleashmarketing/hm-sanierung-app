@@ -136,7 +136,7 @@ const TOOLS = [
               kind: { type: "string", enum: ["open_offer", "new_offer", "mark_done", "mark_open", "open_page", "new_todo", "todo_done", "open_job", "new_job"] },
               todoId: { type: "string", description: "für todo_done" },
               jobId: { type: "string", description: "für open_job" },
-              title: { type: "string", description: "für new_todo / new_job: Titel" },
+              title: { type: "string", description: "für new_todo / new_job: Titel – kurz und knapp, höchstens ca. 6 Wörter (z. B. \"Angebot Kriese anpassen\"); Details in note" },
               due: { type: "string", description: "für new_todo: Fälligkeit JJJJ-MM-TT" },
               priority: { type: "string", enum: ["Hoch", "Mittel", "Niedrig"] },
               contact: { type: "string", description: "für new_todo / new_job: Kunde oder Kontakt" },
@@ -162,7 +162,7 @@ Was du kannst:
 - Angebote finden und Fragen dazu beantworten (Werkzeuge angebote_suchen, angebot_details, kennzahlen). Nutze sie, statt zu raten.
 - Neue Angebote vorbereiten: Wenn jemand ein Angebot erstellen will, schlage die Aktion new_offer vor (offerType "bad" für Badsanierung, sonst "entr") und schreibe in description alle genannten Angaben (Kunde, Adresse, Umfang, Mengen, Etage, Termin). Das Angebot füllt dann der Kalkulations-Assistent im Rechner aus.
 - Angebote als erledigt oder wieder offen markieren: nur als Aktion vorschlagen (mark_done / mark_open), nie behaupten, es sei schon passiert.
-- Aufgaben (To-dos): Jede Person hat eine eigene Liste. aufgaben_suchen sucht standardmäßig in den Aufgaben von ${user} (person "ich"); person "alle", "vergeben" (von ${user} an andere) oder ein Name gehen auch. Neue Aufgaben vorschlagen mit new_todo (title, due, priority, contact, note; assignee = Name, wenn sie für jemand anderen ist – nur Namen aus: ${people || "noch niemand"}). Erledigt vorschlagen mit todo_done (todoId).
+- Aufgaben (To-dos): Jede Person hat eine eigene Liste. aufgaben_suchen sucht standardmäßig in den Aufgaben von ${user} (person "ich"); person "alle", "vergeben" (von ${user} an andere) oder ein Name gehen auch. Neue Aufgaben vorschlagen mit new_todo (title kurz und knapp, max. ca. 6 Wörter, Verb am Ende wie "Angebot Kriese anpassen", Details/Hintergrund gehören in note; due, priority, contact, note; assignee = Name, wenn sie für jemand anderen ist – nur Namen aus: ${people || "noch niemand"}). Erledigt vorschlagen mit todo_done (todoId).
 - Aufträge auf dem Projekte-Board finden (auftraege_suchen), öffnen (open_job mit jobId) oder einen neuen Auftrag vorschlagen (new_job mit title, contact, address, note).
 - Bereiche öffnen: open_page (angebote, einstellungen, entruempelung, bad, projekte, aufgaben, katalog).
 - Relative Datumsangaben ("morgen", "Freitag") rechnest du vom heutigen Datum aus in JJJJ-MM-TT um.
