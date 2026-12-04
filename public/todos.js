@@ -139,10 +139,10 @@
     '.td-pbox .srch{padding:12px 16px 4px}',
     '.td-pbox input{font:15px Manrope,sans-serif;border:1px solid #E1E5EA;border-radius:9px;padding:9px 11px;min-height:42px;width:100%}',
     '.td-pbox input:focus{outline:none;border-color:#A8834A;box-shadow:0 0 0 3px rgba(168,131,74,.15)}',
-    '.td-pnew{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px 6px;padding:14px 16px;border:1.5px dashed #C9B48F;border-radius:12px;background:#FBF8F2;color:#8A6A36;font:800 15px Manrope,sans-serif;cursor:pointer;text-align:left}',
-    '.td-pnew:hover{background:#F4EDE1;border-color:#A8834A}',
-    '.td-pnew i{flex:none;width:34px;height:34px;border-radius:10px;background:#A8834A;color:#fff;display:grid;place-items:center;font-style:normal;font-size:20px;line-height:1}',
-    '.td-pnew small{display:block;font-weight:600;color:#56636A;font-size:12.5px}',
+    '.td-pfoot{flex:none;border-top:1px solid #ECEFF2;padding:10px 16px;background:#FAFBFC}',
+    '.td-pnew{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid #E1E5EA;border-radius:9px;background:#fff;color:#1C2B36;font:700 14px Manrope,sans-serif;cursor:pointer}',
+    '.td-pnew:hover{border-color:#1C2B36}',
+    '.td-pnew span{font-size:18px;line-height:1;color:#8A6A36}',
     '.td-plist{overflow:auto;flex:1;min-height:0;list-style:none;margin:0;padding:4px 0 8px}',
     '.td-plist button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 18px;cursor:pointer;font:15px Manrope,sans-serif;color:#1F2A2E}',
     '.td-plist button:hover,.td-plist button.on{background:#F4EDE1}',
@@ -374,8 +374,8 @@
   pick.className = 'td-pick';
   pick.innerHTML = '<div class="td-pbox" role="dialog" aria-modal="true" aria-label="Projekt wählen"><h3>Projekt wählen<button type="button" data-pclose aria-label="Schließen">×</button></h3>' +
     '<div class="srch"><input type="search" data-psearch placeholder="Projekt suchen …" aria-label="Projekt suchen"></div>' +
-    '<button type="button" class="td-pnew" data-pnew><i>+</i><span>Neues Projekt anlegen<small>Titel, Kunde, Adresse und Zeitraum eintragen</small></span></button>' +
-    '<ul class="td-plist" data-plist></ul></div>';
+    '<ul class="td-plist" data-plist></ul>' +
+    '<div class="td-pfoot"><button type="button" class="td-pnew" data-pnew><span aria-hidden="true">+</span> Neues Projekt anlegen</button></div></div>';
   var mountPick = function(){ document.body.appendChild(pick); };
   if (document.body) mountPick(); else document.addEventListener('DOMContentLoaded', mountPick);
   var jobs = [], pSearch = pick.querySelector('[data-psearch]'), pList = pick.querySelector('[data-plist]');
@@ -393,7 +393,7 @@
     pList.innerHTML = (w.length ? '' : '<li><button type="button" data-pid=""' + (sel ? '' : ' class="on"') + '><b>Kein Projekt</b></button></li>') +
       (list.length ? list.map(function(j){
         return '<li><button type="button" data-pid="' + esc(j.id) + '"' + (j.id === sel ? ' class="on"' : '') + '><b>' + esc(j.title) + '</b><small>' + esc([COLL[j.status] || j.status, j.customer, j.address].filter(Boolean).join(' · ')) + '</small></button></li>';
-      }).join('') : '<li class="em">' + (w.length ? 'Kein offenes Projekt gefunden – oben neu anlegen.' : 'Noch keine offenen Projekte.') + '</li>');
+      }).join('') : '<li class="em">' + (w.length ? 'Kein offenes Projekt gefunden – unten neu anlegen.' : 'Noch keine offenen Projekte.') + '</li>');
   }
   function openPick(){
     pSearch.value = '';
