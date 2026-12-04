@@ -58,13 +58,20 @@ async function extract(env: Env, buf: ArrayBuffer, mime: string): Promise<Extrac
       model: env.KI_MODEL || "claude-sonnet-5-5",
       max_tokens: 800,
       tools: [TOOL],
-      tool_choice: { type: "tool", name: "rechnung_daten" },
-      messages: [{ role: "user", content: [block, { type: "text", text: "Lies diese Rechnung aus (Beträge in Euro als Zahl, Datum als JJJJ-MM-TT). Nichts erfinden: Felder, die nicht im Dokument stehen, weglassen." }] }],
+      tool_choice: { type: "auto" },
+      messages: [{ role: "user", content: [block, { type: "text", text: "Lies diese Rechnung aus und rufe dafür genau einmal das Werkzeug rechnung_daten auf (Beträge in Euro als Zahl, Datum als JJJJ-MM-TT). Nichts erfinden: Felder, die nicht im Dokument stehen, weglassen." }] }],
     }),
   });
   if (!res.ok) { lastError = "KI " + res.status + ": " + (await res.text()).slice(0, 300); return null; }
-  const j = (await res.json()) as { content?: { type: string; input?: Extract }[] };
-  return j.content?.find((c) => c.type === "tool_use")?.input ?? null;
+  const j = (await res.json()) as { content?: { type: string; input?: Extract; text?: string }[] };
+  const tool = j.content?.find((c) => c.type === "tool_use")?.input;
+  if (tool) return tool;
+  // Fallback: JSON im Text
+  const txt = (j.content || []).filter((c) => c.type === "text").map((c) => c.text || "").join("\n");
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]) as Extract; } catch { /* unten */ } }
+  lastError = "KI hat keine Daten geliefert";
+  return null;
 }
 
 /* Offener Betrag eines Projekts (netto): beauftragte Projekte (In Arbeit, Abrechnung, Erledigt) sind offen in Höhe
