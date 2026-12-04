@@ -6,7 +6,7 @@
 (function(){
   if (window.HMTodos) return;
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
-  var STATUS = ['Offen', 'In Arbeit', 'Wartet', 'Erledigt'], PRIO = ['Hoch', 'Mittel', 'Niedrig'], SOURCES = ['Manuell', 'E-Mail', 'Kalender', 'Anruf', 'Assistent'];
+  var STATUS = ['Offen', 'In Arbeit', 'Wartet', 'Erledigt'], PRIO = ['Hoch', 'Mittel', 'Niedrig'];
   var today = function(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function dueLabel(due){
     if (!due) return {t:'ohne Datum', c:'none'};
@@ -93,10 +93,30 @@
     '.td-msg.me .hd b{color:#fff}.td-msg.me .hd{color:#B9C2CA}',
     '.td-msg.me .x{color:#B9C2CA}',
     '.td-box form.td-send{display:flex;grid-template-columns:none;gap:8px;align-items:flex-end;padding:12px 20px 16px;border-top:1px solid #ECEFF2;background:#fff}',
+    '.td-box form.td-send[hidden]{display:none}',
     '.td-send textarea{flex:1;min-height:42px;max-height:140px;resize:none;font:15px Manrope,sans-serif;border:1px solid #E1E5EA;border-radius:9px;padding:9px 11px}',
     '.td-send textarea:focus{outline:none;border-color:#A8834A;box-shadow:0 0 0 3px rgba(168,131,74,.15)}',
     '.td-send button{flex:none;border:0;border-radius:9px;background:#A8834A;color:#fff;min-height:42px;padding:0 16px;font:700 14px Manrope,sans-serif;cursor:pointer}',
     '.td-send button:disabled{opacity:.5;cursor:default}',
+    '.td-proj{display:flex;align-items:center;justify-content:space-between;gap:8px;font:15px Manrope,sans-serif;font-weight:500;color:#1F2A2E;border:1px solid #E1E5EA;border-radius:9px;padding:9px 11px;min-height:42px;background:#fff;cursor:pointer;text-align:left;width:100%}',
+    '.td-proj:hover{border-color:#A8834A}.td-proj.none span{color:#8C979E}',
+    '.td-proj svg{width:16px;height:16px;flex:none;color:#8C979E}',
+    '.td-pick{position:fixed;inset:0;z-index:2000;background:rgba(16,26,33,.42);display:none;align-items:center;justify-content:center;padding:16px}',
+    '.td-pick.open{display:flex}',
+    '.td-pbox{width:min(460px,100%);max-height:80vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(16,26,33,.35);font:15px/1.4 Manrope,system-ui,sans-serif;color:#1F2A2E;overflow:hidden}',
+    '.td-pbox h3{margin:0;padding:14px 18px;border-bottom:1px solid #ECEFF2;font-size:16px;display:flex;justify-content:space-between;align-items:center}',
+    '.td-pbox h3 button{border:0;background:none;font-size:22px;line-height:1;color:#8C979E;cursor:pointer;padding:0 4px}',
+    '.td-pbox .srch{padding:10px 14px;border-bottom:1px solid #ECEFF2}',
+    '.td-pbox input{font:15px Manrope,sans-serif;border:1px solid #E1E5EA;border-radius:9px;padding:9px 11px;min-height:42px;width:100%}',
+    '.td-pbox input:focus{outline:none;border-color:#A8834A;box-shadow:0 0 0 3px rgba(168,131,74,.15)}',
+    '.td-plist{overflow:auto;flex:1;min-height:0;list-style:none;margin:0;padding:6px 0}',
+    '.td-plist button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 18px;cursor:pointer;font:15px Manrope,sans-serif;color:#1F2A2E}',
+    '.td-plist button:hover,.td-plist button.on{background:#F4EDE1}',
+    '.td-plist b{display:block;font-weight:700}.td-plist small{display:block;color:#56636A;font-size:12.5px}',
+    '.td-plist .em{padding:14px 18px;color:#8C979E;font-size:13.5px}',
+    '.td-pnew{border-top:1px solid #ECEFF2;padding:12px 14px;display:flex;gap:8px}',
+    '.td-pnew button{flex:none;border:0;border-radius:9px;background:#1C2B36;color:#fff;font:700 14px Manrope,sans-serif;padding:0 14px;min-height:42px;cursor:pointer}',
+    '.td-pnew button:disabled{opacity:.5;cursor:default}',
     '@media (max-width:520px){.td-box form{grid-template-columns:1fr}.td-msg{max-width:100%}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -126,8 +146,7 @@
     '<label>Fällig<input name="due" type="date"></label>' +
     '<label>Priorität<select name="priority">' + PRIO.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
     '<label>Status<select name="status">' + STATUS.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
-    '<label>Quelle<select name="source">' + SOURCES.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
-    '<label>Kunde / Kontakt<input name="contact" maxlength="200"></label>' +
+    '<label class="full">Projekt<input type="hidden" name="job_id"><button type="button" class="td-proj" data-proj><span data-projname>Kein Projekt</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></label>' +
     '<label class="full">Notiz<textarea name="note" maxlength="4000"></textarea></label>' +
     '<div class="td-foot"><button type="button" class="td-btn del" data-del>Löschen</button><span class="meta" data-meta></span><span style="display:flex;gap:8px"><button type="button" class="td-btn" data-cancel>Schließen</button><button class="td-btn pri" type="submit">Speichern</button></span></div>' +
     '</form><div class="td-cmts" data-cmts hidden><h4>Kommentare</h4><div class="td-thread" data-thread></div></div></div>' +
@@ -138,7 +157,7 @@
   var form = dlg.querySelector('form'), sendForm = dlg.querySelector('[data-send]'), sendTa = sendForm.querySelector('textarea');
   var thread = dlg.querySelector('[data-thread]'), cmtBox = dlg.querySelector('[data-cmts]'), scroller = dlg.querySelector('.td-scroll');
   var cur = null, defaults = {}, poll = null, dirty = false;
-  var FIELDS = ['title', 'assignee', 'due', 'priority', 'status', 'source', 'contact', 'note'];
+  var FIELDS = ['title', 'assignee', 'due', 'priority', 'status', 'job_id', 'note'];
 
   function fillPeople(sel){
     var me = ctx.me && ctx.me.uid, opts = ctx.people.slice();
@@ -167,9 +186,10 @@
     ready.then(function(){
       cur = t; defaults = def || {}; dirty = false;
       var me = ctx.me && ctx.me.uid;
-      var v = t || Object.assign({title:'', due:'', priority:'Mittel', status:'Offen', source:'Manuell', contact:'', note:'', assignee: me}, defaults);
+      var v = t || Object.assign({title:'', due:'', priority:'Mittel', status:'Offen', note:'', assignee: me}, defaults);
       fillPeople(v.assignee || me);
-      FIELDS.forEach(function(k){ form.elements[k].value = v[k] || (k === 'source' ? 'Manuell' : k === 'assignee' ? me : ''); });
+      FIELDS.forEach(function(k){ form.elements[k].value = v[k] || (k === 'assignee' ? me : ''); });
+      setProject(v.job_id || '', v.job_title || '');
       dlg.querySelector('#td-h').textContent = t ? 'Aufgabe' : 'Neue Aufgabe';
       var who = '';
       if (t){
@@ -197,7 +217,7 @@
     cur = null;
   };
   dlg.addEventListener('mousedown', function(e){ if (e.target === dlg) closeDlg(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && dlg.classList.contains('open')) closeDlg(); });
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; if (pick.classList.contains('open')){ e.stopImmediatePropagation(); closePick(); } else if (dlg.classList.contains('open')) closeDlg(); }, true);
   dlg.querySelector('[data-cancel]').addEventListener('click', closeDlg);
   dlg.querySelector('[data-del]').addEventListener('click', function(){
     if (!cur) return;
@@ -209,7 +229,6 @@
     e.preventDefault();
     var p = {};
     FIELDS.forEach(function(k){ p[k] = form.elements[k].value; });
-    if (!cur && defaults.job_id) p.job_id = defaults.job_id;
     (cur ? api('/api/todos/' + encodeURIComponent(cur.id), 'PATCH', p) : api('/api/todos', 'POST', p))
       .then(function(){ dirty = true; closeDlg(); }).catch(function(e){ alertBox(e.message); });
   });
@@ -228,6 +247,58 @@
     var x = e.target.closest('[data-cdel]'); if (!x) return;
     api('/api/kommentare/' + encodeURIComponent(x.dataset.cdel), 'DELETE').then(function(){ dirty = true; loadThread(false); }).catch(function(err){ alertBox(err.message); });
   });
+  /* Projekt-Auswahl: offene Projekte (alles außer Erledigt) + neues Projekt anlegen */
+  var COLL = {anfrage:'Anfrage', besichtigung:'Besichtigung', angebot:'Angebot', arbeit:'In Arbeit', abrechnung:'Abrechnung', erledigt:'Erledigt'};
+  var pick = document.createElement('div');
+  pick.className = 'td-pick';
+  pick.innerHTML = '<div class="td-pbox" role="dialog" aria-modal="true" aria-label="Projekt wählen"><h3>Projekt wählen<button type="button" data-pclose aria-label="Schließen">×</button></h3>' +
+    '<div class="srch"><input type="search" data-psearch placeholder="Projekt suchen …" aria-label="Projekt suchen"></div>' +
+    '<ul class="td-plist" data-plist></ul>' +
+    '<form class="td-pnew" data-pnew><input data-pnewt placeholder="Neues Projekt, z. B. Entrümpelung – Frau Becker" maxlength="300" aria-label="Neues Projekt"><button type="submit">Anlegen</button></form></div>';
+  var mountPick = function(){ document.body.appendChild(pick); };
+  if (document.body) mountPick(); else document.addEventListener('DOMContentLoaded', mountPick);
+  var jobs = [], pSearch = pick.querySelector('[data-psearch]'), pList = pick.querySelector('[data-plist]');
+  var nrm = function(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+  function setProject(id, title){
+    form.elements.job_id.value = id || '';
+    var b = form.querySelector('[data-proj]');
+    b.classList.toggle('none', !id);
+    var known = id ? (title || (jobs.find(function(j){ return j.id === id; }) || {}).title) : '';
+    b.querySelector('[data-projname]').textContent = id ? (known || 'Projekt …') : 'Kein Projekt';
+    if (id && !known) api('/api/auftraege/' + encodeURIComponent(id)).then(function(r){ if (form.elements.job_id.value === id) b.querySelector('[data-projname]').textContent = r.job.title; }).catch(function(){});
+  }
+  function renderPick(){
+    var w = nrm(pSearch.value).split(/\s+/).filter(Boolean), sel = form.elements.job_id.value;
+    var list = jobs.filter(function(j){ return j.status !== 'erledigt' && w.every(function(x){ return nrm([j.title, j.customer, j.address].join(' ')).indexOf(x) >= 0; }); });
+    pList.innerHTML = (w.length ? '' : '<li><button type="button" data-pid=""' + (sel ? '' : ' class="on"') + '><b>Kein Projekt</b></button></li>') +
+      (list.length ? list.map(function(j){
+        return '<li><button type="button" data-pid="' + esc(j.id) + '"' + (j.id === sel ? ' class="on"' : '') + '><b>' + esc(j.title) + '</b><small>' + esc([COLL[j.status] || j.status, j.customer, j.address].filter(Boolean).join(' · ')) + '</small></button></li>';
+      }).join('') : '<li class="em">' + (w.length ? 'Kein offenes Projekt gefunden – unten neu anlegen.' : 'Noch keine offenen Projekte.') + '</li>');
+  }
+  function openPick(){
+    pSearch.value = ''; pick.querySelector('[data-pnewt]').value = '';
+    pList.innerHTML = '<li class="em">Projekte werden geladen …</li>';
+    pick.classList.add('open');
+    api('/api/auftraege').then(function(j){ jobs = j.jobs || []; renderPick(); }).catch(function(e){ pList.innerHTML = '<li class="em">' + esc(e.message) + '</li>'; });
+    setTimeout(function(){ pSearch.focus(); }, 30);
+  }
+  var closePick = function(){ pick.classList.remove('open'); };
+  form.querySelector('[data-proj]').addEventListener('click', openPick);
+  pick.addEventListener('mousedown', function(e){ if (e.target === pick) closePick(); });
+  pick.querySelector('[data-pclose]').addEventListener('click', closePick);
+  pSearch.addEventListener('input', function(){ pick.querySelector('[data-pnewt]').value = pSearch.value; renderPick(); });
+  pList.addEventListener('click', function(e){
+    var b = e.target.closest('[data-pid]'); if (!b) return;
+    var id = b.dataset.pid; setProject(id, id ? (jobs.find(function(j){ return j.id === id; }) || {}).title : ''); closePick();
+  });
+  pick.querySelector('[data-pnew]').addEventListener('submit', function(e){
+    e.preventDefault();
+    var inp = pick.querySelector('[data-pnewt]'), title = inp.value.trim(), btn = this.querySelector('button'); if (!title) { inp.focus(); return; }
+    btn.disabled = true;
+    api('/api/auftraege', 'POST', {title: title, status: 'anfrage'}).then(function(r){ jobs.push({id: r.id, title: title, status: 'anfrage'}); setProject(r.id, title); closePick(); })
+      .catch(function(err){ inp.value = title; inp.placeholder = err.message; }).then(function(){ btn.disabled = false; });
+  });
+
   function alertBox(msg){ var m = dlg.querySelector('[data-meta]'); m.textContent = msg; m.style.color = '#B3261E'; }
 
   /* Liste */
@@ -244,7 +315,7 @@
         if (t.assignee && t.assignee !== me) tags += '<span class="td-who">für ' + esc(t.assignee_name || t.assignee) + '</span>';
         if (t.created_by && t.created_by !== t.assignee) tags += '<span class="td-who from">von ' + esc(t.created_by_name || t.created_by) + '</span>';
         if (t.comments) tags += '<span class="td-cm" title="' + t.comments + ' Kommentar' + (t.comments === 1 ? '' : 'e') + '">' + bubble + t.comments + '</span>';
-        var sub = [t.contact, t.note ? t.note.replace(/\s+/g, ' ').slice(0, 90) : null].filter(Boolean).join(' · ') || (tags ? '' : t.source);
+        var sub = [t.job_title || t.contact, t.note ? t.note.replace(/\s+/g, ' ').slice(0, 90) : null].filter(Boolean).join(' · ');
         return '<li><div class="td-row' + (t.status === 'Erledigt' ? ' td-done' : '') + '" data-id="' + esc(t.id) + '">' +
           '<button type="button" class="td-ck" data-ck title="' + (t.status === 'Erledigt' ? 'Wieder öffnen' : 'Erledigt') + '" aria-label="Erledigt">' + ck + '</button>' +
           '<span class="td-t"><b>' + esc(t.title) + (t.status === 'In Arbeit' || t.status === 'Wartet' ? '<span class="td-st">' + esc(t.status) + '</span>' : '') + '</b><small>' + tags + '<span class="tx">' + esc(sub) + '</span></small></span>' +
@@ -272,7 +343,7 @@
       e.preventDefault();
       var inp = e.target.querySelector('input'), title = inp.value.trim(); if (!title) return;
       inp.value = '';
-      var p = {title: title, source: 'Manuell', job_id: opts.jobId || undefined};
+      var p = {title: title, job_id: opts.jobId || undefined};
       if (scopeUid()) p.assignee = scopeUid();
       api('/api/todos', 'POST', p).then(changed).catch(function(err){ inp.value = title; inp.placeholder = err.message; });
     });

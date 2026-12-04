@@ -28,15 +28,15 @@ export function normDate(v: unknown): string | null {
 export type Todo = {
   id: string; title: string; due: string | null; status: string; priority: string; contact: string | null; source: string; note: string | null;
   job_id: string | null; created_at: string; updated_at: string; updated_by: string | null;
-  assignee: string | null; assignee_name: string | null; created_by: string | null; created_by_name: string | null; comments: number;
+  assignee: string | null; assignee_name: string | null; job_title: string | null; created_by: string | null; created_by_name: string | null; comments: number;
 };
 
 /* scope: "alle" | uid (Liste dieser Person) | "vergeben:<uid>" (von dieser Person an andere vergeben) */
 export async function listTodos(env: Env, opts: { all?: boolean; jobId?: string; scope?: string } = {}): Promise<Todo[]> {
   let sql = `SELECT t.id, t.title, t.due, t.status, t.priority, t.contact, t.source, t.note, t.job_id, t.created_at, t.updated_at, t.updated_by,
-      t.assignee, ua.name AS assignee_name, t.created_by, uc.name AS created_by_name,
+      t.assignee, ua.name AS assignee_name, t.created_by, uc.name AS created_by_name, json_extract(j.data, '$.title') AS job_title,
       (SELECT COUNT(*) FROM todo_comments c WHERE c.todo_id = t.id AND c.deleted = 0) AS comments
-    FROM todos t LEFT JOIN users ua ON ua.uid = t.assignee LEFT JOIN users uc ON uc.uid = t.created_by
+    FROM todos t LEFT JOIN users ua ON ua.uid = t.assignee LEFT JOIN users uc ON uc.uid = t.created_by LEFT JOIN jobs j ON j.id = t.job_id AND j.deleted = 0
     WHERE t.deleted = 0`;
   const binds: string[] = [];
   const bind = (v: string) => { binds.push(v); return "?" + binds.length; };
@@ -137,9 +137,9 @@ export const onUpdate = async ({ request, env, params, data }: Ctx) => {
 /* Eine Aufgabe (für Links aus Benachrichtigungen) */
 export const onGet = async ({ env, params }: Ctx) => {
   const t = await env.DB.prepare(`SELECT t.id, t.title, t.due, t.status, t.priority, t.contact, t.source, t.note, t.job_id, t.created_at, t.updated_at, t.updated_by,
-      t.assignee, ua.name AS assignee_name, t.created_by, uc.name AS created_by_name,
+      t.assignee, ua.name AS assignee_name, t.created_by, uc.name AS created_by_name, json_extract(j.data, '$.title') AS job_title,
       (SELECT COUNT(*) FROM todo_comments c WHERE c.todo_id = t.id AND c.deleted = 0) AS comments
-    FROM todos t LEFT JOIN users ua ON ua.uid = t.assignee LEFT JOIN users uc ON uc.uid = t.created_by WHERE t.id = ?1 AND t.deleted = 0`).bind(params.id).first();
+    FROM todos t LEFT JOIN users ua ON ua.uid = t.assignee LEFT JOIN users uc ON uc.uid = t.created_by LEFT JOIN jobs j ON j.id = t.job_id AND j.deleted = 0 WHERE t.id = ?1 AND t.deleted = 0`).bind(params.id).first();
   return t ? Response.json({ todo: t }) : bad("Aufgabe nicht gefunden", 404);
 };
 

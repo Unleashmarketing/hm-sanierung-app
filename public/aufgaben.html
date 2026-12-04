@@ -45,8 +45,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
   </div>
   <div class="bar">
     <div class="seg" id="st"><button type="button" data-v="open" class="on">Offen</button><button type="button" data-v="today">Heute fällig</button><button type="button" data-v="done">Erledigt</button><button type="button" data-v="all">Alle</button></div>
-    <select id="src" aria-label="Quelle"><option value="">Alle Quellen</option><option>E-Mail</option><option>Kalender</option><option>Anruf</option><option>Manuell</option><option>Assistent</option></select>
-    <input type="search" id="q" placeholder="Suchen nach Aufgabe, Kontakt, Notiz …" aria-label="Suchen">
+    <input type="search" id="q" placeholder="Suchen nach Aufgabe, Projekt, Notiz …" aria-label="Suchen">
   </div>
   <section class="card" id="list"></section>
   <p class="note" id="count"></p>
@@ -56,14 +55,13 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
 {
   const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const f = {st: 'open', src: '', q: ''};
+  const f = {st: 'open', q: ''};
   const filter = t => {
     if (f.st === 'open' && t.status === 'Erledigt') return false;
     if (f.st === 'done' && t.status !== 'Erledigt') return false;
     if (f.st === 'today' && (t.status === 'Erledigt' || !t.due || t.due > today)) return false;
-    if (f.src && t.source !== f.src) return false;
     const w = norm(f.q).split(/\s+/).filter(Boolean);
-    return w.every(x => norm([t.title, t.contact, t.note].join(' ')).includes(x));
+    return w.every(x => norm([t.title, t.job_title, t.contact, t.note].join(' ')).includes(x));
   };
   const list = HMTodos.mount(document.getElementById('list'), { all: true, scope: 'ich', filter, emptyText: 'Keine Aufgaben in dieser Ansicht.', onCount: n => { document.getElementById('count').textContent = n + (n === 1 ? ' Aufgabe' : ' Aufgaben'); } });
   const person = document.getElementById('person');
@@ -89,7 +87,6 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
   document.getElementById('who').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; who = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); applyScope(); });
   person.addEventListener('change', applyScope);
   document.getElementById('st').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f.st = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); list.render(); });
-  document.getElementById('src').addEventListener('change', e => { f.src = e.target.value; list.render(); });
   document.getElementById('q').addEventListener('input', e => { f.q = e.target.value; list.render(); });
   document.getElementById('new').addEventListener('click', () => HMTodos.edit(null, Object.assign({due: today}, who === 'team' && person.value !== 'alle' ? {assignee: person.value} : {})));
 }

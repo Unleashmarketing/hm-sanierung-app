@@ -108,7 +108,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 .drop{border:1.5px dashed #C6CDD4;border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:14px;margin-top:10px;cursor:pointer;display:block}
 .drop.on{border-color:var(--accent);background:var(--accent-soft)}
 .drop b{color:var(--ink)}
-.ak-f{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--line-2);font-size:12.5px;color:var(--faint);align-items:center}
+.ak-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--line-2);font-size:12.5px;color:var(--faint);align-items:center}
 .sumline{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px;font-weight:600}
 .sumline b{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;z-index:3000;box-shadow:0 8px 24px rgba(16,26,33,.3)}
@@ -188,7 +188,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
       <div id="a-todos" style="border:1px solid var(--line-2);border-radius:12px;overflow:hidden"></div>
     </section>
   </div>
-  <div class="ak-f"><span id="a-meta"></span><button class="mini del" type="button" id="a-del">Auftrag archivieren</button></div>
+  <div class="ak-f"><span id="a-meta"></span><span style="display:flex;gap:8px;align-items:center"><button class="mini del" type="button" id="a-del">Auftrag archivieren</button><button class="btn sm pri" type="button" id="a-save">Speichern</button></span></div>
 </aside>
 
 <script src="/todos.js"></script>
@@ -275,11 +275,50 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     render();
   }
 
-  async function createJob(pre){
-    const title = pre.title || 'Neuer Auftrag';
-    const r = await api('/api/auftraege', 'POST', Object.assign({title, status: 'anfrage'}, pre));
-    await load(); await openJob(r.id, true);
+  /* Neuer Auftrag: erst als Entwurf öffnen, angelegt wird er mit „Auftrag erstellen“ */
+  function createJob(pre){
+    cur = Object.assign({id: null, title: '', offers: [], invoices: [], docs: []}, pre, {status: pre.status || 'anfrage'});
+    fillAkte();
+    $('a-meta').textContent = 'Neuer Auftrag – noch nicht gespeichert';
+    $('akte').classList.add('open'); $('scrim').classList.add('open');
+    setTimeout(() => $('a-title').focus(), 60);
   }
+  function fillAkte(){
+    const draft = !cur.id;
+    $('a-status').innerHTML = opt(COLS); $('a-status').value = cur.status;
+    $('a-title').value = cur.title || '';
+    const f = $('f-info');
+    ['customer', 'phone', 'email', 'address', 'due', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
+    $('saved').textContent = ''; $('saved').style.color = '';
+    $('a-tabs').querySelectorAll('button').forEach(b => { b.hidden = draft && b.dataset.t !== 'info'; });
+    $('a-del').hidden = draft;
+    $('a-save').textContent = draft ? 'Auftrag erstellen' : 'Speichern';
+    todoBox = null; $('a-todos').innerHTML = '';
+    if (!draft){ renderOffers(); renderInvoices(); renderDocs(); }
+    tab('info');
+  }
+  function formData(){
+    const f = $('f-info'), d = {title: $('a-title').value.trim(), status: $('a-status').value};
+    ['customer', 'phone', 'email', 'address', 'due', 'notes'].forEach(k => { d[k] = f.querySelector('[name=' + k + ']').value; });
+    const v = f.querySelector('[name=value]').value; if (v !== '') d.value = Number(v) || 0;
+    return d;
+  }
+  $('a-save').addEventListener('click', async () => {
+    if (!cur) return;
+    const d = formData(), btn = $('a-save');
+    if (!d.title){ $('a-title').focus(); $('saved').textContent = 'Bitte einen Titel eingeben.'; $('saved').style.color = 'var(--red)'; return; }
+    clearTimeout(saveT); btn.disabled = true;
+    try {
+      if (!cur.id){
+        const r = await api('/api/auftraege', 'POST', Object.assign({}, d, (cur.offers || []).length ? {offers: cur.offers} : {}));
+        toast('Auftrag erstellt'); await load(); await openJob(r.id);
+      } else {
+        await api('/api/auftraege/' + encodeURIComponent(cur.id), 'PATCH', d);
+        toast('Gespeichert'); closeJob();
+      }
+    } catch (e){ $('saved').textContent = e.message; $('saved').style.color = 'var(--red)'; }
+    btn.disabled = false;
+  });
   $('add').addEventListener('click', () => createJob({}));
   $('q').addEventListener('input', e => { q = e.target.value; render(); });
 
@@ -288,15 +327,8 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   async function openJob(id, focusTitle){
     let r; try { r = await api('/api/auftraege/' + encodeURIComponent(id)); } catch (e){ toast(e.message); return; }
     cur = r.job;
-    $('a-status').innerHTML = opt(COLS); $('a-status').value = cur.status;
-    $('a-title').value = cur.title || '';
-    const f = $('f-info');
-    ['customer', 'phone', 'email', 'address', 'due', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
-    $('saved').textContent = '';
+    fillAkte();
     $('a-meta').textContent = 'Angelegt ' + new Date(cur.created_at + 'Z').toLocaleDateString('de-DE') + (cur.updated_by ? ' · zuletzt geändert von ' + cur.updated_by : '');
-    renderOffers(); renderInvoices(); renderDocs();
-    todoBox = null; $('a-todos').innerHTML = '';
-    tab('info');
     $('akte').classList.add('open'); $('scrim').classList.add('open');
     history.replaceState(null, '', '/projekte.html?auftrag=' + encodeURIComponent(id));
     setTimeout(() => (focusTitle ? $('a-title').select() : $('a-title').focus()), 60);
@@ -321,6 +353,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   async function save(patch, msg){
     if (!cur) return;
     Object.assign(cur, patch);
+    if (!cur.id){ $('saved').textContent = ''; return; }
     try { await api('/api/auftraege/' + encodeURIComponent(cur.id), 'PATCH', Object.assign({title: cur.title || 'Auftrag'}, patch)); $('saved').textContent = msg || 'Gespeichert'; }
     catch (e){ $('saved').textContent = e.message; $('saved').style.color = 'var(--red)'; }
   }
@@ -328,7 +361,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   $('a-status').addEventListener('change', e => save({status: e.target.value}, 'Verschoben'));
   $('f-info').addEventListener('input', e => {
     const el = e.target; if (!el.name) return;
-    clearTimeout(saveT); $('saved').textContent = '…';
+    clearTimeout(saveT); if (!cur || !cur.id) return; $('saved').textContent = '…';
     saveT = setTimeout(() => save({[el.name]: el.name === 'value' ? Number(el.value) || 0 : el.value}), 600);
   });
 
