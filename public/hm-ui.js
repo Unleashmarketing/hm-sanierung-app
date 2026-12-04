@@ -36,6 +36,7 @@
     '.ui-b{overflow:auto;flex:1;min-height:0;padding:16px 18px}',
     '.ui-f{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid #ECEFF2;background:#FAFBFC;flex-wrap:wrap}',
     '.ui-f .sp{flex:1}',
+    '.ui-f[hidden]{display:none}',
     '.ui-btn{border:1px solid #E1E5EA;background:#fff;border-radius:9px;min-height:42px;padding:0 16px;font:700 14px Manrope,sans-serif;cursor:pointer;color:#1C2B36;display:inline-flex;align-items:center;gap:7px;text-decoration:none}',
     '.ui-btn:hover{border-color:#1C2B36}.ui-btn svg{width:16px;height:16px}',
     '.ui-btn.pri{background:#1C2B36;border-color:#1C2B36;color:#fff}.ui-btn.pri:hover{background:#24384A}',
@@ -147,11 +148,13 @@
     opts = opts || {};
     return new Promise(function(resolve){
       var list = [], result;
-      var m = modal({title:'Kunde wählen', width:520, foot:false, onClose: function(){ resolve(result); }});
+      var m = modal({title:'Kunde wählen', width:520, onClose: function(){ resolve(result); },
+        foot: '<button type="button" class="ui-btn" data-knew style="width:100%;justify-content:center"><span style="font-size:18px;line-height:1;color:#8A6A36">+</span> Neuen Kunden anlegen</button>'});
+      var newBtn = m.q('[data-knew]');
+      newBtn.addEventListener('click', function(){ var sx = m.q('[data-ks]'); showForm({person: sx ? sx.value.trim() : ''}); });
       function showList(){
-        m.setTitle('Kunde wählen');
+        m.setTitle('Kunde wählen'); m.foot.hidden = false;
         m.body.innerHTML = '<input class="ui-search" type="search" placeholder="Kunde suchen …" aria-label="Kunde suchen" data-ks>' +
-          '<button type="button" class="ui-new" data-knew><i>' + svg('plus') + '</i><span>Neuen Kunden anlegen<small>Name, Kontakt und Adresse eintragen</small></span></button>' +
           '<ul class="ui-list" data-kl><li class="em">Kunden werden geladen …</li></ul>';
         var s = m.q('[data-ks]'), ul = m.q('[data-kl]');
         function render(){
@@ -159,8 +162,8 @@
           var hits = list.filter(function(k){ return w.every(function(x){ return nrm([k.name, k.company, k.person, k.address, k.phone, k.email].join(' ')).indexOf(x) >= 0; }); });
           ul.innerHTML = (opts.selectedId && !w.length ? '<li><button type="button" data-kid=""><span class="ui-av">–</span><span class="t"><b>Kein Kunde</b><small>Zuordnung entfernen</small></span></button></li>' : '') +
             (hits.length ? hits.map(function(k){
-              return '<li><button type="button" data-kid="' + esc(k.id) + '"' + (k.id === opts.selectedId ? ' class="on"' : '') + '><span class="ui-av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.address, k.phone].filter(Boolean).join(' · ') || (k.stats ? k.stats.projekte + ' Projekte' : '')) + '</small></span>' + pill(k.status) + '</button></li>';
-            }).join('') : '<li class="em">' + (w.length ? 'Kein Kunde gefunden – oben neu anlegen.' : 'Noch keine Kunden.') + '</li>');
+              return '<li><button type="button" data-kid="' + esc(k.id) + '"' + (k.id === opts.selectedId ? ' class="on"' : '') + '><span class="ui-av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.company && k.person ? (k.salutation ? k.salutation + ' ' : '') + k.person : '', k.address, k.phone].filter(Boolean).join(' · ') || (k.stats ? k.stats.projekte + (k.stats.projekte === 1 ? ' Projekt' : ' Projekte') : '')) + '</small></span>' + pill(k.status) + '</button></li>';
+            }).join('') : '<li class="em">' + (w.length ? 'Kein Kunde gefunden – unten neu anlegen.' : 'Noch keine Kunden.') + '</li>');
         }
         s.addEventListener('input', render);
         s.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ var b = ul.querySelector('[data-kid]:not([data-kid=""])'); if (b){ e.preventDefault(); b.click(); } } });
@@ -168,12 +171,11 @@
           var b = e.target.closest('[data-kid]'); if (!b) return;
           result = b.dataset.kid ? list.find(function(k){ return k.id === b.dataset.kid; }) : null; m.close(result);
         });
-        m.q('[data-knew]').addEventListener('click', function(){ showForm({person: s.value.trim()}); });
         api('/api/kunden').then(function(j){ list = j.kunden || []; render(); }).catch(function(e){ ul.innerHTML = '<li class="em">' + esc(e.message) + '</li>'; });
         setTimeout(function(){ s.focus(); }, 30);
       }
       function showForm(pre){
-        m.setTitle('Neuer Kunde');
+        m.setTitle('Neuer Kunde'); m.foot.hidden = true;
         m.body.innerHTML = customerFormHtml(pre) + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button type="button" class="ui-btn" data-kback>' + svg('back') + 'Zurück</button><button type="button" class="ui-btn pri" data-ksave>Kunde anlegen</button></div>';
         var form = m.q('[data-kform]'); bindNamePreview(form);
         function go(force){
