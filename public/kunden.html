@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1C2B36">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kunden · HM Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/hub.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+:root{--navy:#1C2B36;--ink:#1F2A2E;--muted:#56636A;--line:#E1E5EA;--soft:#F4F6F8;--brass:#A8834A;--brass-ink:#8A6A36;--red:#B3261E;--ok:#2F6B4F}
+body{font:15px/1.5 Manrope,-apple-system,sans-serif;background:var(--soft);color:var(--ink);min-height:100vh}
+button{font:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,36px) clamp(14px,2.4vw,32px) 64px}
+.head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:var(--navy);line-height:1.1}
+.head p{color:var(--muted);margin-top:6px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:9px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;text-decoration:none}
+.btn:hover{background:#24384A}
+.btn.ghost{background:#fff;color:var(--navy);border-color:var(--line)}.btn.ghost:hover{border-color:var(--navy)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13.5px}
+.btn svg{width:16px;height:16px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.kpi{padding:14px 18px;border-left:1px solid var(--line);text-align:left;background:none;border-top:0;border-bottom:0;border-right:0}
+.kpi:first-child{border-left:0}
+button.kpi:hover{background:#FAFBFC}
+.kpi .l{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:26px;font-weight:800;color:var(--navy);letter-spacing:-.01em}
+.kpi .v.red{color:var(--red)}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;overflow-x:auto;max-width:100%}
+.seg button{flex:none;border:0;background:none;padding:6px 12px;border-radius:7px;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.seg button span{font-weight:600;opacity:.75;margin-left:3px}
+.seg button.on{background:var(--navy);color:#fff}
+.bar input,.bar select{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:15px Manrope,sans-serif;min-height:40px;background:#fff}
+.bar input{flex:1;min-width:200px}
+
+.list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lh,.row{display:grid;grid-template-columns:minmax(0,2.4fr) 110px 100px 120px 120px 110px 92px;gap:12px;align-items:center;padding:0 18px}
+.lh{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line);background:#FAFBFC}
+.lh .r,.row .r{text-align:right}
+.row{padding-top:12px;padding-bottom:12px;border-top:1px solid #ECEFF2;cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit;font:inherit}
+.list .row:first-of-type{border-top:0}
+.row:hover{background:#FAFBFC}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.av{flex:none;width:38px;height:38px;border-radius:50%;background:#EEF1F4;color:var(--navy);font-weight:800;font-size:13px;display:grid;place-items:center}
+.who .t{min-width:0}
+.who b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;background:#F4EDE1;color:var(--brass-ink);margin-left:6px}
+.c{font-size:14px;color:var(--ink)}
+.c.muted{color:var(--muted)}.c.red{color:var(--red);font-weight:700}
+.empty{padding:34px 16px;text-align:center;color:var(--muted)}
+@media (max-width:1000px){.lh{display:none}.row{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.row .hide-m{display:none}.row .st{grid-column:2;grid-row:1}}
+
+/* Kundenakte */
+.scrim{position:fixed;inset:0;background:rgba(16,26,33,.4);z-index:1200;opacity:0;pointer-events:none;transition:opacity .15s}
+.scrim.open{opacity:1;pointer-events:auto}
+.akte{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:#fff;z-index:1300;transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(16,26,33,.2)}
+.akte.open{transform:none}
+.ak-h{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.ak-h .av{width:48px;height:48px;font-size:16px;background:var(--navy);color:#fff}
+.ak-h .t{flex:1;min-width:0}
+.ak-h h2{font-size:21px;font-weight:800;color:var(--navy);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak-h .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px;color:var(--muted)}
+.ib{width:38px;height:38px;border-radius:9px;border:0;background:none;display:grid;place-items:center;color:var(--muted)}
+.ib:hover{background:var(--soft);color:var(--navy)}.ib svg{width:20px;height:20px}
+.ak-b{flex:1;overflow:auto;padding:18px 22px 40px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.facts div{background:#F7F9FA;border-radius:12px;padding:10px 12px}
+.facts small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.facts b{font-size:18px;color:var(--navy);font-weight:800}
+.facts b.red{color:var(--red)}
+@media (max-width:600px){.facts{grid-template-columns:1fr 1fr}}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-bottom:6px}
+.contact div{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;min-width:0}
+.contact svg{width:17px;height:17px;color:#8C979E;flex:none;margin-top:2px}
+.contact a{color:#2F5F7A;font-weight:700;text-decoration:none;word-break:break-word}
+.contact .ph{color:#8C979E}
+@media (max-width:600px){.contact{grid-template-columns:1fr}}
+.notes{white-space:pre-wrap;background:#F7F9FA;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+h3{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;color:var(--navy)}
+.lst{list-style:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lst li{border-top:1px solid #ECEFF2}.lst li:first-child{border-top:0}
+.lst .it{display:flex;align-items:center;gap:12px;padding:10px 14px;width:100%;text-align:left;background:none;border:0;text-decoration:none;color:inherit;font:inherit}
+.lst button.it:hover,.lst a.it:hover{background:#FAFBFC}
+.lst .it .t{flex:1;min-width:0}
+.lst .it b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst .it small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst .amt{font-weight:800;white-space:nowrap;text-align:right}
+.lst .amt small{font-weight:600;text-align:right}
+.lst .em{padding:14px;color:#8C979E;font-size:14px}
+.dot{flex:none;width:10px;height:10px;border-radius:3px}
+.ok{color:var(--ok)}.red{color:var(--red)}
+.danger{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.danger button{border:0;background:none;color:var(--red);font-weight:700;padding:6px 10px;border-radius:8px}
+.danger button:hover{background:#FBE9E7}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:3000;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<script src="/hub.js"></script>
+<main>
+  <div class="head">
+    <div><h1>Kunden</h1><p>Alle Kunden mit ihren Projekten, Angeboten, Rechnungen und Dokumenten.</p></div>
+    <button class="btn" type="button" id="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Kunde</button>
+  </div>
+  <div class="kpis">
+    <button class="kpi" type="button" data-f="aktiv"><div class="l">Aktive Kunden</div><div class="v num" id="k-aktiv">–</div></button>
+    <button class="kpi" type="button" data-f="interessent"><div class="l">Interessenten</div><div class="v num" id="k-int">–</div></button>
+    <button class="kpi" type="button" data-f="ehemalig"><div class="l">Ehemalige Kunden</div><div class="v num" id="k-ehe">–</div></button>
+    <div class="kpi"><div class="l">Offene Rechnungen</div><div class="v num" id="k-offen">–</div></div>
+  </div>
+  <div class="bar">
+    <div class="seg" id="seg"></div>
+    <input type="search" id="q" placeholder="Suchen nach Name, Adresse, Telefon …" aria-label="Kunden suchen">
+    <select id="sort" aria-label="Sortierung"><option value="name">A–Z</option><option value="last">Zuletzt aktiv</option><option value="umsatz">Umsatz</option><option value="offen">Offene Rechnungen</option></select>
+  </div>
+  <div class="list" id="list"><div class="empty">Kunden werden geladen …</div></div>
+  <p style="font-size:12.5px;color:#8C979E;margin-top:12px"><b>Aktiv</b> = Projekt in Arbeit oder in Abrechnung · <b>Interessent</b> = nur Anfrage oder Angebot, noch nie beauftragt · <b>Ehemalig</b> = beauftragt, alles erledigt · <b>Kontakt</b> = noch kein Projekt oder Angebot.</p>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="akte" id="akte" role="dialog" aria-modal="true" aria-labelledby="a-name">
+  <div class="ak-h"><span class="av" id="a-av">?</span><div class="t"><h2 id="a-name">Kunde</h2><div class="sub" id="a-sub"></div></div>
+    <button class="ib" type="button" id="a-close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ak-b" id="a-body"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/hm-ui.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const {api, esc, eur, dmy, svg, KSTATUS, STATUS, statusPill, kundenPill, initials} = HMUI;
+  const nrm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const eur0 = n => (Number(n) || 0).toLocaleString('de-DE', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+  const ago = iso => { const d = new Date(iso), days = Math.floor((Date.now() - d) / 864e5); return days < 1 ? 'heute' : days === 1 ? 'gestern' : days < 30 ? 'vor ' + days + ' Tagen' : d.toLocaleDateString('de-DE', {month:'short', year:'numeric'}); };
+  const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); };
+  const FILTERS = [['alle','Alle'],['aktiv','Aktiv'],['interessent','Interessenten'],['ehemalig','Ehemalig'],['kontakt','Kontakte']];
+  let K = [], f = 'alle', cur = null;
+
+  function render(){
+    const cnt = s => K.filter(k => s === 'alle' || k.status === s).length;
+    $('seg').innerHTML = FILTERS.map(([v, l]) => '<button type="button" data-v="' + v + '"' + (v === f ? ' class="on"' : '') + '>' + l + '<span>' + cnt(v) + '</span></button>').join('');
+    $('k-aktiv').textContent = cnt('aktiv'); $('k-int').textContent = cnt('interessent'); $('k-ehe').textContent = cnt('ehemalig');
+    const off = K.reduce((a, k) => a + k.stats.rechnungen_offen, 0);
+    $('k-offen').textContent = eur0(off); $('k-offen').classList.toggle('red', off > 0);
+    const w = nrm($('q').value).split(/\s+/).filter(Boolean), so = $('sort').value;
+    let list = K.filter(k => (f === 'alle' || k.status === f) && w.every(x => nrm([k.name, k.contact, k.address, k.phone, k.email].join(' ')).includes(x)));
+    list.sort(so === 'last' ? (a, b) => b.stats.zuletzt.localeCompare(a.stats.zuletzt) : so === 'umsatz' ? (a, b) => b.stats.umsatz - a.stats.umsatz : so === 'offen' ? (a, b) => b.stats.rechnungen_offen - a.stats.rechnungen_offen : (a, b) => a.name.localeCompare(b.name, 'de'));
+    $('list').innerHTML = list.length ? '<div class="lh"><span>Kunde</span><span>Status</span><span class="r">Projekte</span><span class="r">Auftragsvolumen</span><span class="r">Umsatz bezahlt</span><span class="r">Offen</span><span class="r">Zuletzt</span></div>' + list.map(k => {
+      const s = k.stats;
+      return '<button type="button" class="row" data-id="' + esc(k.id) + '"><span class="who"><span class="av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.contact, k.address || k.phone].filter(Boolean).join(' · ') || (s.angebote ? s.angebote + ' Angebot' + (s.angebote === 1 ? '' : 'e') : '–')) + '</small></span></span>' +
+        '<span class="st">' + kundenPill(k.status) + (k.status !== 'interessent' && s.neue_anfrage ? '<span class="tag" title="Offene Anfrage oder offenes Angebot">neu</span>' : '') + '</span>' +
+        '<span class="c r hide-m num">' + (s.projekte ? s.projekte_offen + ' / ' + s.projekte : '–') + '</span>' +
+        '<span class="c r hide-m num">' + (s.auftragsvolumen ? eur0(s.auftragsvolumen) : '<span class="muted">–</span>') + '</span>' +
+        '<span class="c r hide-m num">' + (s.umsatz ? eur0(s.umsatz) : '–') + '</span>' +
+        '<span class="c r hide-m num' + (s.rechnungen_offen ? ' red' : ' muted') + '">' + (s.rechnungen_offen ? eur0(s.rechnungen_offen) : '–') + '</span>' +
+        '<span class="c r hide-m muted">' + esc(ago(s.zuletzt)) + '</span></button>';
+    }).join('') : '<div class="empty">' + (K.length ? 'Keine Kunden in dieser Ansicht.' : 'Noch keine Kunden. Kunden entstehen automatisch aus Projekten und Ben-Anfragen – oder oben „Neuer Kunde“.') + '</div>';
+  }
+  async function load(){ const j = await api('/api/kunden'); K = j.kunden || []; render(); }
+
+  /* Kundenakte */
+  async function openK(id){
+    $('akte').classList.add('open'); $('scrim').classList.add('open');
+    $('a-body').innerHTML = '<p style="color:var(--muted)">Wird geladen …</p>';
+    history.replaceState(null, '', '/kunden.html?kunde=' + encodeURIComponent(id));
+    let r; try { r = await api('/api/kunden/' + encodeURIComponent(id)); } catch (e){ $('a-body').innerHTML = '<p class="red">' + esc(e.message) + '</p>'; return; }
+    cur = r; const k = r.kunde, s = k.stats;
+    $('a-av').textContent = initials(k.name); $('a-name').textContent = k.name;
+    $('a-sub').innerHTML = kundenPill(k.status) + '<span>Kunde seit ' + new Date(k.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('de-DE', {month:'long', year:'numeric'}) + '</span>';
+    const row = (ic, html) => '<div>' + svg(ic) + '<span>' + html + '</span></div>';
+    const proj = r.projekte, off = r.angebote, inv = r.rechnungen, docs = r.dokumente;
+    $('a-body').innerHTML =
+      '<div class="acts"><button class="btn sm" type="button" data-act="proj">' + svg('plus') + 'Neues Projekt</button><button class="btn sm ghost" type="button" data-act="edit">Bearbeiten</button>' +
+        (k.phone ? '<a class="btn sm ghost" href="tel:' + esc(k.phone.replace(/[^\d+]/g, '')) + '">' + svg('phone') + 'Anrufen</a>' : '') + (k.email ? '<a class="btn sm ghost" href="mailto:' + esc(k.email) + '">' + svg('mail') + 'E-Mail</a>' : '') + '</div>' +
+      '<div class="facts"><div><small>Projekte offen / gesamt</small><b class="num">' + s.projekte_offen + ' / ' + s.projekte + '</b></div><div><small>Auftragsvolumen netto</small><b class="num">' + eur0(s.auftragsvolumen) + '</b></div>' +
+        '<div><small>Umsatz bezahlt</small><b class="num">' + eur0(s.umsatz) + '</b></div><div><small>Rechnungen offen</small><b class="num' + (s.rechnungen_offen ? ' red' : '') + '">' + eur0(s.rechnungen_offen) + '</b></div></div>' +
+      '<div class="contact">' +
+        row('user', k.contact ? esc(k.contact) : '<span class="ph">kein Ansprechpartner</span>') +
+        row('phone', k.phone ? '<a href="tel:' + esc(k.phone.replace(/[^\d+]/g, '')) + '">' + esc(k.phone) + '</a>' : '<span class="ph">keine Telefonnummer</span>') +
+        row('mail', k.email ? '<a href="mailto:' + esc(k.email) + '">' + esc(k.email) + '</a>' : '<span class="ph">keine E-Mail</span>') +
+        row('pin', k.address ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.address) + '" target="_blank" rel="noopener">' + esc(k.address) + '</a>' : '<span class="ph">keine Adresse</span>') +
+      '</div>' + (k.notes ? '<div class="notes">' + esc(k.notes) + '</div>' : '') +
+
+      '<h3>Projekte <span>' + proj.length + '</span></h3><ul class="lst">' + (proj.length ? proj.map(p => '<li><button type="button" class="it" data-proj="' + esc(p.id) + '"><span class="dot" style="background:' + ((STATUS[p.status] || [])[1] || '#56636A') + '"></span><span class="t"><b>' + esc(p.title) + '</b><small>' + esc([p.spalte, p.start ? dmy(p.start) + (p.end && p.end !== p.start ? ' – ' + dmy(p.end) : '') : '', p.address].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + (p.value ? eur(p.value) : '–') + (p.offen ? '<small class="red">' + eur(p.offen) + ' offen</small>' : '') + '</span></button></li>').join('') : '<li class="em">Noch kein Projekt.</li>') + '</ul>' +
+
+      '<h3>Angebote <span>' + off.length + '</span>' + (off.length ? '<small style="text-transform:none;letter-spacing:0;font-weight:700;color:var(--muted);margin-left:auto">' + eur(s.angebote_summe) + ' brutto</small>' : '') + '</h3><ul class="lst">' + (off.length ? off.map(o => '<li><a class="it" target="_blank" href="' + (o.type === 'bad' ? '/bad.html' : '/angebot.html') + '?nr=' + encodeURIComponent(o.offerId) + '"><span class="t"><b>' + esc(o.offerId + ' · ' + o.title) + '</b><small>' + esc([o.type === 'bad' ? 'Badsanierung' : 'Entrümpelung/Sanierung', o.jobTitle ? 'Projekt: ' + o.jobTitle : 'ohne Projekt', o.done ? 'erledigt' : '', o.savedAt].filter(Boolean).join(' · ')) + '</small></span><span class="amt num">' + eur(o.brutto) + '</span></a></li>').join('') : '<li class="em">Keine Angebote.</li>') + '</ul>' +
+
+      '<h3>Rechnungen <span>' + inv.length + '</span></h3><ul class="lst">' + (inv.length ? inv.map(i => '<li><' + (i.docId ? 'a target="_blank" href="/api/dokumente/' + encodeURIComponent(i.docId) + '?ansehen=1"' : 'div') + ' class="it"><span class="t"><b>' + esc(i.nr || 'Rechnung') + (i.date ? ' · ' + esc(dmy(i.date)) : '') + '</b><small>' + esc(i.jobTitle) + '</small></span><span class="amt num">' + eur(i.amount) + '<small class="' + (i.status === 'bezahlt' ? 'ok' : 'red') + '">' + (i.status === 'bezahlt' ? 'bezahlt' : 'offen') + '</small></span></' + (i.docId ? 'a' : 'div') + '></li>').join('') : '<li class="em">Keine Rechnungen.</li>') + '</ul>' +
+
+      '<h3>Dokumente <span>' + docs.length + '</span></h3><ul class="lst">' + (docs.length ? docs.map(d => '<li><a class="it" target="_blank" href="/api/dokumente/' + encodeURIComponent(d.id) + '?ansehen=1"><span class="t"><b>' + esc(d.name) + '</b><small>' + esc([d.jobTitle, d.kind === 'rechnung' ? 'Rechnung' : d.kind === 'foto' ? 'Foto' : '', new Date(String(d.created_at).replace(' ', 'T') + 'Z').toLocaleDateString('de-DE'), d.size ? Math.max(1, Math.round(d.size / 1024)) + ' KB' : ''].filter(Boolean).join(' · ')) + '</small></span></a></li>').join('') : '<li class="em">Keine Dokumente.</li>') + '</ul>' +
+
+      '<div class="danger"><span>Löschen entfernt nur den Kunden – Projekte, Angebote und Rechnungen bleiben erhalten.</span><button type="button" data-act="del">Kunde löschen</button></div>';
+  }
+  function closeK(){ $('akte').classList.remove('open'); $('scrim').classList.remove('open'); cur = null; history.replaceState(null, '', '/kunden.html'); }
+  $('a-close').addEventListener('click', closeK);
+  $('scrim').addEventListener('click', closeK);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !document.querySelector('.ui-back')) closeK(); });
+  $('a-body').addEventListener('click', async e => {
+    const p = e.target.closest('[data-proj]'); if (p){ HMProject.open(p.dataset.proj); return; }
+    const a = e.target.closest('[data-act]'); if (!a || !cur) return;
+    const k = cur.kunde;
+    if (a.dataset.act === 'edit'){ const x = await HMKunden.edit(k); if (x){ toast('Gespeichert'); await load(); openK(k.id); } }
+    if (a.dataset.act === 'proj'){ const x = await HMProject.create({kunde: k, address: k.address}); if (x){ toast('Projekt angelegt'); await load(); openK(k.id); } }
+    if (a.dataset.act === 'del'){
+      if (a.dataset.sure !== '1'){ a.dataset.sure = '1'; a.textContent = 'Wirklich löschen?'; setTimeout(() => { a.dataset.sure = ''; a.textContent = 'Kunde löschen'; }, 3500); return; }
+      await api('/api/kunden/' + encodeURIComponent(k.id), 'DELETE'); toast('Kunde gelöscht'); closeK(); load();
+    }
+  });
+  $('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openK(r.dataset.id); });
+  $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f = b.dataset.v; render(); });
+  document.querySelectorAll('.kpi[data-f]').forEach(b => b.addEventListener('click', () => { f = b.dataset.f; render(); }));
+  $('q').addEventListener('input', render);
+  $('sort').addEventListener('change', render);
+  $('new').addEventListener('click', async () => { const x = await HMKunden.edit(null); if (x){ await load(); openK(x.id); } });
+  window.addEventListener('hm:changed', () => { load(); });
+
+  load().then(() => { const id = new URLSearchParams(location.search).get('kunde'); if (id) openK(id); })
+    .catch(e => { $('list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+</script>
+<script src="/pwa.js"></script>
+</body>
+</html>

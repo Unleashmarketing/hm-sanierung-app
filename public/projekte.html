@@ -89,6 +89,10 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fgrid label,.fl{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .fgrid label.full{grid-column:1 / -1}
+.fgrid .full{grid-column:1 / -1}
+.kfield{display:flex;flex-direction:column;gap:4px}
+.kfield .kl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
+.kfield .kl a{color:#2F5F7A;text-decoration:none}
 .fgrid input,.fgrid textarea,.fl input,.fl select,.fl textarea{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:15px;font-weight:500;color:var(--text);min-height:42px;background:#fff;width:100%}
 .fgrid textarea{min-height:140px;resize:vertical;line-height:1.5}
 .fgrid input:focus,.fgrid textarea:focus,.fl input:focus,.fl select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(168,131,74,.15)}
@@ -153,9 +157,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   <div class="ak-b" id="a-body">
     <section class="ak-sec" data-p="info">
       <div class="fgrid" id="f-info">
-        <label class="full">Kunde<input name="customer" placeholder="Name oder Firma"></label>
-        <label>Telefon<input name="phone" type="tel"></label>
-        <label>E-Mail<input name="email" type="email"></label>
+        <div class="full kfield"><span class="kl">Kunde <a id="a-klink" href="#" hidden>Kundenakte →</a></span><button id="a-kunde"></button></div>
         <label class="full">Objekt-Adresse<input name="address" placeholder="Straße, PLZ Ort"></label>
         <label>Zeitraum von<input name="start" type="date"></label>
         <label>bis<input name="end" type="date"></label>
@@ -197,6 +199,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   <div class="ak-f"><span id="a-meta"></span><span style="display:flex;gap:8px;align-items:center"><button class="mini del" type="button" id="a-del">Auftrag archivieren</button><button class="btn sm pri" type="button" id="a-save">Speichern</button></span></div>
 </aside>
 
+<script src="/hm-ui.js"></script>
 <script src="/todos.js"></script>
 <script>
 {
@@ -305,7 +308,9 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     $('a-status').innerHTML = opt(COLS); $('a-status').value = cur.status;
     $('a-title').value = cur.title || '';
     const f = $('f-info');
-    ['customer', 'phone', 'email', 'address', 'start', 'end', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
+    ['address', 'start', 'end', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
+    kState.kunde = cur.kunde || null; kState.legacy = cur.kunde ? '' : (cur.customer || '');
+    paintKunde();
     $('saved').textContent = ''; $('saved').style.color = '';
     $('a-tabs').querySelectorAll('button').forEach(b => { b.hidden = draft && b.dataset.t !== 'info'; });
     $('a-del').hidden = draft;
@@ -316,7 +321,9 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   }
   function formData(){
     const f = $('f-info'), d = {title: $('a-title').value.trim(), status: $('a-status').value};
-    ['customer', 'phone', 'email', 'address', 'start', 'end', 'notes'].forEach(k => { d[k] = f.querySelector('[name=' + k + ']').value; });
+    ['address', 'start', 'end', 'notes'].forEach(k => { d[k] = f.querySelector('[name=' + k + ']').value; });
+    if (kState.kunde){ d.customerId = kState.kunde.id; d.customer = kState.kunde.name; }
+    else { d.customerId = ''; d.customer = kState.legacy || ''; }
     const v = f.querySelector('[name=value]').value; if (v !== '') d.value = Number(v) || 0;
     return d;
   }
@@ -340,6 +347,25 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   $('q').addEventListener('input', e => { q = e.target.value; render(); });
 
   /* Akte */
+  /* Kunde: Auswahl aus der Kundenverwaltung (oder neu anlegen) */
+  const kState = {kunde: null, legacy: ''};
+  let kBtn = null;
+  function paintKunde(){
+    const go = () => {
+      if (!kBtn) kBtn = HMKunden.button($('a-kunde'), kState, k => {
+        kState.legacy = '';
+        const a = $('f-info').querySelector('[name=address]');
+        const fill = k && k.address && !a.value;
+        if (fill) a.value = k.address;
+        $('a-klink').hidden = !k; if (k) $('a-klink').href = '/kunden.html?kunde=' + encodeURIComponent(k.id);
+        if (cur && cur.id) save(Object.assign({customerId: k ? k.id : '', customer: k ? k.name : ''}, fill ? {address: a.value} : {}), k ? 'Kunde zugeordnet' : 'Kunde entfernt');
+      });
+      else kBtn.paint();
+      if (!kState.kunde && kState.legacy) $('a-kunde').querySelector('.t').innerHTML = '<b style="font-weight:700">' + esc(kState.legacy) + '</b><small>noch keinem Kunden zugeordnet – zum Zuordnen klicken</small>';
+      $('a-klink').hidden = !kState.kunde; if (kState.kunde) $('a-klink').href = '/kunden.html?kunde=' + encodeURIComponent(kState.kunde.id);
+    };
+    window.HMKunden ? go() : window.addEventListener('hm:ui-ready', go, {once: true});
+  }
   const opt = COLSX => COLSX.map(c => '<option value="' + c.key + '">' + esc(c.label) + '</option>').join('');
   async function openJob(id, focusTitle){
     let r; try { r = await api('/api/auftraege/' + encodeURIComponent(id)); } catch (e){ toast(e.message); return; }

@@ -50,6 +50,7 @@
 .hn-bell-it.new{background:#FBF8F2}
 .hn-bell-it.new .m{font-weight:600}
 .hn-bell-it.new .ic{background:var(--hn-brass-soft)}
+.hn-bell-it .ic{font-weight:800;color:var(--hn-brass-2)}
 .hn-bell-empty{padding:26px 14px;text-align:center;color:var(--hn-muted);font-size:13.5px;margin:0}
 @media (max-width:760px){.hn-bell-pop{position:fixed;right:12px;left:12px;width:auto;top:60px}}
 .hn-av{width:34px;height:34px;border-radius:50%;background:var(--hn-brass);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}

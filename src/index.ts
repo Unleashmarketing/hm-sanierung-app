@@ -13,6 +13,7 @@ import * as assistant from "./assistant";
 import * as kataloge from "./kataloge";
 import * as todos from "./todos";
 import * as notes from "./notify";
+import * as kunden from "./kunden";
 import * as jobs from "./jobs";
 import * as offersApi from "./offers-api";
 import * as runs from "./runs";
@@ -36,8 +37,11 @@ const ROUTES: Route[] = [
   { path: /^\/api\/me$/, methods: { GET: todos.onMe } },
   { path: /^\/api\/benachrichtigungen$/, methods: { GET: notes.onList } },
   { path: /^\/api\/benachrichtigungen\/gelesen$/, methods: { POST: notes.onRead } },
+  { path: /^\/api\/kunden$/, methods: { GET: kunden.onList, POST: kunden.onCreate } },
+  { path: /^\/api\/kunden\/(?<id>[^/]+)$/, methods: { GET: kunden.onGet, PATCH: kunden.onUpdate, DELETE: kunden.onDelete } },
   { path: /^\/api\/personen$/, methods: { GET: todos.onUsers } },
   { path: /^\/api\/todos\/(?<id>[^/]+)\/kommentare$/, methods: { GET: todos.onComments, POST: todos.onComment } },
+  { path: /^\/api\/todos\/(?<id>[^/]+)\/beteiligte\/(?<uid>[^/]+)$/, methods: { DELETE: todos.onMemberDelete } },
   { path: /^\/api\/kommentare\/(?<id>[^/]+)$/, methods: { DELETE: todos.onCommentDelete } },
   { path: /^\/api\/kataloge$/, methods: { GET: kataloge.onRequestList } },
   { path: /^\/api\/kataloge\/(?<id>[^/]+)$/, methods: { PUT: kataloge.onRequestPut, DELETE: kataloge.onRequestDelete } },

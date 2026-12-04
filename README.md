@@ -83,3 +83,14 @@ npm run check          # Typprüfung
   Migration `0006_kalender.sql` ist auf der Remote-D1 eingespielt.
 - **Ben-Berichte** (`GET /api/sekretariat`) nur für Jonas; alle anderen bekommen 403, die Karte auf der Übersicht bleibt ausgeblendet.
 - **Angebote löschen**: landen 14 Tage im Reiter „Gelöscht“ (`GET /api/offers-geloescht`, `POST /api/offers/:key/wiederherstellen`), danach endgültig entfernt.
+
+## Kunden, @-Erwähnungen, Projekt-Pop-ups (Dez. 2026)
+
+- Kunden (`/kunden.html`, Tabelle `customers`): `GET/POST /api/kunden`, `GET/PATCH/DELETE /api/kunden/:id`.
+  Status wird berechnet: aktiv (Projekt in Arbeit/Abrechnung), interessent (nie beauftragt), ehemalig (beauftragt, alles erledigt), kontakt.
+  Projekte tragen `customerId`; Anfragen mit Freitext-Kunde (z. B. von Ben) werden per Name automatisch zugeordnet oder angelegt.
+- Aufgaben-Kommentare: `POST /api/todos/:id/kommentare` mit `mentions` (uids). Erwähnte werden Beteiligte (`todo_members`),
+  sehen die Aufgabe in ihrer Liste und werden benachrichtigt. `DELETE /api/todos/:id/beteiligte/:uid`.
+- Gemeinsame Pop-ups in `public/hm-ui.js`: Kunde wählen/anlegen, Projekt anlegen, Projekt-Vorschau (Kalender, Kundenakte).
+- Übersicht: „Volumen offen“ = Auftragswerte aller nicht erledigten Projekte (netto).
+- Migration `0007_kunden.sql` ist auf der Remote-D1 eingespielt.

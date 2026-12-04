@@ -21,6 +21,7 @@
     '<nav class="hn-links" aria-label="Bereiche">' +
       '<a href="/"' + (path === '/' ? ' class="on" aria-current="page"' : '') + '>Übersicht</a>' +
       '<a href="/projekte.html"' + (path === '/projekte' ? ' class="on" aria-current="page"' : '') + '>Projekte</a>' +
+      '<a href="/kunden.html"' + (path === '/kunden' ? ' class="on" aria-current="page"' : '') + '>Kunden</a>' +
       '<a href="/aufgaben.html"' + (path === '/aufgaben' ? ' class="on" aria-current="page"' : '') + '>Aufgaben</a>' +
       '<a href="/kalender.html"' + (path === '/kalender' ? ' class="on" aria-current="page"' : '') + '>Kalender</a>' +
       '<a href="/app.html"' + (inOffers ? ' class="on" aria-current="page"' : '') + '>Angebotstool</a>' +
@@ -91,7 +92,7 @@
     var bell = document.getElementById('hn-bell'), btn = document.getElementById('hn-bell-btn'), badge = document.getElementById('hn-bell-n'), list = document.getElementById('hn-bell-list');
     var items = [], lastUnread = -1;
     var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
-    var ICON = {aufgabe:'📋', kommentar:'💬', erledigt:'✅', auftrag:'📥', ben:'🤖'};
+    var ICON = {aufgabe:'📋', kommentar:'💬', erwaehnung:'@', erledigt:'✅', auftrag:'📥', ben:'🤖'};
     function ago(ts){
       var d = new Date(String(ts).replace(' ', 'T') + 'Z'), m = Math.round((Date.now() - d) / 60000);
       if (m < 1) return 'gerade eben'; if (m < 60) return 'vor ' + m + ' Min.';
@@ -142,6 +143,7 @@
 
   // Assistent: öffnet überall ein Fenster über der Seite (kein Seitenwechsel).
   var sc = document.createElement('script'); sc.src = '/assistant.js'; document.head.appendChild(sc);
+  if (!window.HMUI && !document.querySelector('script[src="/hm-ui.js"]')){ var su = document.createElement('script'); su.src = '/hm-ui.js'; document.head.appendChild(su); }
   document.getElementById('hn-ask').addEventListener('click', function(){ if (window.HMAssistant) window.HMAssistant.open(); });
   if (location.hash === '#einstellungen' || inOffers){
     window.addEventListener('hashchange', function(){

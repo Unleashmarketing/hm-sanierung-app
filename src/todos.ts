@@ -29,6 +29,7 @@ export type Todo = {
   id: string; title: string; due: string | null; status: string; priority: string; contact: string | null; source: string; note: string | null;
   job_id: string | null; created_at: string; updated_at: string; updated_by: string | null;
   assignee: string | null; assignee_name: string | null; job_title: string | null; created_by: string | null; created_by_name: string | null; comments: number;
+  beteiligt?: number; // 1 = in der Liste, weil die Person erwähnt wurde (nicht zugewiesen)
 };
 
 /* scope: "alle" | uid (Liste dieser Person) | "vergeben:<uid>" (von dieser Person an andere vergeben) */
@@ -46,7 +47,11 @@ export async function listTodos(env: Env, opts: { all?: boolean; jobId?: string;
   if (sc.startsWith("vergeben:")) {
     const u = sc.slice(9);
     sql += ` AND t.created_by = ${bind(u)} AND IFNULL(t.assignee, '') != ${bind(u)}`;
-  } else if (sc !== "alle") sql += ` AND t.assignee = ${bind(sc)}`;
+  } else if (sc !== "alle") {
+    const u = bind(sc);
+    sql = sql.replace("AS comments\n", `AS comments, CASE WHEN IFNULL(t.assignee, '') != ${u} THEN 1 ELSE 0 END AS beteiligt\n`);
+    sql += ` AND (t.assignee = ${u} OR EXISTS (SELECT 1 FROM todo_members m WHERE m.todo_id = t.id AND m.uid = ${u}))`;
+  }
   sql += " ORDER BY CASE t.status WHEN 'Erledigt' THEN 1 ELSE 0 END, CASE WHEN t.due IS NULL THEN 1 ELSE 0 END, t.due, CASE t.priority WHEN 'Hoch' THEN 0 WHEN 'Mittel' THEN 1 ELSE 2 END, t.created_at";
   const { results } = await env.DB.prepare(sql).bind(...binds).all<Todo>();
   return results;
@@ -150,15 +155,25 @@ export const onDelete = async ({ env, params, data }: Ctx) => {
 
 /* Kommentare zu einer Aufgabe – kleiner Verlauf zum Absprechen */
 export const onComments = async ({ env, params }: Ctx) => {
-  const { results } = await env.DB.prepare(
-    `SELECT c.id, c.text, c.created_at, c.author, IFNULL(u.name, c.author) AS author_name
-     FROM todo_comments c LEFT JOIN users u ON u.uid = c.author WHERE c.todo_id = ?1 AND c.deleted = 0 ORDER BY c.created_at, c.id`
-  ).bind(params.id).all();
-  return Response.json({ kommentare: results });
+  const [c, m] = await Promise.all([
+    env.DB.prepare(
+      `SELECT c.id, c.text, c.created_at, c.author, IFNULL(u.name, c.author) AS author_name
+       FROM todo_comments c LEFT JOIN users u ON u.uid = c.author WHERE c.todo_id = ?1 AND c.deleted = 0 ORDER BY c.created_at, c.id`
+    ).bind(params.id).all(),
+    env.DB.prepare("SELECT m.uid, IFNULL(u.name, m.uid) AS name FROM todo_members m LEFT JOIN users u ON u.uid = m.uid WHERE m.todo_id = ?1 ORDER BY m.created_at").bind(params.id).all(),
+  ]);
+  return Response.json({ kommentare: c.results, beteiligte: m.results });
+};
+
+/* Beteiligte Person wieder entfernen (sieht die Aufgabe dann nicht mehr in der eigenen Liste) */
+export const onMemberDelete = async ({ env, params }: Ctx) => {
+  let uid = params.uid; try { uid = decodeURIComponent(uid); } catch { /* roh */ }
+  await env.DB.prepare("DELETE FROM todo_members WHERE todo_id = ?1 AND uid = ?2").bind(params.id, uid).run();
+  return Response.json({ ok: true });
 };
 
 export const onComment = async ({ request, env, params, data }: Ctx) => {
-  const b = (await request.json().catch(() => null)) as { text?: unknown } | null;
+  const b = (await request.json().catch(() => null)) as { text?: unknown; mentions?: unknown } | null;
   const text = str(b?.text, 2000);
   if (!text) return bad("Kommentar ist leer");
   const t = await env.DB.prepare("SELECT id, title, assignee, created_by FROM todos WHERE id = ?1 AND deleted = 0").bind(params.id)
@@ -170,12 +185,30 @@ export const onComment = async ({ request, env, params, data }: Ctx) => {
     env.DB.prepare("INSERT INTO todo_comments (id, todo_id, author, text) VALUES (?1, ?2, ?3, ?4)").bind(id, params.id, data.uid, text),
     env.DB.prepare("UPDATE todos SET updated_at = datetime('now'), updated_by = ?2 WHERE id = ?1").bind(params.id, data.user),
   ]);
-  const { results: others } = await env.DB.prepare("SELECT DISTINCT author FROM todo_comments WHERE todo_id = ?1 AND deleted = 0").bind(params.id).all<{ author: string }>();
+  /* @-Erwähnungen: nur gültige Konten, deren @Name auch wirklich im Text steht. Erwähnte werden Beteiligte
+     (sehen die Aufgabe in ihrer Liste) und bekommen eine eigene Benachrichtigung. */
+  const wanted = Array.isArray(b?.mentions) ? [...new Set(b!.mentions.map((x) => normUid(String(x))))].slice(0, 20) : [];
+  let mentioned: { uid: string; name: string }[] = [];
+  if (wanted.length) {
+    const ph = wanted.map((_, i) => "?" + (i + 1)).join(",");
+    const { results } = await env.DB.prepare(`SELECT uid, name FROM users WHERE system = 0 AND uid IN (${ph})`).bind(...wanted).all<{ uid: string; name: string }>();
+    const low = text.toLocaleLowerCase("de-DE");
+    mentioned = results.filter((u) => low.includes("@" + u.name.toLocaleLowerCase("de-DE")));
+    const add = mentioned.filter((u) => u.uid !== t.assignee);
+    if (add.length) await env.DB.batch(add.map((u) => env.DB.prepare("INSERT OR IGNORE INTO todo_members (todo_id, uid, added_by) VALUES (?1, ?2, ?3)").bind(params.id, u.uid, data.uid)));
+  }
+  const { results: others } = await env.DB.prepare(
+    "SELECT author AS uid FROM todo_comments WHERE todo_id = ?1 AND deleted = 0 UNION SELECT uid FROM todo_members WHERE todo_id = ?1"
+  ).bind(params.id).all<{ uid: string }>();
   const short = text.length > 80 ? text.slice(0, 79) + "…" : text;
-  await notify(env, [t.assignee, t.created_by, ...others.map((o) => o.author)].filter(Boolean).map((u) => ({
-    uid: u as string, kind: "kommentar", actor: data.uid, text: `${data.user} zu „${t.title}“: ${short}`, link: `/aufgaben.html?aufgabe=${params.id}&kommentare=1`,
-  })));
-  return Response.json({ ok: true, id });
+  const link = `/aufgaben.html?aufgabe=${params.id}&kommentare=1`;
+  const isMentioned = new Set(mentioned.map((u) => u.uid));
+  await notify(env, [
+    ...mentioned.map((u) => ({ uid: u.uid, kind: "erwaehnung", actor: data.uid, text: `${data.user} hat dich erwähnt – „${t.title}“: ${short}`, link })),
+    ...[t.assignee, t.created_by, ...others.map((o) => o.uid)].filter((u): u is string => !!u && !isMentioned.has(u))
+      .map((u) => ({ uid: u, kind: "kommentar", actor: data.uid, text: `${data.user} zu „${t.title}“: ${short}`, link })),
+  ]);
+  return Response.json({ ok: true, id, erwaehnt: mentioned.map((u) => u.name) });
 };
 
 export const onCommentDelete = async ({ env, params, data }: Ctx) => {

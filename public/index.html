@@ -189,7 +189,7 @@ a.orow:hover{background:#FAFBFC}
     <a class="kpi" href="/aufgaben.html"><div class="l">Aufgaben fällig</div><div class="v num" id="k-todo">–</div></a>
     <a class="kpi" href="/projekte.html"><div class="l">Aufträge in Arbeit</div><div class="v num" id="k-jobs">–</div></a>
     <a class="kpi" href="/app.html"><div class="l">Offene Angebote</div><div class="v num" id="k-open">–</div></a>
-    <a class="kpi" href="/app.html"><div class="l">Volumen offen (brutto)</div><div class="v num" id="k-sum">–</div></a>
+    <a class="kpi" href="/projekte.html"><div class="l">Volumen offen (Projekte, netto)</div><div class="v num" id="k-sum">–</div></a>
   </section>
 
   <div class="grid">
@@ -325,7 +325,6 @@ a.orow:hover{background:#FAFBFC}
     document.getElementById('o-count').textContent = list.length > 6 ? '6 von ' + list.length : list.length + (list.length === 1 ? ' Angebot' : ' Angebote');
     const open = all.filter(d => !d.done);
     document.getElementById('k-open').textContent = String(open.length);
-    document.getElementById('k-sum').textContent = eur0(open.reduce((a, d) => a + (Number(d.totalBrutto) || 0), 0));
   }
   document.getElementById('f-status').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -377,6 +376,8 @@ a.orow:hover{background:#FAFBFC}
       j.jobs.forEach(x => { counts[x.status] = (counts[x.status] || 0) + 1; });
       const max = Math.max(1, ...Object.values(counts));
       document.getElementById('k-jobs').textContent = String(counts.arbeit || 0);
+      /* Offenes Volumen = Auftragswerte aller Projekte, die noch nicht erledigt sind (nicht aus Angeboten) */
+      document.getElementById('k-sum').textContent = eur0(j.jobs.filter(x => x.status !== 'erledigt').reduce((a, x) => a + (Number(x.value) || 0), 0));
       document.getElementById('pipe').innerHTML = j.jobs.length ? j.columns.map(c => '<a href="/projekte.html#' + c.key + '"><span>' + escapeHtml(c.label) + '</span><span class="bar"><i style="width:' + Math.round(counts[c.key] / max * 100) + '%;' + (c.key === 'erledigt' ? 'background:var(--ok)' : c.key === 'anfrage' ? 'background:var(--accent)' : '') + '"></i></span><span class="n">' + counts[c.key] + '</span></a>').join('')
         : '<p style="color:var(--muted)">Noch keine Aufträge. <a href="/projekte.html?neu=1" style="color:var(--accent-ink);font-weight:700">Ersten Auftrag anlegen</a></p>';
     }).catch(() => {});

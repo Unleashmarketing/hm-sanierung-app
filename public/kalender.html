@@ -57,6 +57,9 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
 .evs{z-index:1;padding:2px 4px 6px;display:flex;flex-direction:column;gap:2px}
 .ev{font-size:12px;color:#1F2A2E;border-left:3px solid #A8834A;background:#F4EDE1;border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev b{font-weight:800;color:#8A6A36;margin-right:4px}
+.ev,.ag-e{cursor:pointer}.ev:hover{background:#EFE3CF}.ag-e:hover span{text-decoration:underline}
+.tv{display:flex;flex-direction:column;gap:10px;font-size:15px}
+.tv div{display:flex;gap:10px;align-items:flex-start}.tv svg{width:18px;height:18px;color:#8C979E;flex:none;margin-top:2px}.tv a{color:#2F5F7A;font-weight:700;text-decoration:none}
 .more{font-size:11.5px;color:#56636A;font-weight:700;padding:0 6px}
 
 /* Liste */
@@ -171,7 +174,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
       keys.forEach((k, i) => {
         const evs = data.termine.filter(e => { const [s, en] = evDays(e); return s <= k && en >= k; }).sort((x, y) => evTime(x).localeCompare(evTime(y)));
         if (!evs.length) return;
-        html += '<div class="evs" style="grid-column:' + (i + 1) + ';grid-row:' + evRow + '">' + evs.slice(0, 4).map(e => '<div class="ev" title="' + esc((evTime(e) ? evTime(e) + ' ' : '') + e.title + (e.location ? ' · ' + e.location : '')) + '">' + (evTime(e) ? '<b>' + evTime(e) + '</b>' : '') + esc(e.title) + '</div>').join('') + (evs.length > 4 ? '<div class="more">+' + (evs.length - 4) + ' weitere</div>' : '') + '</div>';
+        html += '<div class="evs" style="grid-column:' + (i + 1) + ';grid-row:' + evRow + '">' + evs.slice(0, 4).map(e => '<div class="ev" data-ev="' + data.termine.indexOf(e) + '" role="button" tabindex="0" title="' + esc((evTime(e) ? evTime(e) + ' ' : '') + e.title + (e.location ? ' · ' + e.location : '')) + '">' + (evTime(e) ? '<b>' + evTime(e) + '</b>' : '') + esc(e.title) + '</div>').join('') + (evs.length > 4 ? '<div class="more">+' + (evs.length - 4) + ' weitere</div>' : '') + '</div>';
       });
       html += '</div>';
     });
@@ -187,7 +190,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
       if (!ps.length && !evs.length && k !== TODAY) continue;
       html += '<div class="ag-day' + (k === TODAY ? ' today' : '') + '"' + (k === TODAY ? ' id="heute"' : '') + '><div class="ag-d">' + d.getDate() + '.' + (d.getMonth() + 1) + '.<small>' + d.toLocaleDateString('de-DE', {weekday:'short'}) + '</small></div><div class="ag-it">' +
         ps.map(x => '<a class="ag-p" href="/projekte.html?auftrag=' + encodeURIComponent(x.id) + '"><i style="background:' + (COLOR[x.status] || '#56636A') + '"></i><span>' + esc(x.title) + ' <small>' + esc(x.spalte + (x.start !== x.end ? ' · ' + x.start.slice(8, 10) + '.' + x.start.slice(5, 7) + '.–' + x.end.slice(8, 10) + '.' + x.end.slice(5, 7) + '.' : '')) + '</small></span></a>').join('') +
-        evs.map(e => '<div class="ag-e"><b>' + (evTime(e) || 'ganztags') + '</b><span>' + esc(e.title) + (e.location ? ' <small style="color:#56636A">· ' + esc(e.location) + '</small>' : '') + '</span></div>').join('') +
+        evs.map(e => '<div class="ag-e" data-ev="' + data.termine.indexOf(e) + '" role="button" tabindex="0"><b>' + (evTime(e) || 'ganztags') + '</b><span>' + esc(e.title) + (e.location ? ' <small style="color:#56636A">· ' + esc(e.location) + '</small>' : '') + '</span></div>').join('') +
         (!ps.length && !evs.length ? '<span style="color:#8C979E;font-size:13.5px">Heute nichts eingetragen</span>' : '') + '</div></div>';
     }
     $('cal').innerHTML = '<div class="agenda">' + (html || '<div class="empty">In diesem Monat ist nichts eingetragen.</div>') + '</div>';
@@ -198,6 +201,25 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
     legend();
     view === 'list' ? renderList() : renderMonth();
   }
+  /* Klick auf ein Projekt: Pop-up mit den wichtigsten Infos und „Projekt öffnen“; Klick auf einen Termin: Termin-Details */
+  function openTerm(e){
+    const [d0, d1] = evDays(e), t0 = evTime(e), t1 = e.end && e.end.length > 10 ? e.end.slice(11, 16) : '';
+    const day = x => new Date(x + 'T12:00:00').toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'});
+    const when = (d0 === d1 ? day(d0) : day(d0) + ' – ' + day(d1)) + (e.all_day || !t0 ? ' · ganztägig' : ' · ' + t0 + (t1 ? '–' + t1 : '') + ' Uhr');
+    const m = HMUI.modal({title: e.title || 'Termin', width: 460,
+      body: '<div class="tv"><div>' + HMUI.svg('cal') + '<span>' + esc(when) + '</span></div>' + (e.location ? '<div>' + HMUI.svg('pin') + '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.location) + '" target="_blank" rel="noopener">' + esc(e.location) + '</a></div>' : '') + '<p style="color:#8C979E;font-size:13px">Aus deinem Google-Kalender. Ändern bitte direkt dort.</p></div>',
+      foot: '<span class="sp"></span><button type="button" class="ui-btn" data-uc>Schließen</button>'});
+    m.q('[data-uc]').addEventListener('click', () => m.close());
+  }
+  function calClick(e){
+    const a = e.target.closest('a[href*="auftrag="]');
+    if (a && window.HMProject){ e.preventDefault(); HMProject.open(new URL(a.href, location.href).searchParams.get('auftrag')); return; }
+    const t = e.target.closest('[data-ev]');
+    if (t && window.HMUI){ const ev = data.termine[Number(t.dataset.ev)]; if (ev) openTerm(ev); }
+  }
+  $('cal').addEventListener('click', calClick);
+  $('cal').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ev]')){ e.preventDefault(); calClick(e); } });
+
   $('prev').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1, 12); load(); });
   $('next').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1, 12); load(); });
   $('today').addEventListener('click', () => { const n = new Date(); const same = n.getMonth() === month.getMonth() && n.getFullYear() === month.getFullYear(); month = new Date(n.getFullYear(), n.getMonth(), 1, 12); (same ? Promise.resolve() : load()).then(() => { const h = document.getElementById('heute'); if (h) h.scrollIntoView({block:'center'}); }); });
@@ -205,6 +227,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
   load();
 }
 </script>
+<script src="/hm-ui.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>
