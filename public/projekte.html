@@ -74,8 +74,8 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 .akte.open{transform:none}
 @media (prefers-reduced-motion:reduce){.akte{transition:none}}
 .ak-h{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line-2)}
-.ak-h input{flex:1;font-size:20px;font-weight:800;color:var(--ink);border:1px solid transparent;border-radius:8px;padding:4px 8px;margin-left:-8px}
-.ak-h input:hover,.ak-h input:focus{border-color:var(--line);outline:none}
+.ak-title{flex:1;min-width:0;font-size:20px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak-title.new{color:var(--muted)}
 .ak-h select{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-weight:700;min-height:38px;background:#fff}
 .ak-x{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--muted);flex:none}
 .ak-x:hover{background:var(--ground);color:var(--ink)}
@@ -154,7 +154,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 <div class="scrim" id="scrim"></div>
 <aside class="akte" id="akte" role="dialog" aria-modal="true" aria-label="Auftrag">
   <div class="ak-h">
-    <input id="a-title" aria-label="Titel des Auftrags" placeholder="Titel, z. B. Wohnungsauflösung Weber">
+    <h2 id="a-head" class="ak-title">Projekt</h2>
     <select id="a-status" aria-label="Spalte"></select>
     <button class="ak-x" type="button" id="a-close" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
@@ -168,6 +168,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   <div class="ak-b" id="a-body">
     <section class="ak-sec" data-p="info">
       <div class="fgrid" id="f-info">
+        <label class="full">Titel<input id="a-title" placeholder="z. B. Wohnungsauflösung – Frau Weber" maxlength="300"></label>
         <div class="full kfield"><span class="kl">Kunde <a id="a-klink" href="#" hidden>Kundenakte →</a></span><button id="a-kunde"></button></div>
         <label class="full">Objekt-Adresse<input name="address" placeholder="Straße, PLZ Ort"></label>
         <label>Zeitraum von<input name="start" type="date"></label>
@@ -310,6 +311,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     const draft = !cur.id;
     $('a-status').innerHTML = opt(COLS); $('a-status').value = cur.status;
     $('a-title').value = cur.title || '';
+    paintHead();
     const f = $('f-info');
     ['address', 'start', 'end', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
     kState.kunde = cur.kunde || null; kState.legacy = cur.kunde ? '' : (cur.customer || '');
@@ -377,7 +379,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     $('a-meta').textContent = 'Angelegt ' + new Date(cur.created_at + 'Z').toLocaleDateString('de-DE') + (cur.updated_by ? ' · zuletzt geändert von ' + cur.updated_by : '');
     $('akte').classList.add('open'); $('scrim').classList.add('open');
     history.replaceState(null, '', '/projekte.html?auftrag=' + encodeURIComponent(id));
-    setTimeout(() => (focusTitle ? $('a-title').select() : $('a-title').focus()), 60);
+    if (focusTitle) setTimeout(() => $('a-title').select(), 60);
   }
   function closeJob(){
     $('akte').classList.remove('open'); $('scrim').classList.remove('open'); cur = null;
@@ -403,7 +405,9 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     try { await api('/api/auftraege/' + encodeURIComponent(cur.id), 'PATCH', Object.assign({title: cur.title || 'Auftrag'}, patch)); $('saved').textContent = msg || 'Gespeichert'; }
     catch (e){ $('saved').textContent = e.message; $('saved').style.color = 'var(--red)'; }
   }
-  $('a-title').addEventListener('change', e => save({title: e.target.value.trim() || 'Auftrag'}));
+  function paintHead(){ const t = $('a-title').value.trim(), h = $('a-head'); h.textContent = t || (cur && !cur.id ? 'Neues Projekt' : 'Projekt'); h.classList.toggle('new', !t); }
+  $('a-title').addEventListener('input', paintHead);
+  $('a-title').addEventListener('change', e => { if (cur && cur.id) save({title: e.target.value.trim() || 'Auftrag'}); });
   $('a-status').addEventListener('change', e => save({status: e.target.value}, 'Verschoben'));
   $('f-info').addEventListener('input', e => {
     const el = e.target; if (!el.name) return;
