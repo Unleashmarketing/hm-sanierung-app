@@ -25,6 +25,8 @@ const ROUTES: Route[] = [
   { path: /^\/api\/state$/, methods: { GET: state.onRequestGet } },
   { path: /^\/api\/settings$/, methods: { PUT: settings.onRequestPut } },
   { path: /^\/api\/meta$/, methods: { PUT: meta.onRequestPut } },
+  { path: /^\/api\/offers-geloescht$/, methods: { GET: offers.onDeletedList } },
+  { path: /^\/api\/offers\/(?<key>[^/]+)\/wiederherstellen$/, methods: { POST: offers.onRestore } },
   { path: /^\/api\/offers\/(?<key>[^/]+)$/, methods: { PUT: offers.onRequestPut, DELETE: offers.onRequestDelete } },
   { path: /^\/api\/angebot-pdf$/, methods: { POST: pdf.onRequestPost } },
   { path: /^\/api\/ki-angebot$/, methods: { POST: ki.onRequestPost } },

@@ -482,10 +482,12 @@ body{
     <div class="ov-tabs">
       <button type="button" class="ov-tab on" data-ov="drafts-list">Aktiv <span id="cnt-active">0</span></button>
       <button type="button" class="ov-tab" data-ov="done-list">Erledigt <span id="cnt-done">0</span></button>
+      <button type="button" class="ov-tab" data-ov="del-list">Gelöscht <span id="cnt-del">0</span></button>
     </div>
     <div class="ov-list">
       <div class="drafts-list" id="drafts-list"></div>
       <div class="drafts-list" id="done-list" hidden></div>
+      <div class="drafts-list" id="del-list" hidden></div>
     </div>
   </div>
 </div>
@@ -748,19 +750,62 @@ function handleToggleDone(i){
   renderDrafts();
 }
 function handleDeleteDraft(i){
-  if (!confirm('Dieses Angebot wirklich löschen?')) return;
+  if (!confirm('Dieses Angebot löschen? Es bleibt 14 Tage im Reiter „Gelöscht“ und kann dort wiederhergestellt werden.')) return;
   const drafts = getDrafts();
   drafts.splice(i, 1);
   saveDrafts(drafts);
   renderDrafts();
+  setTimeout(loadDeleted, 1200);
 }
+
+/* ---------- Gelöscht (14 Tage wiederherstellbar) ---------- */
+let deletedItems = [];
+async function loadDeleted(){
+  try {
+    const r = await fetch('/api/offers-geloescht', {credentials:'same-origin'});
+    if (!r.ok) throw new Error('Fehler ' + r.status);
+    const j = await r.json();
+    deletedItems = j.geloescht || [];
+  } catch(e){ deletedItems = []; }
+  renderDeleted();
+}
+function renderDeleted(){
+  document.getElementById('cnt-del').textContent = deletedItems.length;
+  const q = ((document.getElementById('ov-search')||{}).value || '').toLowerCase().trim();
+  const items = deletedItems.filter(x => { const d = x.offer || {}; return !q || [d.offerId, d.recipient, d.event, d.location].join(' ').toLowerCase().includes(q); });
+  const list = document.getElementById('del-list');
+  if (!items.length){ list.innerHTML = '<div class="empty-state">Keine gelöschten Angebote. Gelöschte Angebote bleiben hier 14 Tage, danach werden sie endgültig entfernt.</div>'; return; }
+  list.innerHTML = items.map(x => {
+    const d = x.offer || {}, at = new Date(x.deleted_at);
+    const left = Math.max(0, 14 - Math.floor((Date.now() - at.getTime()) / 864e5));
+    return `<div class="draft-item">
+      <div class="info">
+        <div class="offer-id">${escapeHtml(d.offerId || '')}</div>
+        <div class="name">${escapeHtml(d.recipient ? d.recipient.split('\n')[0] : (d.event || 'Ohne Empfänger'))}</div>
+        <div class="meta">${d.type === 'bad' ? 'Badsanierung · ' : ''}gelöscht ${escapeHtml(at.toLocaleDateString('de-DE'))}${x.deleted_by ? ' von ' + escapeHtml(x.deleted_by) : ''} · ${left === 0 ? 'wird heute endgültig entfernt' : 'noch ' + left + (left === 1 ? ' Tag' : ' Tage')}</div>
+      </div>
+      <div class="total"><div class="total-net">${fmt(nettoOf(d))}</div><div>${fmt(d.totalBrutto)}</div></div>
+      <div class="actions"><button class="del-btn done-btn" data-restore="${escapeHtml(x.key)}">↺ Wiederherstellen</button></div>
+    </div>`;
+  }).join('');
+}
+document.getElementById('del-list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-restore]'); if (!b) return;
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/offers/' + encodeURIComponent(b.dataset.restore) + '/wiederherstellen', {method:'POST', credentials:'same-origin'});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Fehler ' + r.status);
+    await HM_bootstrap(); renderDrafts(); await loadDeleted(); flash('Angebot wiederhergestellt ✓');
+  } catch(err){ b.disabled = false; flash(err.message); }
+});
 
 /* ---------- Übersicht: Reiter, Suche, ganze Zeile klickbar ---------- */
 document.querySelectorAll('.ov-tab').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.ov-tab').forEach(x => x.classList.toggle('on', x === b));
-  ['drafts-list','done-list'].forEach(id => document.getElementById(id).hidden = id !== b.dataset.ov);
+  ['drafts-list','done-list','del-list'].forEach(id => document.getElementById(id).hidden = id !== b.dataset.ov);
+  if (b.dataset.ov === 'del-list') loadDeleted();
 }));
-document.getElementById('ov-search').addEventListener('input', renderDrafts);
+document.getElementById('ov-search').addEventListener('input', () => { renderDrafts(); renderDeleted(); });
 document.addEventListener('click', e => {
   const row = e.target.closest('.draft-item[data-href]');
   if (row && !e.target.closest('a,button')) location.href = row.dataset.href;
@@ -782,7 +827,7 @@ function flash(msg){
   window._flashT = setTimeout(() => { f.style.opacity = '0'; }, 1800);
 }
 
-HM_bootstrap().then(() => { settings = loadSettings(); init(); if (location.hash === '#einstellungen') openSettings(); });
+HM_bootstrap().then(() => { settings = loadSettings(); init(); loadDeleted(); if (location.hash === '#einstellungen') openSettings(); });
 window.addEventListener('hashchange', () => { if (location.hash === '#einstellungen') openSettings(); });
 </script>
 <script src="/pwa.js"></script>
