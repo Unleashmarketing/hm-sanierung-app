@@ -93,6 +93,9 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 .kfield{display:flex;flex-direction:column;gap:4px}
 .kfield .kl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
 .kfield .kl a{color:#2F5F7A;text-decoration:none}
+.newrow{display:flex;align-items:center;gap:8px;margin-top:22px;padding:12px 14px;border-top:1px solid var(--line);color:var(--navy,#1C2B36);font-weight:700;font-size:14.5px;text-decoration:none;border-radius:0}
+.newrow span{font-size:19px;line-height:1;color:#8A6A36}
+.newrow:hover{background:#FAFBFC}
 .fgrid input,.fgrid textarea,.fl input,.fl select,.fl textarea{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:15px;font-weight:500;color:var(--text);min-height:42px;background:#fff;width:100%}
 .fgrid textarea{min-height:140px;resize:vertical;line-height:1.5}
 .fgrid input:focus,.fgrid textarea:focus,.fl input:focus,.fl select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(168,131,74,.15)}
@@ -171,9 +174,8 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
       <ul class="lst" id="l-off"></ul>
       <div class="sumline" id="off-sum"></div>
       <h3>Angebot verknüpfen</h3>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="off-pick" class="fl" style="flex:1;min-width:220px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:42px;background:#fff"></select><button class="btn sm" type="button" id="off-link">Verknüpfen</button></div>
-      <h3>Neues Angebot</h3>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm acc" id="off-new-ki" href="#">Mit KI ausfüllen</a><a class="btn sm" href="/angebot.html" target="_blank">Entrümpelung leer</a><a class="btn sm" href="/bad.html" target="_blank">Badsanierung</a></div>
+      <button type="button" class="ui-sel none" id="off-pick"><span class="t">Angebot auswählen …</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <a class="newrow" href="/app.html"><span aria-hidden="true">+</span> Neues Angebot erstellen</a>
     </section>
     <section class="ak-sec" data-p="rechnungen" hidden>
       <p style="color:var(--muted);font-size:13.5px;margin-bottom:10px">Rechnungen aus Lexware hier mit Nummer und Betrag eintragen, PDF optional anhängen.</p>
@@ -424,14 +426,26 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
       : '<li><span class="empty">Noch kein Angebot verknüpft.</span></li>';
     const sum = list.reduce((s, x) => s + (x.d ? Number(x.d.totalBrutto) || 0 : 0), 0);
     $('off-sum').innerHTML = list.length ? '<span>Summe Angebote</span><b>' + eur(sum) + ' brutto</b>' : '';
-    const free = OFFERS.filter(d => !keys.includes(offerKey(d)));
-    $('off-pick').innerHTML = '<option value="">Angebot wählen …</option>' + free.map(d => '<option value="' + esc(offerKey(d)) + '">' + esc(d.offerId + ' · ' + (firstLine(d.recipient) || 'ohne Empfänger') + ' · ' + eur0(d.totalBrutto)) + '</option>').join('');
-    const desc = [cur.title, cur.customer && 'Kunde: ' + cur.customer, cur.address && 'Adresse: ' + cur.address, cur.notes].filter(Boolean).join('\n');
-    $('off-new-ki').href = '/angebot.html?ki=' + encodeURIComponent(desc.slice(0, 1500));
   }
-  $('off-link').addEventListener('click', async () => {
-    const k = $('off-pick').value; if (!k) return;
-    await save({offers: [...(cur.offers || []), k]}, 'Angebot verknüpft'); renderOffers();
+  /* Angebot verknüpfen: Auswahlfenster mit Suche (wie Kunde/Projekt wählen) */
+  $('off-pick').addEventListener('click', () => {
+    if (!cur || !window.HMUI) return;
+    const keys = cur.offers || [], free = OFFERS.filter(d => !keys.includes(offerKey(d)));
+    const m = HMUI.modal({title: 'Angebot verknüpfen', width: 540, foot: false,
+      body: '<input class="ui-search" type="search" placeholder="Nummer, Empfänger oder Titel suchen …" aria-label="Angebot suchen" data-os><ul class="ui-list" data-ol></ul>'});
+    const sIn = m.q('[data-os]'), ul = m.q('[data-ol]');
+    const draw = () => {
+      const w = norm(sIn.value).split(/\s+/).filter(Boolean);
+      const hits = free.filter(d => w.every(x => norm([d.offerId, d.recipient, d.event, d.location].join(' ')).includes(x)));
+      ul.innerHTML = hits.length ? hits.map(d => '<li><button type="button" data-ok="' + esc(offerKey(d)) + '"><span class="t"><b>' + esc(d.offerId + ' · ' + (d.event || firstLine(d.recipient) || 'Angebot')) + '</b><small>' + esc([firstLine(d.recipient), d.type === 'bad' ? 'Badsanierung' : 'Entrümpelung/Sanierung', d.savedAt].filter(Boolean).join(' · ')) + '</small></span><span style="font-weight:800;white-space:nowrap">' + eur(d.totalBrutto) + '</span></button></li>').join('')
+        : '<li class="em">' + (free.length ? 'Kein Angebot gefunden.' : 'Alle Angebote sind schon verknüpft.') + '</li>';
+    };
+    sIn.addEventListener('input', draw);
+    ul.addEventListener('click', async e => {
+      const b = e.target.closest('[data-ok]'); if (!b) return;
+      m.close(); await save({offers: [...(cur.offers || []), b.dataset.ok]}, 'Angebot verknüpft'); renderOffers();
+    });
+    draw(); setTimeout(() => sIn.focus(), 30);
   });
   $('l-off').addEventListener('click', async e => {
     const b = e.target.closest('[data-unlink]'); if (!b) return;
