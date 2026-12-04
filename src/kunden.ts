@@ -32,7 +32,8 @@ function build(customers: Customer[], jobs: Job[], offers: Awaited<ReturnType<ty
   const offerByKey = new Map(offers.map((o) => [o.key, o.draft]));
   const jobOfOffer = new Map<string, Job>();
   for (const j of jobs) for (const k of j.offers || []) if (!jobOfOffer.has(k)) jobOfOffer.set(k, j);
-  const keyToCustomer = new Map(customers.map((c) => [customerKey(c.name), c.id]));
+  const keyToCustomer = new Map<string, string>();
+  for (const c of customers) for (const v of [c.person, c.company, c.name]) if (v) keyToCustomer.set(customerKey(v), c.id);
   const byCustomer = new Map<string, { jobs: Job[]; offers: OfferInfo[] }>(customers.map((c) => [c.id, { jobs: [], offers: [] }]));
   for (const j of jobs) if (j.customerId && byCustomer.has(j.customerId)) byCustomer.get(j.customerId)!.jobs.push(j);
   const info = (k: string, j: Job | null): OfferInfo | null => {

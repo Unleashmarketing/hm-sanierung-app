@@ -30,7 +30,7 @@
     '@keyframes ui-fade{from{opacity:0}to{opacity:1}}',
     '.ui-box{width:min(var(--w,560px),100%);max-height:92vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(16,26,33,.35);overflow:hidden}',
     '.ui-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #ECEFF2}',
-    '.ui-h h3{margin:0;font-size:17px;font-weight:800;flex:1;min-width:0;color:#1C2B36}',
+    '.ui-h h3{margin:0;font-size:17px;font-weight:800;flex:1;min-width:0;color:#1C2B36;text-transform:none;letter-spacing:0;display:block}',
     '.ui-ib{border:0;background:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#56636A;cursor:pointer;flex:none}',
     '.ui-ib:hover{background:#F4F6F8;color:#1C2B36}.ui-ib svg{width:18px;height:18px}',
     '.ui-b{overflow:auto;flex:1;min-height:0;padding:16px 18px}',
@@ -104,21 +104,34 @@
   }
 
   /* ───────── Kunden ───────── */
-  var initials = function(n){ return String(n || '?').replace(/^(herr|frau|familie)\s+/i, '').trim().split(/\s+/).map(function(w){ return w[0]; }).slice(0, 2).join('').toUpperCase(); };
+  var initials = function(n){ var w = String(n || '?').replace(/^(herr|frau|familie)\s+/i, '').trim().split(/\s+/).filter(function(x){ return /^[\p{L}\d]/u.test(x); }); return (w.length ? w : ['?']).map(function(x){ return x[0]; }).slice(0, 2).join('').toUpperCase(); };
   function pill(st){ var s = KSTATUS[st] || KSTATUS.kontakt; return '<span class="ui-pill" style="color:' + s[1] + ';background:' + s[2] + '">' + s[0] + '</span>'; }
-  var FIELDS_K = [['name','Name oder Firma',true,'full'],['contact','Ansprechpartner',false,''],['phone','Telefon',false,'',"tel"],['email','E-Mail',false,'',"email"],['address','Adresse',false,'full'],['notes','Notizen',false,'full','area']];
+  /* Kunde: Unternehmen und/oder Person. Angezeigt wird das Unternehmen, sonst der volle Name. */
+  var FIELDS_K = ['company', 'salutation', 'person', 'phone', 'email', 'address', 'notes'];
   function customerFormHtml(k){
     k = k || {};
-    return '<form class="ui-grid" data-kform novalidate>' + FIELDS_K.map(function(f){
-      var v = esc(k[f[0]] || ''), lab = '<span>' + esc(f[1]) + (f[2] ? ' <span class="ui-req">*</span>' : '') + '</span>';
-      return '<label class="' + f[3] + '">' + lab + (f[4] === 'area' ? '<textarea name="' + f[0] + '" maxlength="10000">' + v + '</textarea>' : '<input name="' + f[0] + '" value="' + v + '"' + (f[4] && f[4] !== 'area' ? ' type="' + f[4] + '"' : '') + ' maxlength="300"' + (f[2] ? ' required' : '') + '>') + '</label>';
-    }).join('') + '<p class="ui-err full" data-kerr hidden></p><button type="submit" hidden></button></form>';
+    var v = function(f){ return esc(k[f] || ''); }, sal = k.salutation || '';
+    return '<form class="ui-grid" data-kform novalidate>' +
+      '<label class="full"><span>Unternehmen</span><input name="company" maxlength="300" placeholder="leer lassen bei Privatkunden" value="' + v('company') + '"></label>' +
+      '<label><span>Anrede</span><select name="salutation"><option value=""' + (sal ? '' : ' selected') + '>–</option><option' + (sal === 'Herr' ? ' selected' : '') + '>Herr</option><option' + (sal === 'Frau' ? ' selected' : '') + '>Frau</option></select></label>' +
+      '<label><span>Vor- und Nachname</span><input name="person" maxlength="300" placeholder="bei Firmen: Ansprechpartner" value="' + v('person') + '"></label>' +
+      '<label><span>Telefon</span><input name="phone" type="tel" maxlength="300" value="' + v('phone') + '"></label>' +
+      '<label><span>E-Mail</span><input name="email" type="email" maxlength="300" value="' + v('email') + '"></label>' +
+      '<label class="full"><span>Adresse</span><input name="address" maxlength="300" value="' + v('address') + '"></label>' +
+      '<label class="full"><span>Notizen</span><textarea name="notes" maxlength="10000">' + v('notes') + '</textarea></label>' +
+      '<p class="full" data-kname style="font-size:13px;color:#56636A;margin:-2px 0 0"></p>' +
+      '<p class="ui-err full" data-kerr hidden></p><button type="submit" hidden></button></form>';
   }
-  function readCustomerForm(form){ var d = {}; FIELDS_K.forEach(function(f){ d[f[0]] = form.elements[f[0]].value.trim(); }); return d; }
+  function bindNamePreview(form){
+    var out = form.querySelector('[data-kname]');
+    function upd(){ var c = form.elements.company.value.trim(), p = form.elements.person.value.trim(); out.innerHTML = c || p ? 'Angezeigt als <b style="color:#1C2B36">' + esc(c || p) + '</b>' + (c && p ? ' · Ansprechpartner ' + esc(p) : '') : 'Unternehmen oder Name eintragen.'; }
+    form.addEventListener('input', upd); upd();
+  }
+  function readCustomerForm(form){ var d = {}; FIELDS_K.forEach(function(f){ d[f] = form.elements[f].value.trim(); }); d.name = d.company || d.person; return d; }
   function saveCustomer(form, existing, force){
     var d = readCustomerForm(form), err = form.querySelector('[data-kerr]');
     err.hidden = true;
-    if (!d.name){ form.elements.name.focus(); err.textContent = 'Bitte einen Namen eingeben.'; err.hidden = false; return Promise.reject(new Error('leer')); }
+    if (!d.name){ form.elements.company.focus(); err.textContent = 'Bitte Unternehmen oder Vor- und Nachname eintragen.'; err.hidden = false; return Promise.reject(new Error('leer')); }
     var req = existing ? api('/api/kunden/' + encodeURIComponent(existing.id), 'PATCH', d) : api('/api/kunden', 'POST', Object.assign(d, force ? {trotzdem: true} : {}));
     return req.then(function(r){ return Object.assign({}, existing || {}, d, {id: existing ? existing.id : r.id}); })
       .catch(function(e){
@@ -143,7 +156,7 @@
         var s = m.q('[data-ks]'), ul = m.q('[data-kl]');
         function render(){
           var w = nrm(s.value).split(/\s+/).filter(Boolean);
-          var hits = list.filter(function(k){ return w.every(function(x){ return nrm([k.name, k.contact, k.address, k.phone, k.email].join(' ')).indexOf(x) >= 0; }); });
+          var hits = list.filter(function(k){ return w.every(function(x){ return nrm([k.name, k.company, k.person, k.address, k.phone, k.email].join(' ')).indexOf(x) >= 0; }); });
           ul.innerHTML = (opts.selectedId && !w.length ? '<li><button type="button" data-kid=""><span class="ui-av">–</span><span class="t"><b>Kein Kunde</b><small>Zuordnung entfernen</small></span></button></li>' : '') +
             (hits.length ? hits.map(function(k){
               return '<li><button type="button" data-kid="' + esc(k.id) + '"' + (k.id === opts.selectedId ? ' class="on"' : '') + '><span class="ui-av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.address, k.phone].filter(Boolean).join(' · ') || (k.stats ? k.stats.projekte + ' Projekte' : '')) + '</small></span>' + pill(k.status) + '</button></li>';
@@ -155,14 +168,14 @@
           var b = e.target.closest('[data-kid]'); if (!b) return;
           result = b.dataset.kid ? list.find(function(k){ return k.id === b.dataset.kid; }) : null; m.close(result);
         });
-        m.q('[data-knew]').addEventListener('click', function(){ showForm({name: s.value.trim()}); });
+        m.q('[data-knew]').addEventListener('click', function(){ showForm({person: s.value.trim()}); });
         api('/api/kunden').then(function(j){ list = j.kunden || []; render(); }).catch(function(e){ ul.innerHTML = '<li class="em">' + esc(e.message) + '</li>'; });
         setTimeout(function(){ s.focus(); }, 30);
       }
       function showForm(pre){
         m.setTitle('Neuer Kunde');
         m.body.innerHTML = customerFormHtml(pre) + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button type="button" class="ui-btn" data-kback>' + svg('back') + 'Zurück</button><button type="button" class="ui-btn pri" data-ksave>Kunde anlegen</button></div>';
-        var form = m.q('[data-kform]');
+        var form = m.q('[data-kform]'); bindNamePreview(form);
         function go(force){
           var btn = m.q('[data-ksave]'); btn.disabled = true;
           saveCustomer(form, null, force).then(function(k){ result = k; m.close(k); })
@@ -173,7 +186,7 @@
         form.addEventListener('submit', function(e){ e.preventDefault(); go(false); });
         m.q('[data-ksave]').addEventListener('click', function(){ go(false); });
         m.q('[data-kback]').addEventListener('click', showList);
-        setTimeout(function(){ form.elements.name.focus(); }, 30);
+        setTimeout(function(){ (form.elements.person.value ? form.elements.person : form.elements.company).focus(); }, 30);
       }
       showList();
     });
@@ -184,7 +197,7 @@
       var result;
       var m = modal({title: k ? 'Kunde bearbeiten' : 'Neuer Kunde', width:560, onClose: function(){ resolve(result); },
         body: customerFormHtml(k), foot: '<span class="sp"></span><button type="button" class="ui-btn" data-uc>Abbrechen</button><button type="button" class="ui-btn pri" data-us>' + (k ? 'Speichern' : 'Kunde anlegen') + '</button>'});
-      var form = m.q('[data-kform]');
+      var form = m.q('[data-kform]'); bindNamePreview(form);
       function go(force){
         var btn = m.q('[data-us]'); btn.disabled = true;
         saveCustomer(form, k, force).then(function(x){ result = x; m.close(x); }).catch(function(e){
@@ -195,7 +208,7 @@
       form.addEventListener('submit', function(e){ e.preventDefault(); go(false); });
       m.q('[data-us]').addEventListener('click', function(){ go(false); });
       m.q('[data-uc]').addEventListener('click', function(){ m.close(); });
-      setTimeout(function(){ form.elements.name.focus(); }, 30);
+      setTimeout(function(){ form.elements.company.focus(); }, 30);
     });
   }
 
@@ -233,7 +246,7 @@
       m.body.innerHTML =
         '<div class="pv-top">' + statusPill(j.status) + (period ? '<span class="ui-pill" style="background:#F4F6F8;color:#1C2B36">' + esc(period) + '</span>' : '') + '</div>' +
         '<div class="pv-facts"><div><small>Auftragswert netto</small><b>' + (j.value ? eur(j.value) : '–') + '</b></div><div><small>Rechnungen offen</small><b' + (offen ? ' style="color:#B3261E"' : '') + '>' + eur(offen) + '</b></div><div><small>Angebote · Dokumente</small><b>' + (j.offers || []).length + ' · ' + (j.docs || []).length + '</b></div></div>' +
-        (k || j.customer ? '<div class="pv-row">' + svg('user') + '<span>' + (k ? '<a href="/kunden.html?kunde=' + encodeURIComponent(k.id) + '">' + esc(k.name) + '</a>' + (k.contact ? ' · ' + esc(k.contact) : '') : esc(j.customer)) + '</span></div>' : '') +
+        (k || j.customer ? '<div class="pv-row">' + svg('user') + '<span>' + (k ? '<a href="/kunden.html?kunde=' + encodeURIComponent(k.id) + '">' + esc(k.name) + '</a>' + (k.company && k.person ? ' · ' + esc((k.salutation ? k.salutation + ' ' : '') + k.person) : '') : esc(j.customer)) + '</span></div>' : '') +
         (j.address ? '<div class="pv-row">' + svg('pin') + '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(j.address) + '" target="_blank" rel="noopener">' + esc(j.address) + '</a></div>' : '') +
         (phone ? '<div class="pv-row">' + svg('phone') + '<a href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + esc(phone) + '</a></div>' : '') +
         (mail ? '<div class="pv-row">' + svg('mail') + '<a href="mailto:' + esc(mail) + '">' + esc(mail) + '</a></div>' : '') +

@@ -71,27 +71,33 @@ export const onGet = async ({ env, params }: Ctx) => {
   const job = await rowToJob(env, r, true) as Job & { kunde?: unknown };
   if (job.customerId) {
     const c = await getCustomer(env, job.customerId);
-    if (c) job.kunde = { id: c.id, name: c.name, contact: c.contact || "", phone: c.phone || "", email: c.email || "", address: c.address || "" };
+    if (c) job.kunde = { id: c.id, name: c.name, company: c.company || "", person: c.person || "", salutation: c.salutation || "", phone: c.phone || "", email: c.email || "", address: c.address || "" };
   }
   return Response.json({ job });
 };
 
 /* Kunde zuordnen: gewählter Kunde (customerId) oder per Name finden/anlegen. job.customer bleibt als Anzeigename erhalten. */
-export async function linkCustomer(env: Env, d: JobData, user: string) {
+type Hints = { company?: string; person?: string; salutation?: string };
+const hintsOf = (b: Record<string, unknown>): Hints => ({
+  company: b.company ? String(b.company).trim().slice(0, 300) : undefined,
+  person: (b.person || b.contact_person) ? String(b.person || b.contact_person).trim().slice(0, 300) : undefined,
+  salutation: ["Herr", "Frau"].includes(String(b.salutation)) ? String(b.salutation) : undefined,
+});
+export async function linkCustomer(env: Env, d: JobData, user: string, hints: Hints = {}) {
   if (d.customerId) {
     const c = await getCustomer(env, d.customerId);
     if (c) { d.customer = c.name; return; }
     d.customerId = undefined;
   }
-  if (d.customer && d.customer.trim()) {
-    d.customerId = (await findOrCreateCustomer(env, { name: d.customer, phone: d.phone, email: d.email, address: d.address }, user)) || undefined;
+  if ((d.customer && d.customer.trim()) || hints.company || hints.person) {
+    d.customerId = (await findOrCreateCustomer(env, { name: d.customer || hints.company || hints.person || "", ...hints, phone: d.phone, email: d.email, address: d.address }, user)) || undefined;
     if (d.customerId) { const c = await getCustomer(env, d.customerId); if (c) d.customer = c.name; }
   }
 }
 
 export async function createJob(env: Env, b: Record<string, unknown>, user: string) {
   const data = cleanData(b, { title: "" });
-  await linkCustomer(env, data, user);
+  await linkCustomer(env, data, user, hintsOf(b));
   const status = COLUMNS.includes(String(b.status)) ? String(b.status) : "anfrage";
   const id = newId("j");
   await env.DB.prepare("INSERT INTO jobs (id, status, sort, data, updated_by) VALUES (?1, ?2, ?3, ?4, ?5)").bind(id, status, -Date.now(), JSON.stringify(data), user).run();
@@ -119,7 +125,7 @@ export const onUpdate = async ({ request, env, params, data }: Ctx) => {
   if (!r) return Response.json({ error: "Auftrag nicht gefunden" }, { status: 404 });
   let d: JobData;
   try { d = cleanData(b, JSON.parse(r.data)); } catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
-  if ("customerId" in b || "customer" in b) await linkCustomer(env, d, data.user);
+  if ("customerId" in b || "customer" in b || "company" in b || "person" in b) await linkCustomer(env, d, data.user, hintsOf(b));
   const status = "status" in b ? (COLUMNS.includes(String(b.status)) ? String(b.status) : null) : undefined;
   if (status === null) return Response.json({ error: "status: " + COLUMNS.join(", ") }, { status: 400 });
   const sort = "sort" in b && Number.isFinite(Number(b.sort)) ? Number(b.sort) : undefined;

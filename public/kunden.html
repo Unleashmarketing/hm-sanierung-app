@@ -161,11 +161,11 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
     const off = K.reduce((a, k) => a + k.stats.rechnungen_offen, 0);
     $('k-offen').textContent = eur0(off); $('k-offen').classList.toggle('red', off > 0);
     const w = nrm($('q').value).split(/\s+/).filter(Boolean), so = $('sort').value;
-    let list = K.filter(k => (f === 'alle' || k.status === f) && w.every(x => nrm([k.name, k.contact, k.address, k.phone, k.email].join(' ')).includes(x)));
+    let list = K.filter(k => (f === 'alle' || k.status === f) && w.every(x => nrm([k.name, k.company, k.person, k.address, k.phone, k.email].join(' ')).includes(x)));
     list.sort(so === 'last' ? (a, b) => b.stats.zuletzt.localeCompare(a.stats.zuletzt) : so === 'umsatz' ? (a, b) => b.stats.umsatz - a.stats.umsatz : so === 'offen' ? (a, b) => b.stats.rechnungen_offen - a.stats.rechnungen_offen : (a, b) => a.name.localeCompare(b.name, 'de'));
     $('list').innerHTML = list.length ? '<div class="lh"><span>Kunde</span><span>Status</span><span class="r">Projekte</span><span class="r">Auftragsvolumen</span><span class="r">Umsatz bezahlt</span><span class="r">Offen</span><span class="r">Zuletzt</span></div>' + list.map(k => {
       const s = k.stats;
-      return '<button type="button" class="row" data-id="' + esc(k.id) + '"><span class="who"><span class="av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.contact, k.address || k.phone].filter(Boolean).join(' · ') || (s.angebote ? s.angebote + ' Angebot' + (s.angebote === 1 ? '' : 'e') : '–')) + '</small></span></span>' +
+      return '<button type="button" class="row" data-id="' + esc(k.id) + '"><span class="who"><span class="av">' + esc(initials(k.name)) + '</span><span class="t"><b>' + esc(k.name) + '</b><small>' + esc([k.company && k.person ? k.person : '', k.address || k.phone].filter(Boolean).join(' · ') || (s.angebote ? s.angebote + ' Angebot' + (s.angebote === 1 ? '' : 'e') : '–')) + '</small></span></span>' +
         '<span class="st">' + kundenPill(k.status) + (k.status !== 'interessent' && s.neue_anfrage ? '<span class="tag" title="Offene Anfrage oder offenes Angebot">neu</span>' : '') + '</span>' +
         '<span class="c r hide-m num">' + (s.projekte ? s.projekte_offen + ' / ' + s.projekte : '–') + '</span>' +
         '<span class="c r hide-m num">' + (s.auftragsvolumen ? eur0(s.auftragsvolumen) : '<span class="muted">–</span>') + '</span>' +
@@ -184,7 +184,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
     let r; try { r = await api('/api/kunden/' + encodeURIComponent(id)); } catch (e){ $('a-body').innerHTML = '<p class="red">' + esc(e.message) + '</p>'; return; }
     cur = r; const k = r.kunde, s = k.stats;
     $('a-av').textContent = initials(k.name); $('a-name').textContent = k.name;
-    $('a-sub').innerHTML = kundenPill(k.status) + '<span>Kunde seit ' + new Date(k.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('de-DE', {month:'long', year:'numeric'}) + '</span>';
+    $('a-sub').innerHTML = kundenPill(k.status) + (k.company ? '<span>Unternehmen</span>' : '<span>Privatkunde</span>') + '<span>·</span><span>Kunde seit ' + new Date(k.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('de-DE', {month:'long', year:'numeric'}) + '</span>';
     const row = (ic, html) => '<div>' + svg(ic) + '<span>' + html + '</span></div>';
     const proj = r.projekte, off = r.angebote, inv = r.rechnungen, docs = r.dokumente;
     $('a-body').innerHTML =
@@ -193,7 +193,7 @@ h3 span{background:var(--soft);border-radius:999px;padding:0 8px;font-size:12px;
       '<div class="facts"><div><small>Projekte offen / gesamt</small><b class="num">' + s.projekte_offen + ' / ' + s.projekte + '</b></div><div><small>Auftragsvolumen netto</small><b class="num">' + eur0(s.auftragsvolumen) + '</b></div>' +
         '<div><small>Umsatz bezahlt</small><b class="num">' + eur0(s.umsatz) + '</b></div><div><small>Rechnungen offen</small><b class="num' + (s.rechnungen_offen ? ' red' : '') + '">' + eur0(s.rechnungen_offen) + '</b></div></div>' +
       '<div class="contact">' +
-        row('user', k.contact ? esc(k.contact) : '<span class="ph">kein Ansprechpartner</span>') +
+        row('user', k.person ? (k.company ? '<span class="ph">Ansprechpartner</span> ' : '') + esc((k.salutation ? k.salutation + ' ' : '') + k.person) : '<span class="ph">' + (k.company ? 'kein Ansprechpartner' : 'kein Name') + '</span>') +
         row('phone', k.phone ? '<a href="tel:' + esc(k.phone.replace(/[^\d+]/g, '')) + '">' + esc(k.phone) + '</a>' : '<span class="ph">keine Telefonnummer</span>') +
         row('mail', k.email ? '<a href="mailto:' + esc(k.email) + '">' + esc(k.email) + '</a>' : '<span class="ph">keine E-Mail</span>') +
         row('pin', k.address ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.address) + '" target="_blank" rel="noopener">' + esc(k.address) + '</a>' : '<span class="ph">keine Adresse</span>') +
