@@ -105,7 +105,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     ? Object.entries(body.current).filter(([, v]) => v !== "" && v != null).slice(0, 300)
         .map(([k, v]) => `- ${k}: ${String(v).slice(0, 300)}`).join("\n")
     : "";
-  const fullSystem = system + (current ? "\n\nAktuell ausgefüllte Werte:\n" + current : "");
+  const fullSystem = system + (current ? "\n\nAktuell ausgefüllte Werte:\n" + current : "") + "\n\nAntworte IMMER mit genau einem Aufruf des Werkzeugs angebot_patch.";
 
   let res: Response;
   try {
@@ -118,7 +118,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         system: fullSystem,
         messages: messages.map((m) => ({ role: m.role, content: String(m.content).slice(0, 8000) })),
         tools: [{ name: "angebot_patch", description: "Trägt die erkannten Angaben ins Angebotsformular ein.", input_schema: SCHEMA }],
-        tool_choice: { type: "tool", name: "angebot_patch" },
+        tool_choice: { type: "auto" }, // erzwungene Werkzeugwahl unterstützt nicht jedes Modell
       }),
     });
   } catch {
