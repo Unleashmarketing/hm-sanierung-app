@@ -157,8 +157,9 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
         <label>Telefon<input name="phone" type="tel"></label>
         <label>E-Mail<input name="email" type="email"></label>
         <label class="full">Objekt-Adresse<input name="address" placeholder="Straße, PLZ Ort"></label>
-        <label>Termin / Frist<input name="due" type="date"></label>
-        <label>Auftragswert netto (€)<input name="value" type="number" step="0.01" min="0"></label>
+        <label>Zeitraum von<input name="start" type="date"></label>
+        <label>bis<input name="end" type="date"></label>
+        <label class="full">Auftragswert netto (€)<input name="value" type="number" step="0.01" min="0"></label>
         <label class="full">Notizen<textarea name="notes" placeholder="Absprachen, Zugang, Besonderheiten …"></textarea></label>
       </div>
       <p class="saved" id="saved"></p>
@@ -205,6 +206,8 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   const eur = n => new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR'}).format(Number(n) || 0);
   const eur0 = n => new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR', maximumFractionDigits:0}).format(Number(n) || 0);
   const firstLine = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+  const dm = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
+  const range = (a, b) => !b || b === a ? dm(a) + a.slice(2, 4) : dm(a) + '–' + dm(b) + b.slice(2, 4);
   const COLOR = {anfrage:'#A8834A', besichtigung:'#2F5F7A', angebot:'#6B5B95', arbeit:'#1C2B36', abrechnung:'#B3261E', erledigt:'#2F6B4F'};
   let COLS = [], JOBS = [], OFFERS = [], cur = null, q = '';
 
@@ -231,7 +234,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     if (offs.length) tags.push('<span class="tag acc">' + offs.length + ' Angebot' + (offs.length > 1 ? 'e' : '') + ' · ' + eur0(offSum) + '</span>');
     if (inv.length) tags.push(invOpen > 0 ? '<span class="tag red">offen ' + eur0(invOpen) + '</span>' : '<span class="tag ok">bezahlt</span>');
     if (j.docCount) tags.push('<span class="tag">' + j.docCount + ' Dok.</span>');
-    if (j.due) tags.push('<span class="tag">' + esc(j.due.split('-').reverse().join('.')) + '</span>');
+    if (j.start) tags.push('<span class="tag" title="Zeitraum">' + esc(range(j.start, j.end)) + '</span>');
     return '<div class="kc" role="button" tabindex="0" draggable="true" data-id="' + esc(j.id) + '"><button type="button" class="kc-del" data-kdel title="Auftrag löschen" aria-label="Auftrag löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><b>' + esc(j.title) + '</b>' +
       '<div class="who">' + esc([j.customer, j.address].filter(Boolean).join(' · ') || '–') + '</div>' +
       (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') + '</div>';
@@ -302,7 +305,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     $('a-status').innerHTML = opt(COLS); $('a-status').value = cur.status;
     $('a-title').value = cur.title || '';
     const f = $('f-info');
-    ['customer', 'phone', 'email', 'address', 'due', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
+    ['customer', 'phone', 'email', 'address', 'start', 'end', 'value', 'notes'].forEach(k => { f.querySelector('[name=' + k + ']').value = cur[k] == null ? '' : cur[k]; });
     $('saved').textContent = ''; $('saved').style.color = '';
     $('a-tabs').querySelectorAll('button').forEach(b => { b.hidden = draft && b.dataset.t !== 'info'; });
     $('a-del').hidden = draft;
@@ -313,7 +316,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   }
   function formData(){
     const f = $('f-info'), d = {title: $('a-title').value.trim(), status: $('a-status').value};
-    ['customer', 'phone', 'email', 'address', 'due', 'notes'].forEach(k => { d[k] = f.querySelector('[name=' + k + ']').value; });
+    ['customer', 'phone', 'email', 'address', 'start', 'end', 'notes'].forEach(k => { d[k] = f.querySelector('[name=' + k + ']').value; });
     const v = f.querySelector('[name=value]').value; if (v !== '') d.value = Number(v) || 0;
     return d;
   }
@@ -375,8 +378,13 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   $('a-status').addEventListener('change', e => save({status: e.target.value}, 'Verschoben'));
   $('f-info').addEventListener('input', e => {
     const el = e.target; if (!el.name) return;
+    const f = $('f-info'), st = f.querySelector('[name=start]'), en = f.querySelector('[name=end]');
+    /* Zeitraum: „bis“ folgt „von“, solange es leer oder davor liegt */
+    if (el === st && st.value && (!en.value || en.value < st.value)) en.value = st.value;
+    if (el === en && en.value && st.value && en.value < st.value) st.value = en.value;
     clearTimeout(saveT); if (!cur || !cur.id) return; $('saved').textContent = '…';
-    saveT = setTimeout(() => save({[el.name]: el.name === 'value' ? Number(el.value) || 0 : el.value}), 600);
+    const patch = el === st || el === en ? {start: st.value, end: en.value} : {[el.name]: el.name === 'value' ? Number(el.value) || 0 : el.value};
+    saveT = setTimeout(() => save(patch), 600);
   });
 
   /* Angebote */

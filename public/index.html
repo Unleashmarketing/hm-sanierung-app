@@ -216,7 +216,7 @@ a.orow:hover{background:#FAFBFC}
     </div>
 
     <div class="col">
-      <section class="card" aria-label="Sekretariat Ben" id="sekretariat" style="scroll-margin-top:80px">
+      <section class="card" aria-label="Sekretariat Ben" id="sekretariat" style="scroll-margin-top:80px" hidden>
         <div class="card-h">
           <h2 class="ben-h"><span class="ben-av">B<i></i></span><span>Sekretariat · Ben<small id="ben-next">Läufe um 10 und 16 Uhr</small></span></h2>
         </div>
@@ -348,7 +348,10 @@ a.orow:hover{background:#FAFBFC}
   }
   document.getElementById('ben-next').textContent = 'Nächster Lauf ' + nextRun();
   function loadBen(){
-    fetch('/api/sekretariat', {credentials:'same-origin'}).then(r => r.ok ? r.json() : {laeufe: []}).then(j => {
+    /* Ben-Berichte sieht nur Jonas: für alle anderen bleibt die Karte ausgeblendet (Server antwortet 403). */
+    fetch('/api/sekretariat', {credentials:'same-origin'}).then(r => r.status === 403 ? null : r.ok ? r.json() : {laeufe: []}).then(j => {
+      if (!j) return;
+      document.getElementById('sekretariat').hidden = false;
       const runs = j.laeufe || [], el = document.getElementById('ben');
       if (!runs.length){ el.innerHTML = '<p style="color:var(--muted)">Noch kein Bericht im Hub. Nach seinem nächsten Lauf zeigt Ben hier sein Briefing, den Anruf mit Jonas und was er erledigt hat.</p>'; return; }
       const r = runs[0];
@@ -363,7 +366,7 @@ a.orow:hover{background:#FAFBFC}
         document.getElementById('ben-hist').hidden = false;
         document.getElementById('ben-list').innerHTML = runs.slice(1, 8).map(x => '<li><span>' + escapeHtml(fmtTime(x.at)) + '</span><span>' + escapeHtml(x.anruf || 'kein Anruf') + ' · ' + x.neue_todos + ' Aufgaben</span></li>').join('');
       }
-    }).catch(() => { document.getElementById('ben').innerHTML = '<p style="color:var(--muted)">Sekretariat gerade nicht erreichbar.</p>'; });
+    }).catch(() => { document.getElementById('sekretariat').hidden = false; document.getElementById('ben').innerHTML = '<p style="color:var(--muted)">Sekretariat gerade nicht erreichbar.</p>'; });
   }
 
   /* Projekte */

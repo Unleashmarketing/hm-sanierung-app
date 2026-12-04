@@ -2,7 +2,7 @@ import type { Env } from "../lib/auth";
 import { notify } from "./notify";
 
 /* Sekretariat (Ben): Bericht je Lauf speichern und für die Übersicht anzeigen. */
-type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string } };
+type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string; uid: string } };
 
 export const onCreate = async ({ request, env }: Ctx) => {
   const text = await request.text();
@@ -27,7 +27,10 @@ export const onCreate = async ({ request, env }: Ctx) => {
   return Response.json({ ok: true });
 };
 
-export const onList = async ({ env }: Ctx) => {
+/* Ben-Berichte sind nur für Jonas (und Ben selbst) sichtbar. */
+const SEES_REPORTS = new Set(["jonas", "ben", "lokal"]);
+export const onList = async ({ env, data }: Ctx) => {
+  if (!SEES_REPORTS.has(data.uid)) return Response.json({ error: "Nur für Jonas", laeufe: [] }, { status: 403 });
   const { results } = await env.DB.prepare("SELECT id, at, data FROM runs ORDER BY id DESC LIMIT 10").all<{ id: number; at: string; data: string }>();
   return Response.json({ laeufe: results.map((r) => ({ id: r.id, at: r.at + "Z", ...JSON.parse(r.data) })) });
 };

@@ -11,6 +11,7 @@ export type Invoice = { id: string; nr: string; date: string; amount: number; st
 export type JobData = {
   title: string; customer?: string; phone?: string; email?: string; address?: string; notes?: string;
   offers?: string[]; invoices?: Invoice[]; source?: string; due?: string; value?: number;
+  start?: string; end?: string; // Zeitraum JJJJ-MM-TT (Blocker im Kalender); due = altes Einzeldatum
 };
 export type Job = JobData & { id: string; status: string; sort: number; created_at: string; updated_at: string; updated_by: string | null; docs?: Doc[] };
 type Doc = { id: string; name: string; mime: string | null; size: number | null; kind: string; created_at: string; created_by: string | null };
@@ -22,6 +23,13 @@ function cleanData(b: Record<string, unknown>, base: JobData): JobData {
   const d: JobData = { ...base };
   for (const k of ["title", "customer", "phone", "email", "address", "source", "due"] as const) if (k in b) d[k] = s(b[k], 300) ?? "";
   if ("notes" in b) d.notes = s(b.notes, 20000) ?? "";
+  const ymd = (v: unknown) => (String(v ?? "").match(/^\d{4}-\d{2}-\d{2}/) || [""])[0];
+  if ("start" in b) d.start = ymd(b.start);
+  if ("end" in b) d.end = ymd(b.end);
+  if ("due" in b && !("start" in b) && !d.start) d.start = d.end = ymd(b.due); // altes Feld: Einzeltermin
+  if (d.start && !d.end) d.end = d.start;
+  if (!d.start && d.end) d.start = d.end;
+  if (d.start && d.end && d.end < d.start) [d.start, d.end] = [d.end, d.start];
   if ("value" in b) d.value = Number(b.value) || 0;
   if ("offers" in b) d.offers = Array.isArray(b.offers) ? [...new Set(b.offers.map((x) => String(x).slice(0, 80)))].slice(0, 50) : [];
   if ("invoices" in b && Array.isArray(b.invoices)) {
@@ -35,7 +43,9 @@ function cleanData(b: Record<string, unknown>, base: JobData): JobData {
 }
 
 async function rowToJob(env: Env, r: { id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }, withDocs: boolean): Promise<Job> {
-  const job: Job = { ...(JSON.parse(r.data) as JobData), id: r.id, status: r.status, sort: r.sort, created_at: r.created_at, updated_at: r.updated_at, updated_by: r.updated_by };
+  const parsed = JSON.parse(r.data) as JobData;
+  if (!parsed.start && parsed.due) { parsed.start = parsed.due; parsed.end = parsed.end || parsed.due; }
+  const job: Job = { ...parsed, id: r.id, status: r.status, sort: r.sort, created_at: r.created_at, updated_at: r.updated_at, updated_by: r.updated_by };
   if (withDocs) {
     const { results } = await env.DB.prepare("SELECT id, name, mime, size, kind, created_at, created_by FROM documents WHERE job_id = ?1 AND deleted = 0 ORDER BY created_at DESC").bind(r.id).all<Doc>();
     job.docs = results;

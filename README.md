@@ -74,3 +74,12 @@ npm run check          # Typprüfung
 - Glocke: `GET /api/benachrichtigungen`, `POST /api/benachrichtigungen/gelesen` (`{ids}` oder `{alle:true}`).
   Ausgelöst durch: Aufgabe zugewiesen, Aufgabe erledigt (an Absender), Kommentar, neue Anfrage von Ben (an alle), Ben-Bericht (an Jonas).
 - Migration `0005_konten.sql` ist auf der Remote-D1 eingespielt.
+
+## Kalender, Zeiträume, Papierkorb (Dez. 2026)
+
+- **Kalender** `/kalender.html` (Monat/Liste): Projekte als Blocker über ihren Zeitraum (`start`–`end` im Auftrag; altes `due` wird als Einzeltag gelesen).
+  Persönliche Termine aus `calendar_events` sieht nur die Person, der sie gehören (`owner` = uid).
+  API `GET /api/kalender?from=&to=`; Ben schreibt Jonas' Google-Termine mit `PUT /api/kalender/termine` `{owner, from, to, events}` (ersetzt den Zeitraum).
+  Migration `0006_kalender.sql` ist auf der Remote-D1 eingespielt.
+- **Ben-Berichte** (`GET /api/sekretariat`) nur für Jonas; alle anderen bekommen 403, die Karte auf der Übersicht bleibt ausgeblendet.
+- **Angebote löschen**: landen 14 Tage im Reiter „Gelöscht“ (`GET /api/offers-geloescht`, `POST /api/offers/:key/wiederherstellen`), danach endgültig entfernt.
