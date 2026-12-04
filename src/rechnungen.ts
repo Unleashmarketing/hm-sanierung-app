@@ -41,11 +41,13 @@ const TOOL = {
 
 type Extract = { ist_rechnung?: boolean; nummer?: string; datum?: string; art?: string; abschlag_nr?: number; abschlag_prozent?: number; betreff?: string; angebot?: string; empfaenger?: string; netto?: number; ust?: number; brutto?: number; zahlungsziel_tage?: number };
 
+let lastError = "";
 async function extract(env: Env, buf: ArrayBuffer, mime: string): Promise<Extract | null> {
-  if (!env.ANTHROPIC_API_KEY) return null;
+  lastError = "";
+  if (!env.ANTHROPIC_API_KEY) { lastError = "kein KI-Schlüssel"; return null; }
   const isPdf = mime.includes("pdf");
   const img = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime);
-  if (!isPdf && !img) return null;
+  if (!isPdf && !img) { lastError = "Dateityp wird nicht ausgelesen"; return null; }
   const block = isPdf
     ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: b64(buf) } }
     : { type: "image", source: { type: "base64", media_type: mime, data: b64(buf) } };
@@ -60,7 +62,7 @@ async function extract(env: Env, buf: ArrayBuffer, mime: string): Promise<Extrac
       messages: [{ role: "user", content: [block, { type: "text", text: "Lies diese Rechnung aus (Beträge in Euro als Zahl, Datum als JJJJ-MM-TT). Nichts erfinden: Felder, die nicht im Dokument stehen, weglassen." }] }],
     }),
   });
-  if (!res.ok) return null;
+  if (!res.ok) { lastError = "KI " + res.status + ": " + (await res.text()).slice(0, 300); return null; }
   const j = (await res.json()) as { content?: { type: string; input?: Extract }[] };
   return j.content?.find((c) => c.type === "tool_use")?.input ?? null;
 }
@@ -93,7 +95,7 @@ export const onUpload = async ({ request, env, params, data }: Ctx) => {
   await env.DB.prepare("INSERT INTO documents (id, job_id, name, mime, size, kind, created_by) VALUES (?1, ?2, ?3, ?4, ?5, 'rechnung', ?6)").bind(docId, params.id, name, mime, buf.byteLength, data.user).run();
 
   let x: Extract | null = null;
-  try { x = await extract(env, buf, mime); } catch { x = null; }
+  try { x = await extract(env, buf, mime); } catch (e) { x = null; lastError = (e as Error).message; }
   const brutto = Number(x?.brutto) || 0, netto = Number(x?.netto) || (brutto ? brutto / 1.19 : 0);
   const due = x?.datum && x?.zahlungsziel_tage ? new Date(new Date(x.datum + "T12:00:00Z").getTime() + x.zahlungsziel_tage * 864e5).toISOString().slice(0, 10) : "";
   const kind = x?.art === "Abschlagsrechnung" && x?.abschlag_nr ? `${x.abschlag_nr}. Abschlagsrechnung` : x?.art || "";
@@ -113,5 +115,5 @@ export const onUpload = async ({ request, env, params, data }: Ctx) => {
     if (k && !(job.offers || []).includes(k.key)) job.offers = [...(job.offers || []), k.key];
   }
   await env.DB.prepare("UPDATE jobs SET data = ?1, updated_at = datetime('now'), updated_by = ?2 WHERE id = ?3").bind(JSON.stringify(job), data.user, params.id).run();
-  return Response.json({ ok: true, invoice: inv, ausgelesen: !!x, value: job.value ?? null });
+  return Response.json({ ok: true, invoice: inv, ausgelesen: !!x, fehler: x ? undefined : lastError, value: job.value ?? null });
 };
