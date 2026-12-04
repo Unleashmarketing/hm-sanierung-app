@@ -34,3 +34,19 @@ export const onList = async ({ env, data }: Ctx) => {
   const { results } = await env.DB.prepare("SELECT id, at, data FROM runs ORDER BY id DESC LIMIT 10").all<{ id: number; at: string; data: string }>();
   return Response.json({ laeufe: results.map((r) => ({ id: r.id, at: r.at + "Z", ...JSON.parse(r.data) })) });
 };
+
+/* Bens Merkzettel (nur Ben): z. B. welche Pocket-Aufnahmen schon verarbeitet sind.
+   GET liefert das gespeicherte JSON, PUT ersetzt es (max. 50 KB). */
+export const onMerkerGet = async ({ env, data }: Ctx) => {
+  if (data.uid !== "ben" && data.uid !== "lokal") return Response.json({ error: "Nur für Ben" }, { status: 403 });
+  const r = await env.DB.prepare("SELECT v FROM meta WHERE k = 'ben_merker'").first<{ v: string }>();
+  return Response.json(r ? JSON.parse(r.v) : {});
+};
+export const onMerkerPut = async ({ request, env, data }: Ctx) => {
+  if (data.uid !== "ben" && data.uid !== "lokal") return Response.json({ error: "Nur für Ben" }, { status: 403 });
+  const txt = await request.text();
+  if (txt.length > 50000) return Response.json({ error: "Zu groß (max. 50 KB)" }, { status: 413 });
+  try { JSON.parse(txt); } catch { return Response.json({ error: "Kein gültiges JSON" }, { status: 400 }); }
+  await env.DB.prepare("INSERT INTO meta (k, v) VALUES ('ben_merker', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(txt).run();
+  return Response.json({ ok: true });
+};

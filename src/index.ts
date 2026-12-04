@@ -59,6 +59,7 @@ const ROUTES: Route[] = [
   { path: /^\/api\/angebote\/(?<nr>[^/]+)\/pdf$/, methods: { GET: offersApi.onPdf } },
   { path: /^\/api\/kalender$/, methods: { GET: kalender.onGet } },
   { path: /^\/api\/kalender\/termine$/, methods: { PUT: kalender.onSync } },
+  { path: /^\/api\/ben\/merker$/, methods: { GET: runs.onMerkerGet, PUT: runs.onMerkerPut } },
   { path: /^\/api\/sekretariat$/, methods: { GET: runs.onList, POST: runs.onCreate } },
 ];
 
