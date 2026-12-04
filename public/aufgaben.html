@@ -36,8 +36,12 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
 <script src="/hub.js"></script>
 <main>
   <div class="head">
-    <div><h1>Aufgaben</h1><p>Gemeinsame Liste für das Büro. Ben trägt hier ebenfalls ein, was aus Mails, Kalender und Anrufen kommt.</p></div>
+    <div><h1 id="title">Meine Aufgaben</h1><p id="sub">Deine eigene Liste. Aufgaben kannst du auch anderen zuweisen – sie sehen dann, von wem sie kommen.</p></div>
     <button class="btn" type="button" id="new"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neue Aufgabe</button>
+  </div>
+  <div class="bar">
+    <div class="seg" id="who"><button type="button" data-v="ich" class="on">Meine</button><button type="button" data-v="vergeben">Von mir vergeben</button><button type="button" data-v="team">Team</button></div>
+    <select id="person" aria-label="Person" hidden><option value="alle">Alle Personen</option></select>
   </div>
   <div class="bar">
     <div class="seg" id="st"><button type="button" data-v="open" class="on">Offen</button><button type="button" data-v="today">Heute fällig</button><button type="button" data-v="done">Erledigt</button><button type="button" data-v="all">Alle</button></div>
@@ -61,11 +65,33 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
     const w = norm(f.q).split(/\s+/).filter(Boolean);
     return w.every(x => norm([t.title, t.contact, t.note].join(' ')).includes(x));
   };
-  const list = HMTodos.mount(document.getElementById('list'), { all: true, filter, emptyText: 'Keine Aufgaben in dieser Ansicht.', onCount: n => { document.getElementById('count').textContent = n + (n === 1 ? ' Aufgabe' : ' Aufgaben'); } });
+  const list = HMTodos.mount(document.getElementById('list'), { all: true, scope: 'ich', filter, emptyText: 'Keine Aufgaben in dieser Ansicht.', onCount: n => { document.getElementById('count').textContent = n + (n === 1 ? ' Aufgabe' : ' Aufgaben'); } });
+  const person = document.getElementById('person');
+  let who = 'ich';
+  const TEXT = {
+    ich: ['Meine Aufgaben', 'Deine eigene Liste. Aufgaben kannst du auch anderen zuweisen – sie sehen dann, von wem sie kommen.'],
+    vergeben: ['Von mir vergeben', 'Aufgaben, die du anderen zugewiesen hast – mit Stand und Kommentaren.'],
+    team: ['Aufgaben im Team', 'Die Listen aller Personen im Hub.']
+  };
+  function applyScope(){
+    const scope = who === 'team' ? person.value : who;
+    person.hidden = who !== 'team';
+    const t = TEXT[who];
+    const pn = who === 'team' && person.value !== 'alle' ? person.selectedOptions[0].textContent.replace(' (ich)', '') : '';
+    document.getElementById('title').textContent = pn ? 'Aufgaben von ' + pn : t[0];
+    document.getElementById('sub').textContent = t[1];
+    list.setScope(scope);
+  }
+  HMTodos.ready.then(() => {
+    const me = HMTodos.ctx.me && HMTodos.ctx.me.uid;
+    person.insertAdjacentHTML('beforeend', HMTodos.ctx.people.map(p => `<option value="${p.uid.replace(/"/g, '&quot;')}">${p.name.replace(/</g, '&lt;')}${p.uid === me ? ' (ich)' : ''}</option>`).join(''));
+  });
+  document.getElementById('who').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; who = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); applyScope(); });
+  person.addEventListener('change', applyScope);
   document.getElementById('st').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f.st = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); list.render(); });
   document.getElementById('src').addEventListener('change', e => { f.src = e.target.value; list.render(); });
   document.getElementById('q').addEventListener('input', e => { f.q = e.target.value; list.render(); });
-  document.getElementById('new').addEventListener('click', () => HMTodos.edit(null, {due: today}));
+  document.getElementById('new').addEventListener('click', () => HMTodos.edit(null, Object.assign({due: today}, who === 'team' && person.value !== 'alle' ? {assignee: person.value} : {})));
 }
 </script>
 <script src="/pwa.js"></script>

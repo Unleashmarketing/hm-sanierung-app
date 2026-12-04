@@ -42,7 +42,26 @@ async function hmacKey(env: Env) {
   return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
-export type Session = { name: string; iat: number };
+export type Session = { name: string; uid: string; iat: number };
+
+/* Konto-Schlüssel aus dem Namen: Groß-/Kleinschreibung und doppelte Leerzeichen egal. */
+export const normUid = (name: string) => String(name || "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("de-DE").slice(0, 60);
+const prettyName = (name: string) => {
+  const n = String(name || "").normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 60);
+  return n === n.toLocaleLowerCase("de-DE") || n === n.toLocaleUpperCase("de-DE")
+    ? n.toLocaleLowerCase("de-DE").replace(/(^|[\s-])(\p{L})/gu, (_m, a, b) => a + b.toLocaleUpperCase("de-DE"))
+    : n;
+};
+export const RESERVED = new Set(["ben"]);
+
+/* Konto zum Namen holen oder anlegen. Liefert den gespeicherten Anzeigenamen. */
+export async function ensureUser(env: Env, name: string): Promise<{ uid: string; name: string }> {
+  const uid = normUid(name);
+  await env.DB.prepare("INSERT INTO users (uid, name, last_seen) VALUES (?1, ?2, datetime('now')) ON CONFLICT(uid) DO UPDATE SET last_seen = datetime('now')")
+    .bind(uid, prettyName(name)).run();
+  const row = await env.DB.prepare("SELECT name FROM users WHERE uid = ?1").bind(uid).first<{ name: string }>();
+  return { uid, name: row?.name ?? prettyName(name) };
+}
 
 export async function makeCookie(env: Env, name: string): Promise<string> {
   const payload = b64url(enc.encode(JSON.stringify({ n: name, iat: Math.floor(Date.now() / 1000) })));
@@ -53,7 +72,7 @@ export async function makeCookie(env: Env, name: string): Promise<string> {
 export const clearCookie = () => `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`;
 
 export async function readSession(request: Request, env: Env): Promise<Session | null> {
-  if (env.DEV_NO_AUTH === "1") return { name: "Lokal", iat: Math.floor(Date.now() / 1000) };
+  if (env.DEV_NO_AUTH === "1") return { name: "Lokal", uid: "lokal", iat: Math.floor(Date.now() / 1000) };
   if (!env.HUB_PASSWORD) return null; // nicht eingerichtet → alles gesperrt
   const cookie = request.headers.get("Cookie") || "";
   const m = cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
@@ -65,7 +84,8 @@ export async function readSession(request: Request, env: Env): Promise<Session |
     if (!ok) return null;
     const data = JSON.parse(new TextDecoder().decode(fromB64url(payload))) as { n?: string; iat?: number };
     if (!data.iat || data.iat * 1000 + MAX_AGE * 1000 < Date.now()) return null;
-    return { name: String(data.n || "Mitarbeiter").slice(0, 60), iat: data.iat };
+    const name = String(data.n || "Mitarbeiter").slice(0, 60);
+    return { name, uid: normUid(name), iat: data.iat };
   } catch {
     return null;
   }
@@ -94,6 +114,7 @@ export async function login(request: Request, env: Env): Promise<Response> {
   const name = String(body.name ?? "").trim().slice(0, 60);
   const password = String(body.password ?? "");
   if (!name) return Response.json({ error: "Bitte deinen Namen eintragen." }, { status: 400 });
+  if (RESERVED.has(normUid(name))) return Response.json({ error: "Dieser Name ist für das Sekretariat reserviert. Bitte einen anderen Namen nehmen." }, { status: 400 });
   if (!(await samePassword(password, env.HUB_PASSWORD))) {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO login_attempts (ip, at) VALUES (?1, ?2)").bind(ip, new Date().toISOString()),
@@ -102,7 +123,8 @@ export async function login(request: Request, env: Env): Promise<Response> {
     await new Promise((r) => setTimeout(r, 800));
     return Response.json({ error: "Das Passwort stimmt nicht." }, { status: 401 });
   }
-  return Response.json({ ok: true, name }, { headers: { "Set-Cookie": await makeCookie(env, name), "cache-control": "no-store" } });
+  const user = await ensureUser(env, name);
+  return Response.json({ ok: true, name: user.name }, { headers: { "Set-Cookie": await makeCookie(env, user.name), "cache-control": "no-store" } });
 }
 
 /* Zugang für Ben (Sekretariat): "Authorization: Bearer <Token>". In der Datenbank liegt nur der SHA-256-Hash
@@ -116,5 +138,5 @@ export async function readToken(request: Request, env: Env): Promise<Session | n
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(m[1])))).map((b) => b.toString(16).padStart(2, "0")).join("");
   let diff = hash.length ^ row.v.length;
   for (let i = 0; i < Math.min(hash.length, row.v.length); i++) diff |= hash.charCodeAt(i) ^ row.v.charCodeAt(i);
-  return diff === 0 ? { name: "Ben", iat: Math.floor(Date.now() / 1000) } : null;
+  return diff === 0 ? { name: "Ben", uid: "ben", iat: Math.floor(Date.now() / 1000) } : null;
 }

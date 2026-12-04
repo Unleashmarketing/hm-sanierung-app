@@ -196,9 +196,9 @@ a.orow:hover{background:#FAFBFC}
     <div class="col">
       <section class="card" aria-label="Aufgaben">
         <div class="card-h">
-          <h2>Aufgaben <span class="cnt" id="t-cnt">0</span></h2>
+          <h2>Meine Aufgaben <span class="cnt" id="t-cnt">0</span></h2>
           <div style="display:flex;gap:10px;align-items:center">
-            <div class="seg" id="t-filter"><button type="button" data-v="due" class="on">Fällig</button><button type="button" data-v="open">Alle offenen</button></div>
+            <div class="seg" id="t-filter"><button type="button" data-v="due" class="on">Fällig</button><button type="button" data-v="open">Alle offenen</button><button type="button" data-v="vergeben" title="Aufgaben, die du anderen zugewiesen hast">Vergeben</button></div>
             <a href="/aufgaben.html">Alle →</a>
           </div>
         </div>
@@ -216,7 +216,7 @@ a.orow:hover{background:#FAFBFC}
     </div>
 
     <div class="col">
-      <section class="card" aria-label="Sekretariat Ben">
+      <section class="card" aria-label="Sekretariat Ben" id="sekretariat" style="scroll-margin-top:80px">
         <div class="card-h">
           <h2 class="ben-h"><span class="ben-av">B<i></i></span><span>Sekretariat · Ben<small id="ben-next">Läufe um 10 und 16 Uhr</small></span></h2>
         </div>
@@ -283,11 +283,12 @@ a.orow:hover{background:#FAFBFC}
   /* Aufgaben */
   const isDue = t => t.status !== 'Erledigt' && (!t.due || t.due <= todayISO || t.priority === 'Hoch');
   const isOpen = t => t.status !== 'Erledigt';
-  let todoList = null;
+  let todoList = null, todoScope = 'ich';
   todoList = HMTodos.mount(document.getElementById('todos'), {
     limit: 8, filter: isDue, emptyText: 'Heute ist nichts fällig.',
     onCount: n => {
       document.getElementById('t-cnt').textContent = String(n);
+      if (todoScope !== 'ich') return;
       const all = todoList ? todoList.state.todos : [];
       const due = all.filter(t => t.status !== 'Erledigt' && t.due && t.due <= todayISO);
       const k = document.getElementById('k-todo');
@@ -298,7 +299,9 @@ a.orow:hover{background:#FAFBFC}
   document.getElementById('t-filter').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    const scope = b.dataset.v === 'vergeben' ? 'vergeben' : 'ich';
     todoList.setFilter(b.dataset.v === 'due' ? isDue : isOpen);
+    if (scope !== todoScope) { todoScope = scope; todoList.setScope(scope); }
   });
 
   /* Angebote */

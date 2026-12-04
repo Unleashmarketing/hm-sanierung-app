@@ -9,6 +9,7 @@
     list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
     box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8"/>',
     bath:'<path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z M6 12V6a2 2 0 0 1 4 0"/>',
+    bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8 M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     gear:'<path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/>'
   };
   var svg = function(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>'; };
@@ -27,6 +28,8 @@
     '</nav>' +
     '<div class="hn-right">' +
       '<button class="hn-ask" type="button" id="hn-ask" aria-haspopup="dialog">' + svg('spark') + '<span>Assistent</span></button>' +
+      '<div class="hn-bell" id="hn-bell"><button class="hn-bell-btn" type="button" id="hn-bell-btn" aria-haspopup="true" aria-expanded="false" aria-label="Benachrichtigungen" title="Benachrichtigungen">' + svg('bell') + '<i id="hn-bell-n" hidden></i></button>' +
+        '<div class="hn-bell-pop" role="region" aria-label="Benachrichtigungen"><div class="hn-bell-h"><b>Neuigkeiten</b><button type="button" id="hn-bell-all">Alle gelesen</button></div><div class="hn-bell-list" id="hn-bell-list"><p class="hn-bell-empty">Wird geladen …</p></div></div></div>' +
       '<div class="hn-user" id="hn-user"><button class="hn-av" type="button" id="hn-av" aria-haspopup="true" aria-expanded="false" title="Konto">·</button>' +
         '<div class="hn-menu" role="menu"><div class="who">Angemeldet als<b id="hn-name">…</b></div>' +
         '<button type="button" data-install hidden>Als App installieren</button>' +
@@ -81,6 +84,60 @@
     document.getElementById('hn-name').textContent = r.user;
     av.textContent = r.user.trim().split(/\s+/).map(function(w){ return w[0]; }).slice(0, 2).join('').toUpperCase();
   }).catch(function(){});
+
+  // Glocke: Benachrichtigungen (Aufgaben, Kommentare, Erledigt, neue Anfragen, Ben-Berichte)
+  (function(){
+    var bell = document.getElementById('hn-bell'), btn = document.getElementById('hn-bell-btn'), badge = document.getElementById('hn-bell-n'), list = document.getElementById('hn-bell-list');
+    var items = [], lastUnread = -1;
+    var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+    var ICON = {aufgabe:'📋', kommentar:'💬', erledigt:'✅', auftrag:'📥', ben:'🤖'};
+    function ago(ts){
+      var d = new Date(String(ts).replace(' ', 'T') + 'Z'), m = Math.round((Date.now() - d) / 60000);
+      if (m < 1) return 'gerade eben'; if (m < 60) return 'vor ' + m + ' Min.';
+      var h = Math.round(m / 60); if (h < 24) return 'vor ' + h + ' Std.';
+      var t = Math.round(h / 24); return t === 1 ? 'gestern' : t < 7 ? 'vor ' + t + ' Tagen' : d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'});
+    }
+    function render(){
+      list.innerHTML = items.length ? items.map(function(n){
+        return '<a class="hn-bell-it' + (n.read_at ? '' : ' new') + '" href="' + esc(n.link || '/') + '" data-id="' + esc(n.id) + '"><span class="ic" aria-hidden="true">' + (ICON[n.kind] || '•') + '</span><span class="tx">' + esc(n.text) + '<small>' + esc(ago(n.created_at)) + '</small></span></a>';
+      }).join('') : '<p class="hn-bell-empty">Keine Benachrichtigungen.</p>';
+    }
+    function setCount(n){
+      badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n);
+      btn.setAttribute('aria-label', n ? n + ' neue Benachrichtigungen' : 'Benachrichtigungen');
+      if (lastUnread >= 0 && n > lastUnread){ btn.classList.remove('ring'); void btn.offsetWidth; btn.classList.add('ring'); }
+      lastUnread = n;
+    }
+    function load(){
+      return fetch('/api/benachrichtigungen', {credentials:'same-origin'}).then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if (!j) return; items = j.eintraege || []; setCount(j.ungelesen || 0); render(); }).catch(function(){});
+    }
+    function markRead(body){ return fetch('/api/benachrichtigungen/gelesen', {method:'POST', credentials:'same-origin', headers:{'content-type':'application/json'}, body: JSON.stringify(body)}).catch(function(){}); }
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var o = !bell.classList.contains('open');
+      bell.classList.toggle('open', o); btn.setAttribute('aria-expanded', String(o));
+      if (o) load();
+    });
+    document.addEventListener('click', function(e){ if (!bell.contains(e.target)){ bell.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && bell.classList.contains('open')){ bell.classList.remove('open'); btn.focus(); } });
+    document.getElementById('hn-bell-all').addEventListener('click', function(){
+      items.forEach(function(n){ n.read_at = n.read_at || 'jetzt'; }); setCount(0); render(); markRead({alle:true});
+    });
+    list.addEventListener('click', function(e){
+      var a = e.target.closest('.hn-bell-it'); if (!a) return;
+      var n = items.find(function(x){ return x.id === a.dataset.id; });
+      if (n && !n.read_at){
+        e.preventDefault(); n.read_at = 'jetzt';
+        var href = a.getAttribute('href');
+        markRead({ids:[n.id]}).then(function(){ location.href = href; });
+      }
+    });
+    load();
+    setInterval(function(){ if (document.visibilityState === 'visible') load(); }, 60000);
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') load(); });
+    window.addEventListener('hm:changed', function(){ setTimeout(load, 800); });
+  })();
 
   // Assistent: öffnet überall ein Fenster über der Seite (kein Seitenwechsel).
   var sc = document.createElement('script'); sc.src = '/assistant.js'; document.head.appendChild(sc);

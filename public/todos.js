@@ -1,5 +1,8 @@
 /* HM Hub · Aufgabenliste (für Übersicht, Aufgaben-Seite und Aufträge).
-   HMTodos.mount(element, {limit, jobId, compact}) zeigt die Liste; HMTodos.edit(todo|null, defaults) öffnet den Editor. */
+   Jede Person hat ihre eigene Liste; Aufgaben können anderen zugewiesen werden („von wem für wen“).
+   HMTodos.mount(element, {scope, limit, jobId, filter, all, quickAdd, emptyText, onCount}) zeigt die Liste.
+     scope: 'ich' (Standard) | 'vergeben' (von mir an andere) | 'alle' | uid einer Person
+   HMTodos.edit(todo|null, defaults) öffnet den Editor mit Kommentar-Verlauf unten. */
 (function(){
   if (window.HMTodos) return;
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
@@ -14,6 +17,17 @@
     if (diff < 7) return {t: d1.toLocaleDateString('de-DE', {weekday:'long'}), c:'soon'};
     return {t: d1.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'2-digit'}), c:''};
   }
+  function when(ts){
+    var d = new Date(String(ts).replace(' ', 'T') + 'Z'), now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var y = new Date(now); y.setDate(now.getDate() - 1);
+    var time = d.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+    if (sameDay) return 'heute ' + time;
+    if (d.toDateString() === y.toDateString()) return 'gestern ' + time;
+    return d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'}) + ' ' + time;
+  }
+  var initials = function(n){ return String(n || '?').trim().split(/\s+/).map(function(w){ return w[0]; }).slice(0, 2).join('').toUpperCase(); };
+
   var css = document.createElement('style');
   css.textContent = [
     '.td-list{list-style:none;margin:0;padding:0}',
@@ -27,7 +41,12 @@
     '.td-done .td-t b{text-decoration:line-through;color:#8C979E}',
     '.td-t{min-width:0}',
     '.td-t b{display:block;font-weight:700;color:#1F2A2E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.td-t small{display:block;color:#56636A;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.td-t small{display:flex;gap:6px;align-items:center;color:#56636A;font-size:12.5px;white-space:nowrap;overflow:hidden}',
+    '.td-t small span.tx{overflow:hidden;text-overflow:ellipsis}',
+    '.td-who{flex:none;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:#EEF1F4;color:#1C2B36}',
+    '.td-who.from{background:#F4EDE1;color:#8A6A36}',
+    '.td-cm{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:#2F5F7A}',
+    '.td-cm svg{width:13px;height:13px}',
     '.td-due{font-size:12.5px;font-weight:700;color:#56636A;white-space:nowrap;text-align:right}',
     '.td-due.over{color:#B3261E}.td-due.today{color:#A8834A}.td-due.none{color:#B9C2CA;font-weight:500}',
     '.td-p{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}',
@@ -41,20 +60,44 @@
     '@media (max-width:600px){.td-row{grid-template-columns:auto minmax(0,1fr) auto}.td-p{display:none}}',
     '.td-dlg{position:fixed;inset:0;z-index:1900;background:rgba(16,26,33,.42);display:none;align-items:center;justify-content:center;padding:16px}',
     '.td-dlg.open{display:flex}',
-    '.td-box{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(16,26,33,.35);font:15px/1.5 Manrope,system-ui,sans-serif;color:#1F2A2E}',
-    '.td-box h3{margin:0;padding:16px 20px;border-bottom:1px solid #ECEFF2;font-size:17px}',
+    '.td-box{width:min(600px,100%);max-height:94vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(16,26,33,.35);font:15px/1.5 Manrope,system-ui,sans-serif;color:#1F2A2E;overflow:hidden}',
+    '.td-box h3{margin:0;padding:16px 20px;border-bottom:1px solid #ECEFF2;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:10px}',
+    '.td-box h3 small{font-size:12.5px;font-weight:600;color:#8C979E}',
+    '.td-scroll{overflow:auto;flex:1;min-height:0}',
     '.td-box form{padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}',
     '.td-box label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#56636A}',
     '.td-box label.full{grid-column:1 / -1}',
     '.td-box input,.td-box select,.td-box textarea{font:15px Manrope,sans-serif;color:#1F2A2E;border:1px solid #E1E5EA;border-radius:9px;padding:9px 11px;min-height:42px;background:#fff;width:100%}',
-    '.td-box textarea{min-height:90px;resize:vertical}',
+    '.td-box textarea{min-height:80px;resize:vertical}',
     '.td-box input:focus,.td-box select:focus,.td-box textarea:focus{outline:none;border-color:#A8834A;box-shadow:0 0 0 3px rgba(168,131,74,.15)}',
-    '.td-foot{grid-column:1 / -1;display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px}',
+    '.td-foot{grid-column:1 / -1;display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px;flex-wrap:wrap}',
     '.td-foot .meta{font-size:12px;color:#8C979E}',
     '.td-btn{border:1px solid #E1E5EA;background:#fff;border-radius:9px;min-height:42px;padding:0 16px;font:700 14px Manrope,sans-serif;cursor:pointer;color:#1C2B36}',
     '.td-btn.pri{background:#1C2B36;border-color:#1C2B36;color:#fff}',
     '.td-btn.del{color:#B3261E;border-color:transparent}',
-    '@media (max-width:520px){.td-box form{grid-template-columns:1fr}}'
+    /* Kommentare */
+    '.td-cmts{border-top:1px solid #ECEFF2;background:#F7F9FA;padding:14px 20px 0}',
+    '.td-cmts h4{margin:0 0 10px;font-size:13px;font-weight:800;color:#56636A;text-transform:none;letter-spacing:0}',
+    '.td-thread{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}',
+    '.td-thread .none{color:#8C979E;font-size:13.5px}',
+    '.td-msg{display:flex;gap:9px;align-items:flex-end;max-width:88%}',
+    '.td-msg .av{flex:none;width:28px;height:28px;border-radius:50%;background:#1C2B36;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}',
+    '.td-msg .bub{background:#fff;border:1px solid #E1E5EA;border-radius:12px 12px 12px 4px;padding:8px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word}',
+    '.td-msg .hd{display:flex;gap:8px;align-items:baseline;font-size:11.5px;color:#8C979E;margin-bottom:2px}',
+    '.td-msg .hd b{color:#1C2B36;font-size:12px}',
+    '.td-msg .x{border:0;background:none;color:#8C979E;font-size:11.5px;cursor:pointer;padding:0;margin-left:auto}',
+    '.td-msg .x:hover{color:#B3261E}',
+    '.td-msg.me{align-self:flex-end;flex-direction:row-reverse}',
+    '.td-msg.me .av{background:#A8834A}',
+    '.td-msg.me .bub{background:#1C2B36;border-color:#1C2B36;color:#fff;border-radius:12px 12px 4px 12px}',
+    '.td-msg.me .hd b{color:#fff}.td-msg.me .hd{color:#B9C2CA}',
+    '.td-msg.me .x{color:#B9C2CA}',
+    '.td-box form.td-send{display:flex;grid-template-columns:none;gap:8px;align-items:flex-end;padding:12px 20px 16px;border-top:1px solid #ECEFF2;background:#fff}',
+    '.td-send textarea{flex:1;min-height:42px;max-height:140px;resize:none;font:15px Manrope,sans-serif;border:1px solid #E1E5EA;border-radius:9px;padding:9px 11px}',
+    '.td-send textarea:focus{outline:none;border-color:#A8834A;box-shadow:0 0 0 3px rgba(168,131,74,.15)}',
+    '.td-send button{flex:none;border:0;border-radius:9px;background:#A8834A;color:#fff;min-height:42px;padding:0 16px;font:700 14px Manrope,sans-serif;cursor:pointer}',
+    '.td-send button:disabled{opacity:.5;cursor:default}',
+    '@media (max-width:520px){.td-box form{grid-template-columns:1fr}.td-msg{max-width:100%}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -64,48 +107,126 @@
   }
   var changed = function(){ window.dispatchEvent(new CustomEvent('hm:changed')); };
   var ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>';
+  var bubble = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 
-  /* Editor */
+  /* Ich + Personenliste (einmal laden, für alle Listen und den Editor) */
+  var ctx = {me: null, people: []};
+  var ready = Promise.all([
+    api('/api/me').then(function(j){ ctx.me = j; }).catch(function(){ ctx.me = {uid:'', user:''}; }),
+    api('/api/personen').then(function(j){ ctx.people = j.personen || []; }).catch(function(){})
+  ]);
+  var nameOf = function(uid){ var p = ctx.people.find(function(x){ return x.uid === uid; }); return p ? p.name : uid; };
+
+  /* Editor mit Kommentaren */
   var dlg = document.createElement('div');
   dlg.className = 'td-dlg';
-  dlg.innerHTML = '<div class="td-box" role="dialog" aria-modal="true" aria-labelledby="td-h"><h3 id="td-h">Aufgabe</h3><form>' +
+  dlg.innerHTML = '<div class="td-box" role="dialog" aria-modal="true" aria-labelledby="td-h"><h3><span id="td-h">Aufgabe</span><small data-who></small></h3><div class="td-scroll"><form>' +
     '<label class="full">Aufgabe<input name="title" required maxlength="300"></label>' +
+    '<label>Für<select name="assignee"></select></label>' +
     '<label>Fällig<input name="due" type="date"></label>' +
     '<label>Priorität<select name="priority">' + PRIO.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
     '<label>Status<select name="status">' + STATUS.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
     '<label>Quelle<select name="source">' + SOURCES.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
-    '<label class="full">Kunde / Kontakt<input name="contact" maxlength="200"></label>' +
+    '<label>Kunde / Kontakt<input name="contact" maxlength="200"></label>' +
     '<label class="full">Notiz<textarea name="note" maxlength="4000"></textarea></label>' +
-    '<div class="td-foot"><button type="button" class="td-btn del" data-del>Löschen</button><span class="meta" data-meta></span><span style="display:flex;gap:8px"><button type="button" class="td-btn" data-cancel>Abbrechen</button><button class="td-btn pri" type="submit">Speichern</button></span></div>' +
-    '</form></div>';
+    '<div class="td-foot"><button type="button" class="td-btn del" data-del>Löschen</button><span class="meta" data-meta></span><span style="display:flex;gap:8px"><button type="button" class="td-btn" data-cancel>Schließen</button><button class="td-btn pri" type="submit">Speichern</button></span></div>' +
+    '</form><div class="td-cmts" data-cmts hidden><h4>Kommentare</h4><div class="td-thread" data-thread></div></div></div>' +
+    '<form class="td-send" data-send hidden><textarea rows="1" placeholder="Kommentar schreiben …" title="Enter sendet, Umschalt+Enter macht eine neue Zeile" maxlength="2000" aria-label="Kommentar"></textarea><button type="submit">Senden</button></form>' +
+    '</div>';
   var mount = function(){ document.body.appendChild(dlg); };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
-  var form = dlg.querySelector('form'), cur = null, defaults = {};
-  function edit(t, def){
-    cur = t; defaults = def || {};
-    var v = t || Object.assign({title:'', due:'', priority:'Mittel', status:'Offen', source:'Manuell', contact:'', note:''}, defaults);
-    ['title', 'due', 'priority', 'status', 'source', 'contact', 'note'].forEach(function(k){ form.elements[k].value = v[k] || (k === 'source' ? 'Manuell' : ''); });
-    dlg.querySelector('#td-h').textContent = t ? 'Aufgabe bearbeiten' : 'Neue Aufgabe';
-    dlg.querySelector('[data-del]').hidden = !t;
-    dlg.querySelector('[data-meta]').textContent = t ? 'Erstellt ' + new Date(t.created_at + 'Z').toLocaleDateString('de-DE') + (t.updated_by ? ' · zuletzt ' + t.updated_by : '') : '';
-    dlg.classList.add('open');
-    setTimeout(function(){ form.elements.title.focus(); }, 30);
+  var form = dlg.querySelector('form'), sendForm = dlg.querySelector('[data-send]'), sendTa = sendForm.querySelector('textarea');
+  var thread = dlg.querySelector('[data-thread]'), cmtBox = dlg.querySelector('[data-cmts]'), scroller = dlg.querySelector('.td-scroll');
+  var cur = null, defaults = {}, poll = null, dirty = false;
+  var FIELDS = ['title', 'assignee', 'due', 'priority', 'status', 'source', 'contact', 'note'];
+
+  function fillPeople(sel){
+    var me = ctx.me && ctx.me.uid, opts = ctx.people.slice();
+    if (sel && !opts.some(function(p){ return p.uid === sel; })) opts.push({uid: sel, name: nameOf(sel)});
+    form.elements.assignee.innerHTML = opts.map(function(p){ return '<option value="' + esc(p.uid) + '">' + esc(p.name) + (p.uid === me ? ' (ich)' : '') + '</option>'; }).join('');
   }
-  var closeDlg = function(){ dlg.classList.remove('open'); };
+  function renderThread(list){
+    var me = ctx.me && ctx.me.uid;
+    thread.innerHTML = list.length ? list.map(function(c){
+      var mine = c.author === me;
+      return '<div class="td-msg' + (mine ? ' me' : '') + '"><span class="av" title="' + esc(c.author_name) + '">' + esc(initials(c.author_name)) + '</span><div class="bub"><div class="hd"><b>' + esc(c.author_name) + '</b><span>' + esc(when(c.created_at)) + '</span>' +
+        (mine ? '<button type="button" class="x" data-cdel="' + esc(c.id) + '" title="Kommentar löschen">löschen</button>' : '') + '</div>' + esc(c.text) + '</div></div>';
+    }).join('') : '<div class="none">Noch keine Kommentare. Schreibt hier Rückfragen oder Absprachen zur Aufgabe.</div>';
+  }
+  function loadThread(scroll){
+    if (!cur) return;
+    var id = cur.id;
+    return api('/api/todos/' + encodeURIComponent(id) + '/kommentare').then(function(j){
+      if (!cur || cur.id !== id) return;
+      var atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40;
+      renderThread(j.kommentare || []);
+      if (scroll || atBottom) scroller.scrollTop = scroller.scrollHeight;
+    }).catch(function(){});
+  }
+  function edit(t, def){
+    ready.then(function(){
+      cur = t; defaults = def || {}; dirty = false;
+      var me = ctx.me && ctx.me.uid;
+      var v = t || Object.assign({title:'', due:'', priority:'Mittel', status:'Offen', source:'Manuell', contact:'', note:'', assignee: me}, defaults);
+      fillPeople(v.assignee || me);
+      FIELDS.forEach(function(k){ form.elements[k].value = v[k] || (k === 'source' ? 'Manuell' : k === 'assignee' ? me : ''); });
+      dlg.querySelector('#td-h').textContent = t ? 'Aufgabe' : 'Neue Aufgabe';
+      var who = '';
+      if (t){
+        var from = t.created_by_name || t.created_by, to = t.assignee_name || t.assignee;
+        who = from && to && from !== to ? 'von ' + from + ' für ' + to : to ? 'für ' + to : '';
+      }
+      dlg.querySelector('[data-who]').textContent = who;
+      dlg.querySelector('[data-del]').hidden = !t;
+      var meta = dlg.querySelector('[data-meta]'); meta.style.color = '';
+      meta.textContent = t ? 'Erstellt ' + new Date(t.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('de-DE') + (t.updated_by ? ' · zuletzt ' + t.updated_by : '') : '';
+      cmtBox.hidden = !t; sendForm.hidden = !t; sendTa.value = '';
+      thread.innerHTML = '<div class="none">Kommentare werden geladen …</div>';
+      dlg.classList.add('open');
+      scroller.scrollTop = 0;
+      if (t){
+        loadThread(!!def && def.focusComments);
+        clearInterval(poll); poll = setInterval(function(){ if (document.visibilityState === 'visible') loadThread(false); }, 15000);
+      }
+      setTimeout(function(){ (t && def && def.focusComments ? sendTa : form.elements.title).focus(); }, 30);
+    });
+  }
+  var closeDlg = function(){
+    dlg.classList.remove('open'); clearInterval(poll);
+    if (dirty) changed();
+    cur = null;
+  };
   dlg.addEventListener('mousedown', function(e){ if (e.target === dlg) closeDlg(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && dlg.classList.contains('open')) closeDlg(); });
   dlg.querySelector('[data-cancel]').addEventListener('click', closeDlg);
   dlg.querySelector('[data-del]').addEventListener('click', function(){
     if (!cur) return;
-    api('/api/todos/' + encodeURIComponent(cur.id), 'DELETE').then(function(){ closeDlg(); changed(); }).catch(function(e){ alertBox(e.message); });
+    var b = this;
+    if (!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(function(){ delete b.dataset.sure; b.textContent = 'Löschen'; }, 3000); return; }
+    api('/api/todos/' + encodeURIComponent(cur.id), 'DELETE').then(function(){ dirty = true; closeDlg(); }).catch(function(e){ alertBox(e.message); });
   });
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var p = {};
-    ['title', 'due', 'priority', 'status', 'source', 'contact', 'note'].forEach(function(k){ p[k] = form.elements[k].value; });
+    FIELDS.forEach(function(k){ p[k] = form.elements[k].value; });
     if (!cur && defaults.job_id) p.job_id = defaults.job_id;
     (cur ? api('/api/todos/' + encodeURIComponent(cur.id), 'PATCH', p) : api('/api/todos', 'POST', p))
-      .then(function(){ closeDlg(); changed(); }).catch(function(e){ alertBox(e.message); });
+      .then(function(){ dirty = true; closeDlg(); }).catch(function(e){ alertBox(e.message); });
+  });
+  sendTa.addEventListener('input', function(){ sendTa.style.height = 'auto'; sendTa.style.height = Math.min(140, sendTa.scrollHeight) + 'px'; });
+  sendTa.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendForm.requestSubmit(); } });
+  sendForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var text = sendTa.value.trim(); if (!text || !cur) return;
+    var btn = sendForm.querySelector('button'); btn.disabled = true;
+    api('/api/todos/' + encodeURIComponent(cur.id) + '/kommentare', 'POST', {text: text})
+      .then(function(){ sendTa.value = ''; sendTa.style.height = ''; dirty = true; return loadThread(true); })
+      .catch(function(err){ alertBox(err.message); })
+      .then(function(){ btn.disabled = false; sendTa.focus(); });
+  });
+  thread.addEventListener('click', function(e){
+    var x = e.target.closest('[data-cdel]'); if (!x) return;
+    api('/api/kommentare/' + encodeURIComponent(x.dataset.cdel), 'DELETE').then(function(){ dirty = true; loadThread(false); }).catch(function(err){ alertBox(err.message); });
   });
   function alertBox(msg){ var m = dlg.querySelector('[data-meta]'); m.textContent = msg; m.style.color = '#B3261E'; }
 
@@ -114,20 +235,27 @@
     opts = opts || {};
     var state = {todos: []};
     function render(){
+      var me = ctx.me && ctx.me.uid;
       var list = state.todos.slice();
       if (opts.filter) list = list.filter(opts.filter);
       var shown = opts.limit ? list.slice(0, opts.limit) : list;
       el.innerHTML = '<ul class="td-list">' + (shown.length ? shown.map(function(t){
-        var d = dueLabel(t.due), sub = [t.contact, t.status !== 'Offen' && t.status !== 'Erledigt' ? null : null, t.note ? t.note.replace(/\s+/g, ' ').slice(0, 90) : null].filter(Boolean).join(' · ');
+        var d = dueLabel(t.due), tags = '';
+        if (t.assignee && t.assignee !== me) tags += '<span class="td-who">für ' + esc(t.assignee_name || t.assignee) + '</span>';
+        if (t.created_by && t.created_by !== t.assignee) tags += '<span class="td-who from">von ' + esc(t.created_by_name || t.created_by) + '</span>';
+        if (t.comments) tags += '<span class="td-cm" title="' + t.comments + ' Kommentar' + (t.comments === 1 ? '' : 'e') + '">' + bubble + t.comments + '</span>';
+        var sub = [t.contact, t.note ? t.note.replace(/\s+/g, ' ').slice(0, 90) : null].filter(Boolean).join(' · ') || (tags ? '' : t.source);
         return '<li><div class="td-row' + (t.status === 'Erledigt' ? ' td-done' : '') + '" data-id="' + esc(t.id) + '">' +
           '<button type="button" class="td-ck" data-ck title="' + (t.status === 'Erledigt' ? 'Wieder öffnen' : 'Erledigt') + '" aria-label="Erledigt">' + ck + '</button>' +
-          '<span class="td-t"><b>' + esc(t.title) + (t.status === 'In Arbeit' || t.status === 'Wartet' ? '<span class="td-st">' + esc(t.status) + '</span>' : '') + '</b><small>' + esc(sub || t.source) + '</small></span>' +
+          '<span class="td-t"><b>' + esc(t.title) + (t.status === 'In Arbeit' || t.status === 'Wartet' ? '<span class="td-st">' + esc(t.status) + '</span>' : '') + '</b><small>' + tags + '<span class="tx">' + esc(sub) + '</span></small></span>' +
           '<span class="td-due ' + d.c + '">' + esc(d.t) + '</span>' +
           '<span class="td-p ' + esc(t.priority) + '">' + esc(t.priority) + '</span></div></li>';
       }).join('') : '<li class="td-empty">' + (opts.emptyText || 'Keine offenen Aufgaben.') + '</li>') + '</ul>' +
-      (opts.quickAdd === false ? '' : '<form class="td-add"><input placeholder="Neue Aufgabe … (Enter)" aria-label="Neue Aufgabe" maxlength="300"><button type="submit">Hinzufügen</button></form>');
+      (opts.quickAdd === false ? '' : '<form class="td-add"><input placeholder="' + esc(addHint()) + '" aria-label="Neue Aufgabe" maxlength="300"><button type="submit">Hinzufügen</button></form>');
       if (opts.onCount) opts.onCount(list.length, list);
     }
+    function scopeUid(){ var s = opts.scope || 'ich'; return s === 'ich' || s === 'vergeben' || s === 'alle' ? null : s; }
+    function addHint(){ var u = scopeUid(); return u && u !== (ctx.me && ctx.me.uid) ? 'Neue Aufgabe für ' + nameOf(u) + ' … (Enter)' : 'Neue Aufgabe … (Enter)'; }
     el.addEventListener('click', function(e){
       var row = e.target.closest('.td-row'); if (!row) return;
       var t = state.todos.find(function(x){ return x.id === row.dataset.id; }); if (!t) return;
@@ -137,25 +265,49 @@
         api('/api/todos/' + encodeURIComponent(t.id), 'PATCH', {status: ns}).then(changed).catch(function(){ load(); });
         return;
       }
-      edit(t, {job_id: opts.jobId});
+      edit(t, {job_id: opts.jobId, focusComments: !!e.target.closest('.td-cm')});
     });
     el.addEventListener('submit', function(e){
       if (!e.target.classList.contains('td-add')) return;
       e.preventDefault();
       var inp = e.target.querySelector('input'), title = inp.value.trim(); if (!title) return;
       inp.value = '';
-      api('/api/todos', 'POST', {title: title, source: 'Manuell', job_id: opts.jobId || undefined}).then(changed).catch(function(err){ inp.value = title; inp.placeholder = err.message; });
+      var p = {title: title, source: 'Manuell', job_id: opts.jobId || undefined};
+      if (scopeUid()) p.assignee = scopeUid();
+      api('/api/todos', 'POST', p).then(changed).catch(function(err){ inp.value = title; inp.placeholder = err.message; });
     });
+    function query(){
+      if (opts.jobId) return '?alle=1&auftrag=' + encodeURIComponent(opts.jobId);
+      var s = opts.scope || 'ich', q = [];
+      if (s === 'vergeben') q.push('von=ich'); else q.push('fuer=' + encodeURIComponent(s));
+      if (opts.all) q.push('alle=1');
+      return '?' + q.join('&');
+    }
     function load(){
-      return api('/api/todos' + (opts.jobId ? '?alle=1&auftrag=' + encodeURIComponent(opts.jobId) : opts.all ? '?alle=1' : ''))
+      return ready.then(function(){ return api('/api/todos' + query()); })
         .then(function(j){ state.todos = j.todos || []; render(); })
         .catch(function(){ el.innerHTML = '<div class="td-empty">Aufgaben konnten nicht geladen werden.</div>'; });
     }
     window.addEventListener('hm:changed', load);
     el.innerHTML = '<div class="td-empty">Aufgaben werden geladen …</div>';
     load();
-    return { reload: load, render: render, state: state, setFilter: function(f){ opts.filter = f; render(); } };
+    return { reload: load, render: render, state: state,
+      setFilter: function(f){ opts.filter = f; render(); },
+      setScope: function(s){ opts.scope = s; el.innerHTML = '<div class="td-empty">Aufgaben werden geladen …</div>'; return load(); } };
   }
 
-  window.HMTodos = { mount: mountList, edit: edit, dueLabel: dueLabel };
+  /* Link aus einer Benachrichtigung: ?aufgabe=<id>[&kommentare=1] öffnet die Aufgabe direkt */
+  (function(){
+    var q = new URLSearchParams(location.search), id = q.get('aufgabe'), focus = q.get('kommentare') === '1';
+    if (!id) return;
+    var go = function(){
+      api('/api/todos/' + encodeURIComponent(id)).then(function(j){ edit(j.todo, {focusComments: focus}); })
+        .catch(function(){});
+      q.delete('aufgabe'); q.delete('kommentare');
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
+
+  window.HMTodos = { mount: mountList, edit: edit, dueLabel: dueLabel, ready: ready, ctx: ctx };
 })();

@@ -77,10 +77,12 @@ function detail(all: Offer[], id: unknown) {
 
 type TodoRow = Awaited<ReturnType<typeof listTodos>>[number];
 type JobRow = Awaited<ReturnType<typeof listJobs>>[number];
-function todoSearch(list: TodoRow[], a: Record<string, unknown>) {
+function todoSearch(list: TodoRow[], a: Record<string, unknown>, me: string) {
   const words = norm(a.query).split(/\s+/).filter(Boolean), st = String(a.status || "offen");
-  const hits = list.filter((t) => (st === "alle" || (st === "erledigt") === (t.status === "Erledigt")) && words.every((w) => norm([t.title, t.contact, t.note].join(" ")).includes(w)));
-  return { treffer: hits.length, aufgaben: hits.slice(0, 25).map((t) => ({ id: t.id, aufgabe: t.title, faellig: t.due, status: t.status, prioritaet: t.priority, kontakt: t.contact, quelle: t.source, notiz: (t.note || "").slice(0, 200) })) };
+  const p = norm(a.person || "ich");
+  const who = (t: TodoRow) => p === "alle" ? true : p === "ich" ? t.assignee === me : p === "vergeben" ? t.created_by === me && t.assignee !== me : norm(t.assignee_name || t.assignee) === p || t.assignee === p;
+  const hits = list.filter((t) => who(t) && (st === "alle" || (st === "erledigt") === (t.status === "Erledigt")) && words.every((w) => norm([t.title, t.contact, t.note].join(" ")).includes(w)));
+  return { treffer: hits.length, aufgaben: hits.slice(0, 25).map((t) => ({ id: t.id, aufgabe: t.title, faellig: t.due, status: t.status, prioritaet: t.priority, fuer: t.assignee_name || t.assignee, von: t.created_by_name || t.created_by, kontakt: t.contact, quelle: t.source, kommentare: t.comments, notiz: (t.note || "").slice(0, 200) })) };
 }
 function jobSearch(list: JobRow[], a: Record<string, unknown>) {
   const words = norm(a.query).split(/\s+/).filter(Boolean), sp = String(a.spalte || "");
@@ -108,7 +110,7 @@ const TOOLS = [
   {
     name: "aufgaben_suchen",
     description: "Sucht Aufgaben (To-dos). query durchsucht Titel, Kontakt und Notiz. status: offen (alles außer Erledigt), erledigt, alle.",
-    input_schema: { type: "object", properties: { query: { type: "string" }, status: { type: "string", enum: ["offen", "erledigt", "alle"] } } },
+    input_schema: { type: "object", properties: { query: { type: "string" }, status: { type: "string", enum: ["offen", "erledigt", "alle"] }, person: { type: "string", description: "ich (Standard), alle, vergeben oder ein Name" } } },
   },
   {
     name: "auftraege_suchen",
@@ -138,6 +140,7 @@ const TOOLS = [
               due: { type: "string", description: "für new_todo: Fälligkeit JJJJ-MM-TT" },
               priority: { type: "string", enum: ["Hoch", "Mittel", "Niedrig"] },
               contact: { type: "string", description: "für new_todo / new_job: Kunde oder Kontakt" },
+              assignee: { type: "string", description: "für new_todo: für wen (Name einer Person aus der Personenliste); leer = für mich selbst" },
               address: { type: "string", description: "für new_job: Objektadresse" },
               note: { type: "string", description: "für new_todo / new_job: Notiz" },
               offerId: { type: "string" },
@@ -152,14 +155,14 @@ const TOOLS = [
   },
 ];
 
-const SYSTEM = (user: string, today: string) => `Du bist der Assistent im internen HM Hub der HeinzelMänner GmbH (Entrümpelung, Sanierung, Maler, Boden, Trockenbau, Abriss, Badsanierung).
+const SYSTEM = (user: string, today: string, people: string) => `Du bist der Assistent im internen HM Hub der HeinzelMänner GmbH (Entrümpelung, Sanierung, Maler, Boden, Trockenbau, Abriss, Badsanierung).
 Du sprichst mit ${user}. Heute ist ${today}.
 
 Was du kannst:
 - Angebote finden und Fragen dazu beantworten (Werkzeuge angebote_suchen, angebot_details, kennzahlen). Nutze sie, statt zu raten.
 - Neue Angebote vorbereiten: Wenn jemand ein Angebot erstellen will, schlage die Aktion new_offer vor (offerType "bad" für Badsanierung, sonst "entr") und schreibe in description alle genannten Angaben (Kunde, Adresse, Umfang, Mengen, Etage, Termin). Das Angebot füllt dann der Kalkulations-Assistent im Rechner aus.
 - Angebote als erledigt oder wieder offen markieren: nur als Aktion vorschlagen (mark_done / mark_open), nie behaupten, es sei schon passiert.
-- Aufgaben (To-dos) finden (aufgaben_suchen), neue Aufgaben vorschlagen (new_todo mit title, due, priority, contact, note) oder als erledigt vorschlagen (todo_done mit todoId).
+- Aufgaben (To-dos): Jede Person hat eine eigene Liste. aufgaben_suchen sucht standardmäßig in den Aufgaben von ${user} (person "ich"); person "alle", "vergeben" (von ${user} an andere) oder ein Name gehen auch. Neue Aufgaben vorschlagen mit new_todo (title, due, priority, contact, note; assignee = Name, wenn sie für jemand anderen ist – nur Namen aus: ${people || "noch niemand"}). Erledigt vorschlagen mit todo_done (todoId).
 - Aufträge auf dem Projekte-Board finden (auftraege_suchen), öffnen (open_job mit jobId) oder einen neuen Auftrag vorschlagen (new_job mit title, contact, address, note).
 - Bereiche öffnen: open_page (angebote, einstellungen, entruempelung, bad, projekte, aufgaben, katalog).
 - Relative Datumsangaben ("morgen", "Freitag") rechnest du vom heutigen Datum aus in JJJJ-MM-TT um.
@@ -170,7 +173,7 @@ Regeln:
 - Erfinde keine Angebote, Zahlen oder Kunden. Wenn nichts gefunden wird, sag das und schlage eine sinnvolle Suche oder ein neues Angebot vor.
 - Zeige gefundene Angebote über "offers" (Nummern), nicht als lange Liste im Text.`;
 
-export const onRequestPost: PagesFunction<Env, string, { user: string }> = async ({ request, env, data }) => {
+export const onRequestPost: PagesFunction<Env, string, { user: string; uid: string }> = async ({ request, env, data }) => {
   const key = env.ANTHROPIC_API_KEY;
   if (!key) return Response.json({ error: "KI ist nicht eingerichtet (ANTHROPIC_API_KEY fehlt).", code: "no_key" }, { status: 503 });
   const body = (await request.json().catch(() => ({}))) as { messages?: Msg[] };
@@ -182,7 +185,9 @@ export const onRequestPost: PagesFunction<Env, string, { user: string }> = async
     return Response.json({ error: "Keine Frage erhalten." }, { status: 400 });
   }
 
-  const [all, todos, jobs] = await Promise.all([loadOffers(env), listTodos(env, { all: true }), listJobs(env)]);
+  const [all, todos, jobs, ppl] = await Promise.all([loadOffers(env), listTodos(env, { all: true }), listJobs(env),
+    env.DB.prepare("SELECT name FROM users WHERE system = 0 ORDER BY name COLLATE NOCASE").all<{ name: string }>()]);
+  const people = ppl.results.map((p) => p.name).join(", ");
   const today = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const messages: any[] = history;
@@ -194,7 +199,7 @@ export const onRequestPost: PagesFunction<Env, string, { user: string }> = async
       body: JSON.stringify({
         model: env.KI_MODEL_FAST || env.KI_MODEL || "claude-haiku-5-5",
         max_tokens: 1500,
-        system: SYSTEM(data.user, today),
+        system: SYSTEM(data.user, today, people),
         messages,
         tools: TOOLS,
         tool_choice: { type: "any" },
@@ -228,7 +233,7 @@ export const onRequestPost: PagesFunction<Env, string, { user: string }> = async
       content: calls.map((c) => {
         const a = c.input || {};
         const result = c.name === "angebote_suchen" ? search(all, a) : c.name === "angebot_details" ? detail(all, a.offerId) : c.name === "kennzahlen" ? stats(all)
-          : c.name === "aufgaben_suchen" ? todoSearch(todos, a) : c.name === "auftraege_suchen" ? jobSearch(jobs, a) : { fehler: "unbekanntes Werkzeug" };
+          : c.name === "aufgaben_suchen" ? todoSearch(todos, a, data.uid) : c.name === "auftraege_suchen" ? jobSearch(jobs, a) : { fehler: "unbekanntes Werkzeug" };
         return { type: "tool_result", tool_use_id: c.id, content: JSON.stringify(result) };
       }),
     });

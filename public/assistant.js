@@ -135,7 +135,7 @@
       case 'open_page': var p = PAGES[a.page]; return p ? '<a class="ha-act" href="' + p[0] + '">' + svg('open') + p[1] + '</a>' : '';
       case 'new_todo':
         if (!a.title) return '';
-        return '<button type="button" class="ha-act main" data-do="todo"' + data({title: a.title, due: a.due || '', priority: a.priority || 'Mittel', contact: a.contact || '', note: a.note || ''}) + '>' + svg('plus') + 'Aufgabe anlegen: ' + esc(a.title) + (a.due ? ' (' + esc(a.due.split('-').reverse().join('.')) + ')' : '') + '</button>';
+        return '<button type="button" class="ha-act main" data-do="todo"' + data({title: a.title, due: a.due || '', priority: a.priority || 'Mittel', contact: a.contact || '', note: a.note || '', assignee: a.assignee || ''}) + '>' + svg('plus') + 'Aufgabe anlegen: ' + esc(a.title) + (a.assignee ? ' für ' + esc(a.assignee) : '') + (a.due ? ' (' + esc(a.due.split('-').reverse().join('.')) + ')' : '') + '</button>';
       case 'todo_done':
         return a.todoId ? '<button type="button" class="ha-act" data-do="tododone"' + data({id: a.todoId}) + '>' + svg('check') + 'Erledigt: ' + esc(a.label || 'Aufgabe') + '</button>' : '';
       case 'open_job':

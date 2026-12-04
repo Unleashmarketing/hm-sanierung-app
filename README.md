@@ -62,3 +62,15 @@ npm run check          # Typprüfung
   Neuer Token: Zufallswert erzeugen, Hash in `meta` schreiben, Token in Bens geplante Aufgabe eintragen.
 - Assistent: Pop-up über „Assistent“ in der Navigation, mit Spracheingabe (Mikrofon) und Vorlesen.
 - Migration `0004_projekte.sql` ist auf der Remote-D1 eingespielt.
+
+## Konten, eigene Aufgaben, Kommentare, Glocke (Dez. 2026)
+
+- Login: Name + gemeinsames Passwort. Der Name ist das Konto (Groß-/Kleinschreibung und Leerzeichen egal), Tabelle `users`.
+  „Ben“ ist reserviert. `GET /api/personen` listet alle Konten.
+- Aufgaben gehören einer Person (`assignee`) und haben einen Absender (`created_by`).
+  `GET /api/todos?fuer=ich|alle|<Name>`, `?von=ich` (von mir vergeben), `?auftrag=<id>` (alle Personen).
+  `POST/PATCH` mit `assignee` (Name). Ben legt ohne `assignee` für Jonas an.
+- Kommentare: `GET/POST /api/todos/:id/kommentare`, `DELETE /api/kommentare/:id` (nur eigene).
+- Glocke: `GET /api/benachrichtigungen`, `POST /api/benachrichtigungen/gelesen` (`{ids}` oder `{alle:true}`).
+  Ausgelöst durch: Aufgabe zugewiesen, Aufgabe erledigt (an Absender), Kommentar, neue Anfrage von Ben (an alle), Ben-Bericht (an Jonas).
+- Migration `0005_konten.sql` ist auf der Remote-D1 eingespielt.

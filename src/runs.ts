@@ -1,4 +1,5 @@
 import type { Env } from "../lib/auth";
+import { notify } from "./notify";
 
 /* Sekretariat (Ben): Bericht je Lauf speichern und für die Übersicht anzeigen. */
 type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string } };
@@ -21,6 +22,8 @@ export const onCreate = async ({ request, env }: Ctx) => {
     env.DB.prepare("INSERT INTO runs (data) VALUES (?1)").bind(JSON.stringify(data)),
     env.DB.prepare("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 200)"),
   ]);
+  const parts = [data.entwuerfe ? `${data.entwuerfe} Entwürfe` : "", data.neue_todos ? `${data.neue_todos} neue Aufgaben` : "", data.termine ? `${data.termine} Termine` : "", data.probleme.length ? `${data.probleme.length} Probleme` : ""].filter(Boolean);
+  await notify(env, [{ uid: "jonas", kind: "ben", actor: "ben", text: `Ben-Bericht${data.slot ? " " + data.slot : ""}: ${parts.join(", ") || "nichts Neues"}`, link: "/#sekretariat" }]);
   return Response.json({ ok: true });
 };
 

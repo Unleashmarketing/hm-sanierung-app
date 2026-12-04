@@ -1,7 +1,8 @@
 import type { Env } from "../lib/auth";
+import { notify } from "./notify";
 
 /* Aufträge für das Projekte-Board, mit Rechnungen, Notizen und Dokumenten (Cloudflare KV). */
-type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string } };
+type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string; uid: string } };
 
 export const COLUMNS = ["anfrage", "besichtigung", "angebot", "arbeit", "abrechnung", "erledigt"];
 export const COLUMN_LABELS: Record<string, string> = { anfrage: "Anfrage", besichtigung: "Besichtigung", angebot: "Angebot", arbeit: "In Arbeit", abrechnung: "Abrechnung", erledigt: "Erledigt" };
@@ -68,7 +69,14 @@ export async function createJob(env: Env, b: Record<string, unknown>, user: stri
 export const onCreate = async ({ request, env, data }: Ctx) => {
   const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return Response.json({ error: "Ungültig" }, { status: 400 });
-  try { return Response.json({ ok: true, id: await createJob(env, b, data.user) }); }
+  try {
+    const id = await createJob(env, b, data.user);
+    if (data.uid === "ben") {
+      const { results } = await env.DB.prepare("SELECT uid FROM users WHERE system = 0").all<{ uid: string }>();
+      await notify(env, results.map((u) => ({ uid: u.uid, kind: "auftrag", actor: "ben", text: `Neue Anfrage von Ben: ${String(b.title || "Auftrag").slice(0, 200)}`, link: `/projekte.html?auftrag=${id}` })));
+    }
+    return Response.json({ ok: true, id });
+  }
   catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
 };
 

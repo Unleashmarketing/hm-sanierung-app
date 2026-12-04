@@ -12,6 +12,7 @@ import * as importer from "./import";
 import * as assistant from "./assistant";
 import * as kataloge from "./kataloge";
 import * as todos from "./todos";
+import * as notes from "./notify";
 import * as jobs from "./jobs";
 import * as offersApi from "./offers-api";
 import * as runs from "./runs";
@@ -29,11 +30,16 @@ const ROUTES: Route[] = [
   { path: /^\/api\/ki-angebot$/, methods: { POST: ki.onRequestPost } },
   { path: /^\/api\/import$/, methods: { POST: importer.onRequestPost } },
   { path: /^\/api\/assistant$/, methods: { POST: assistant.onRequestPost } },
-  { path: /^\/api\/me$/, methods: { GET: (c: { data: { user: string } }) => Response.json({ user: c.data.user }) } },
+  { path: /^\/api\/me$/, methods: { GET: todos.onMe } },
+  { path: /^\/api\/benachrichtigungen$/, methods: { GET: notes.onList } },
+  { path: /^\/api\/benachrichtigungen\/gelesen$/, methods: { POST: notes.onRead } },
+  { path: /^\/api\/personen$/, methods: { GET: todos.onUsers } },
+  { path: /^\/api\/todos\/(?<id>[^/]+)\/kommentare$/, methods: { GET: todos.onComments, POST: todos.onComment } },
+  { path: /^\/api\/kommentare\/(?<id>[^/]+)$/, methods: { DELETE: todos.onCommentDelete } },
   { path: /^\/api\/kataloge$/, methods: { GET: kataloge.onRequestList } },
   { path: /^\/api\/kataloge\/(?<id>[^/]+)$/, methods: { PUT: kataloge.onRequestPut, DELETE: kataloge.onRequestDelete } },
   { path: /^\/api\/todos$/, methods: { GET: todos.onList, POST: todos.onCreate } },
-  { path: /^\/api\/todos\/(?<id>[^/]+)$/, methods: { PATCH: todos.onUpdate, DELETE: todos.onDelete } },
+  { path: /^\/api\/todos\/(?<id>[^/]+)$/, methods: { GET: todos.onGet, PATCH: todos.onUpdate, DELETE: todos.onDelete } },
   { path: /^\/api\/auftraege$/, methods: { GET: jobs.onList, POST: jobs.onCreate } },
   { path: /^\/api\/auftraege\/(?<id>[^/]+)$/, methods: { GET: jobs.onGet, PATCH: jobs.onUpdate, DELETE: jobs.onDelete } },
   { path: /^\/api\/auftraege\/(?<id>[^/]+)\/dokumente$/, methods: { POST: jobs.onUpload } },
@@ -84,7 +90,7 @@ export default {
       if (!handler) return json({ error: "Methode nicht erlaubt" }, 405);
       const params = (path.match(route.path)?.groups ?? {}) as Record<string, string>;
       try {
-        const out = await handler({ request, env, params, data: { user: session.name }, waitUntil: ctx.waitUntil.bind(ctx) });
+        const out = await handler({ request, env, params, data: { user: session.name, uid: session.uid }, waitUntil: ctx.waitUntil.bind(ctx) });
         res = new Response(out.body, out);
         res.headers.set("cache-control", "no-store");
       } catch (err) {
@@ -94,7 +100,7 @@ export default {
     }
 
     // Angemeldet bleiben: Cookie regelmäßig erneuern.
-    if (env.DEV_NO_AUTH !== "1" && session.name !== "Ben" && needsRenewal(session)) {
+    if (env.DEV_NO_AUTH !== "1" && session.uid !== "ben" && needsRenewal(session)) {
       res = new Response(res.body, res);
       res.headers.append("Set-Cookie", await makeCookie(env, session.name));
     }
