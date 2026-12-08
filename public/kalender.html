@@ -225,6 +225,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
   $('today').addEventListener('click', () => { const n = new Date(); const same = n.getMonth() === month.getMonth() && n.getFullYear() === month.getFullYear(); month = new Date(n.getFullYear(), n.getMonth(), 1, 12); (same ? Promise.resolve() : load()).then(() => { const h = document.getElementById('heute'); if (h) h.scrollIntoView({block:'center'}); }); });
   $('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; localStore('hm-cal-view', view); load(); });
   load();
+  window.addEventListener('hm:changed', () => load());
 }
 </script>
 <script src="/hm-ui.js"></script>

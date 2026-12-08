@@ -147,6 +147,7 @@
   // Assistent: öffnet überall ein Fenster über der Seite (kein Seitenwechsel).
   var sc = document.createElement('script'); sc.src = '/assistant.js'; document.head.appendChild(sc);
   var sm = document.createElement('script'); sm.src = '/mobile.js'; document.head.appendChild(sm);
+  var sl = document.createElement('script'); sl.src = '/live.js'; document.head.appendChild(sl);
   if (!window.HMUI && !document.querySelector('script[src="/hm-ui.js"]')){ var su = document.createElement('script'); su.src = '/hm-ui.js'; document.head.appendChild(su); }
   document.getElementById('hn-ask').addEventListener('click', function(){ if (window.HMAssistant) window.HMAssistant.open(); });
   if (location.hash === '#einstellungen' || inOffers){

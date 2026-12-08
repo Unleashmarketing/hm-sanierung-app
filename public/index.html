@@ -389,7 +389,7 @@ a.orow:hover{background:#FAFBFC}
     renderOffers();
   });
   loadBen(); loadJobs();
-  window.addEventListener('hm:changed', () => { loadJobs(); HM_bootstrap().then(renderOffers); });
+  window.addEventListener('hm:changed', () => { loadJobs(); loadBen(); HM_bootstrap().then(renderOffers); });
 }
 </script>
 <script src="/pwa.js"></script>

@@ -20,6 +20,10 @@ migrations_dir = "migrations"
 binding = "FILES"
 id = "7117c481f48f4989b0f93415c2f9f1cd"
 
+# Kennung der laufenden Version (für den Hinweis "Neue Version verfügbar")
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 [observability]
 enabled = true
 

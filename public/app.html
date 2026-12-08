@@ -828,6 +828,8 @@ function flash(msg){
 }
 
 HM_bootstrap().then(() => { settings = loadSettings(); init(); loadDeleted(); if (location.hash === '#einstellungen') openSettings(); });
+// Live: Änderungen von Kollegen/Ben (z. B. neues Angebot) ohne Neuladen übernehmen
+window.addEventListener('hm:changed', () => { HM_bootstrap().then(() => { renderDrafts(); loadDeleted(); }); });
 window.addEventListener('hashchange', () => { if (location.hash === '#einstellungen') openSettings(); });
 </script>
 <script src="/pwa.js"></script>
