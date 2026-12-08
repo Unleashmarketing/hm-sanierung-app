@@ -2,6 +2,9 @@
 (function(){
   var AKADEMIE = 'https://claude.ai/artifact/S7W5N9RGHW3jnabNif6z1c';
   var path = location.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+  // App-Modus fürs Handy: Stil sofort, damit nichts springt; Logik in mobile.js
+  if (window.matchMedia && matchMedia('(max-width:760px)').matches) document.documentElement.classList.add('m');
+  if (!document.querySelector('link[href="/mobile.css"]')){ var mcss = document.createElement('link'); mcss.rel = 'stylesheet'; mcss.href = '/mobile.css'; document.head.appendChild(mcss); }
   var inOffers = /^\/(app|angebot|bad)$/.test(path);
   var inKatalog = path.indexOf('/katalog') === 0;
   var I = {
@@ -143,6 +146,7 @@
 
   // Assistent: öffnet überall ein Fenster über der Seite (kein Seitenwechsel).
   var sc = document.createElement('script'); sc.src = '/assistant.js'; document.head.appendChild(sc);
+  var sm = document.createElement('script'); sm.src = '/mobile.js'; document.head.appendChild(sm);
   if (!window.HMUI && !document.querySelector('script[src="/hm-ui.js"]')){ var su = document.createElement('script'); su.src = '/hm-ui.js'; document.head.appendChild(su); }
   document.getElementById('hn-ask').addEventListener('click', function(){ if (window.HMAssistant) window.HMAssistant.open(); });
   if (location.hash === '#einstellungen' || inOffers){
