@@ -80,6 +80,8 @@ npm run check          # Typprüfung
 - **Kalender** `/kalender.html` (Monat/Liste): Projekte als Blocker über ihren Zeitraum (`start`–`end` im Auftrag; altes `due` wird als Einzeltag gelesen).
   Persönliche Termine aus `calendar_events` sieht nur die Person, der sie gehören (`owner` = uid).
   API `GET /api/kalender?from=&to=`; Ben schreibt Jonas' Google-Termine mit `PUT /api/kalender/termine` `{owner, from, to, events}` (ersetzt den Zeitraum).
+  Termine mit `kategorie: "sonstige"` (z. B. Dungs Google-Kalender, in Jonas' Hub-Kalender gespiegelt) bekommen das ID-Präfix `sonst:`,
+  `GET` liefert sie mit `kategorie: "sonstige"` zurück; der Kalender zeigt sie grau als „Sonstige Termine“. Eigene und sonstige Termine müssen im selben `PUT` stehen, weil der Zeitraum ersetzt wird.
   Migration `0006_kalender.sql` ist auf der Remote-D1 eingespielt.
 - **Ben-Berichte** (`GET /api/sekretariat`) nur für Jonas; alle anderen bekommen 403, die Karte auf der Übersicht bleibt ausgeblendet.
 - **Angebote löschen**: landen 14 Tage im Reiter „Gelöscht“ (`GET /api/offers-geloescht`, `POST /api/offers/:key/wiederherstellen`), danach endgültig entfernt.
