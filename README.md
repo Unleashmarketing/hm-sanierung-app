@@ -94,3 +94,15 @@ npm run check          # Typprüfung
 - Gemeinsame Pop-ups in `public/hm-ui.js`: Kunde wählen/anlegen, Projekt anlegen, Projekt-Vorschau (Kalender, Kundenakte).
 - Übersicht: „Volumen offen“ = Auftragswerte aller nicht erledigten Projekte (netto).
 - Migration `0007_kunden.sql` ist auf der Remote-D1 eingespielt.
+
+## Finanzen (Dez. 2026)
+
+- Seite `/finanzen.html` (Navigation „Finanzen“, am Handy unter „Mehr“): alle Rechnungen an einem Ort.
+  Kennzahlen je Zeitraum (Umsatz, Kosten, Ergebnis, offene Forderungen, offene eigene Rechnungen), Monatsdiagramm,
+  „Jetzt kümmern“ (überfällig, bald fällig, ungeprüft), Kosten nach Art, Liste mit Filter/Suche, Ansicht „Nach Projekt“ (Ergebnis und Marge je Projekt), CSV-Export.
+- **Rechnungen an Kunden** bleiben im Projekt (`jobs.data.invoices`), **Rechnungen an uns** liegen in der Tabelle `bills` (optional mit Projekt).
+  Die Tabelle legt sich beim ersten Aufruf selbst an (Migration `0008_eingangsrechnungen.sql` nur zur Dokumentation).
+- Beleg hochladen: `POST /api/finanzen/auslesen` (rohe Datei, Header `x-filename`) → KI liest aus, erkennt die Richtung und schlägt ein Projekt vor;
+  Datei liegt bis zum Buchen unter dem Platzhalter-Projekt `_belege`. Buchen: `POST /api/finanzen/buchen` `{dir: "aus"|"ein", jobId, docId, nr, date, due, net, amount, …}`.
+- `GET /api/finanzen`, `PATCH|DELETE /api/finanzen/ein/:id`, `PATCH|DELETE /api/finanzen/aus/:invoiceId` (mit `jobId` wird die Rechnung samt Datei in ein anderes Projekt verschoben).
+- Fällig: steht kein Zahlungsziel auf der Rechnung, gelten 14 Tage ab Rechnungsdatum (in der Liste mit „~“ markiert).

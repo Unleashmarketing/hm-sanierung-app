@@ -13,6 +13,7 @@ const PARTS = [
   "SELECT 'r', COUNT(*), MAX(at) FROM runs",
   "SELECT 'e', COUNT(*), MAX(synced_at) FROM calendar_events",
   "SELECT 's', COUNT(*), MAX(updated_at) FROM settings",
+  "SELECT 'b', COUNT(*), MAX(updated_at) FROM bills",
 ];
 
 export const onGet = async ({ env }: { env: Env & { CF_VERSION_METADATA?: { id?: string } } }) => {

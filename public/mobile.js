@@ -30,6 +30,7 @@
     grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    euro:'<path d="M18 7a7 7 0 1 0 0 10M4 10h10M4 14h10"/>',
     refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/>'
   };
   var svg = function(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + '</svg>'; };
@@ -37,11 +38,11 @@
   var STATUS = [['anfrage','Anfrage','#A8834A'],['besichtigung','Besichtigung','#2F5F7A'],['angebot','Angebot','#6B5B95'],['arbeit','In Arbeit','#1C2B36'],['abrechnung','Abrechnung','#B3261E'],['erledigt','Erledigt','#2F6B4F']];
   var stOf = function(k){ return STATUS.find(function(s){ return s[0] === k; }) || [k, k, '#8C979E']; };
 
-  var TITLES = {'/':'Übersicht', '/projekte':'Projekte', '/aufgaben':'Aufgaben', '/kalender':'Kalender', '/kunden':'Kunden', '/app':'Angebote', '/angebot':'Angebot Entrümpelung', '/bad':'Angebot Bad', '/umzug':'Umzug'};
+  var TITLES = {'/':'Übersicht', '/projekte':'Projekte', '/aufgaben':'Aufgaben', '/kalender':'Kalender', '/kunden':'Kunden', '/finanzen':'Finanzen', '/app':'Angebote', '/angebot':'Angebot Entrümpelung', '/bad':'Angebot Bad', '/umzug':'Umzug'};
   var TABS = [['/', 'home', 'Start'], ['/projekte', 'board', 'Projekte'], ['/aufgaben', 'check', 'Aufgaben'], ['/kalender', 'cal', 'Kalender']];
   var PUSHED = /^\/(angebot|bad|umzug)$|^\/katalog\/./.test(path);      // Unterseiten mit Zurück-Pfeil, ohne Tab-Leiste
   var NOFAB = /^\/(app|kalender)$|^\/katalog/.test(path);
-  var MORE_ACTIVE = /^\/(kunden|app|katalog)/.test(path);
+  var MORE_ACTIVE = /^\/(kunden|finanzen|app|katalog)/.test(path);
   var on = false, built = false;
 
   function haptic(ms){ try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
@@ -137,6 +138,7 @@
     if (path === '/aufgaben') return newTodo();
     if (path === '/projekte') return newProject();
     if (path === '/kunden') return newCustomer();
+    if (path === '/finanzen' && window.HMFinanzen) return window.HMFinanzen.upload();
     newSheet();
   }
   function moreSheet(){
@@ -144,6 +146,7 @@
     var inst = document.querySelector('.hn-menu [data-install]');
     sheet((name && name !== '…' ? '<div class="who">Angemeldet als<b>' + esc(name) + '</b></div><div class="sep"></div>' : '') +
       item('kunden', 'users', 'Kunden', 'Kundenakten mit Projekten und Rechnungen') +
+      item('finanzen', 'euro', 'Finanzen', 'Rechnungen an Kunden und an uns, Umsatz und Kosten') +
       item('angebote', 'doc', 'Angebote', 'Alle Angebote, Entwürfe und PDFs') +
       item('katalog', 'grid', 'Produktkatalog', '') +
       item('akademie', 'book', 'Büro-Akademie', 'Schulungen für das Büro') +
@@ -152,7 +155,7 @@
       (inst && !inst.hidden ? item('install', 'dl', 'Als App installieren', 'Mit eigenem Symbol auf dem Startbildschirm') : '') +
       item('logout', 'out', 'Abmelden', ''),
       function(a){
-        if (a === 'kunden') location.href = '/kunden.html'; else if (a === 'angebote') location.href = '/app.html';
+        if (a === 'kunden') location.href = '/kunden.html'; else if (a === 'finanzen') location.href = '/finanzen.html'; else if (a === 'angebote') location.href = '/app.html';
         else if (a === 'katalog') location.href = '/katalog/'; else if (a === 'akademie') window.open(AKADEMIE, '_blank', 'noopener');
         else if (a === 'preise') location.href = '/app.html#einstellungen';
         else if (a === 'install' && inst) inst.click();

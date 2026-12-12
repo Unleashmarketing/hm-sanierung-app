@@ -20,6 +20,7 @@ import * as offersApi from "./offers-api";
 import * as runs from "./runs";
 import * as kalender from "./kalender";
 import * as stand from "./stand";
+import * as finanzen from "./finanzen";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handler = (ctx: any) => Promise<Response> | Response;
@@ -58,6 +59,10 @@ const ROUTES: Route[] = [
   { path: /^\/api\/angebote$/, methods: { GET: offersApi.onList, POST: offersApi.onCreate } },
   { path: /^\/api\/angebote\/(?<nr>[^/]+)$/, methods: { GET: offersApi.onGet, PATCH: offersApi.onUpdate } },
   { path: /^\/api\/angebote\/(?<nr>[^/]+)\/pdf$/, methods: { GET: offersApi.onPdf } },
+  { path: /^\/api\/finanzen$/, methods: { GET: finanzen.onList } },
+  { path: /^\/api\/finanzen\/auslesen$/, methods: { POST: finanzen.onRead } },
+  { path: /^\/api\/finanzen\/buchen$/, methods: { POST: finanzen.onBook } },
+  { path: /^\/api\/finanzen\/(?<dir>ein|aus)\/(?<id>[^/]+)$/, methods: { PATCH: finanzen.onUpdate, DELETE: finanzen.onDelete } },
   { path: /^\/api\/stand$/, methods: { GET: stand.onGet } },
   { path: /^\/api\/kalender$/, methods: { GET: kalender.onGet } },
   { path: /^\/api\/kalender\/termine$/, methods: { PUT: kalender.onSync } },

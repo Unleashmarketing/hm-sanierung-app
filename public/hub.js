@@ -27,6 +27,7 @@
       '<a href="/kunden.html"' + (path === '/kunden' ? ' class="on" aria-current="page"' : '') + '>Kunden</a>' +
       '<a href="/aufgaben.html"' + (path === '/aufgaben' ? ' class="on" aria-current="page"' : '') + '>Aufgaben</a>' +
       '<a href="/kalender.html"' + (path === '/kalender' ? ' class="on" aria-current="page"' : '') + '>Kalender</a>' +
+      '<a href="/finanzen.html"' + (path === '/finanzen' ? ' class="on" aria-current="page"' : '') + '>Finanzen</a>' +
       '<a href="/app.html"' + (inOffers ? ' class="on" aria-current="page"' : '') + '>Angebotstool</a>' +
       '<a href="/katalog/"' + (inKatalog ? ' class="on" aria-current="page"' : '') + '>Produktkatalog</a>' +
       '<a href="' + AKADEMIE + '" target="_blank" rel="noopener">Büro-Akademie <small>↗</small></a>' +
