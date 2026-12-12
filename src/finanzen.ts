@@ -171,7 +171,7 @@ async function extract(env: Env, buf: ArrayBuffer, mime: string, projects: strin
       model: env.KI_MODEL || "claude-sonnet-5-5",
       max_tokens: 1200,
       tools: [TOOL],
-      tool_choice: { type: "tool", name: "beleg_daten" },
+      tool_choice: { type: "auto" }, // erzwingen ("tool") unterstützt nicht jedes Modell
       messages: [{ role: "user", content: [block, { type: "text", text:
         "Wir sind die HeinzelMänner GmbH (HM Sanierung, Im Hagen 4, 69181 Leimen; Entrümpelung, Sanierung, Renovierung). " +
         "Lies diesen Beleg aus und rufe genau einmal beleg_daten auf. Beträge in Euro als Zahl, Datum als JJJJ-MM-TT. Nichts erfinden: was nicht im Dokument steht, weglassen.\n\n" +
@@ -179,9 +179,14 @@ async function extract(env: Env, buf: ArrayBuffer, mime: string, projects: strin
     }),
   });
   if (!res.ok) return { x: null, err: "KI " + res.status + ": " + (await res.text()).slice(0, 200) };
-  const j = (await res.json()) as { content?: { type: string; input?: X }[] };
+  const j = (await res.json()) as { content?: { type: string; input?: X; text?: string }[] };
   const x = j.content?.find((c) => c.type === "tool_use")?.input;
-  return x ? { x, err: "" } : { x: null, err: "KI hat keine Daten geliefert" };
+  if (x) return { x, err: "" };
+  // Falls die KI als Text statt über das Werkzeug antwortet: JSON aus dem Text lesen
+  const txt = (j.content || []).filter((c) => c.type === "text").map((c) => c.text || "").join("\n");
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (m) { try { return { x: JSON.parse(m[0]) as X, err: "" }; } catch { /* unten */ } }
+  return { x: null, err: "KI hat keine Daten geliefert" };
 }
 
 const nrm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
