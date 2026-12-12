@@ -106,3 +106,4 @@ npm run check          # Typprüfung
   Datei liegt bis zum Buchen unter dem Platzhalter-Projekt `_belege`. Buchen: `POST /api/finanzen/buchen` `{dir: "aus"|"ein", jobId, docId, nr, date, due, net, amount, …}`.
 - `GET /api/finanzen`, `PATCH|DELETE /api/finanzen/ein/:id`, `PATCH|DELETE /api/finanzen/aus/:invoiceId` (mit `jobId` wird die Rechnung samt Datei in ein anderes Projekt verschoben).
 - Fällig: steht kein Zahlungsziel auf der Rechnung, gelten 14 Tage ab Rechnungsdatum (in der Liste mit „~“ markiert).
+- Deploy-Hinweis: Cloudflare baut jeden Commit nur einmal. Wird ein Zweig, der schon gebaut wurde, unverändert in `main` übernommen, startet kein neuer Build – dann einen neuen Commit auf `main` pushen.
