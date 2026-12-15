@@ -1,4 +1,4 @@
-import type { Env } from "../lib/auth";
+import { seesFinance, type Env } from "../lib/auth";
 import { notify } from "./notify";
 import { findOrCreateCustomer, getCustomer } from "../lib/customers";
 
@@ -168,10 +168,11 @@ export const onUpload = async ({ request, env, params, data }: Ctx) => {
   return Response.json({ ok: true, id, name });
 };
 
-export const onDownload = async ({ env, params, request }: Ctx) => {
+export const onDownload = async ({ env, params, request, data }: Ctx) => {
   if (!env.FILES) return Response.json({ error: "Dokumentenablage ist nicht eingerichtet." }, { status: 503 });
   const d = await env.DB.prepare("SELECT id, job_id, name, mime FROM documents WHERE id = ?1 AND deleted = 0").bind(params.id).first<{ id: string; job_id: string; name: string; mime: string | null }>();
-  if (!d) return new Response("Nicht gefunden", { status: 404 });
+  // Belege ohne Projekt (siehe finanzen.ts) gehören zu den Finanzen
+  if (!d || (d.job_id === "_belege" && !seesFinance(data.uid))) return new Response("Nicht gefunden", { status: 404 });
   const obj = await env.FILES.get(`jobs/${d.job_id}/${d.id}`, "stream");
   if (!obj) return new Response("Nicht gefunden", { status: 404 });
   const inline = new URL(request.url).searchParams.get("ansehen") === "1";

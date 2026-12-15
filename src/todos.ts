@@ -1,4 +1,4 @@
-import { ensureUser, normUid, type Env } from "../lib/auth";
+import { ensureUser, normUid, seesFinance, type Env } from "../lib/auth";
 import { notify, type Note } from "./notify";
 
 /* Aufgaben (To-dos). Jede Person hat ihre eigene Liste (assignee); Aufgaben können anderen zugewiesen werden
@@ -219,7 +219,7 @@ export const onCommentDelete = async ({ env, params, data }: Ctx) => {
 
 /* Wer bin ich? Legt dabei das Konto an, falls jemand noch mit einem alten Cookie angemeldet ist. */
 export const onMe = async ({ env, data }: Ctx) => {
-  if (data.uid === "ben" || data.uid === "lokal") return Response.json({ user: data.user, uid: data.uid });
+  if (data.uid === "ben" || data.uid === "lokal") return Response.json({ user: data.user, uid: data.uid, finanzen: seesFinance(data.uid) });
   const u = await ensureUser(env, data.user);
-  return Response.json({ user: u.name, uid: u.uid });
+  return Response.json({ user: u.name, uid: u.uid, finanzen: seesFinance(u.uid) });
 };

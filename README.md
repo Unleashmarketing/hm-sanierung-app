@@ -97,6 +97,7 @@ npm run check          # Typprüfung
 
 ## Finanzen (Dez. 2026)
 
+- Nur für Jonas und Sascha (`seesFinance` in `lib/auth.ts`): für alle anderen ist der Menüpunkt ausgeblendet, `/finanzen.html` leitet zur Übersicht, `/api/finanzen*` antwortet 403. Rechnungen im Projekt und in der Kundenakte sehen weiterhin alle.
 - Seite `/finanzen.html` (Navigation „Finanzen“, am Handy unter „Mehr“): alle Rechnungen an einem Ort.
   Kennzahlen je Zeitraum (Umsatz, Kosten, Ergebnis, offene Forderungen, offene eigene Rechnungen), Monatsdiagramm,
   „Jetzt kümmern“ (überfällig, bald fällig, ungeprüft), Kosten nach Art, Liste mit Filter/Suche, Ansicht „Nach Projekt“ (Ergebnis und Marge je Projekt), CSV-Export.

@@ -1,7 +1,7 @@
 /* HM Hub · Cloudflare Worker
    Liefert die Seiten aus public/ (statische Dateien) und beantwortet /api/*.
    Alles außer Login-Seite, Icons und App-Dateien braucht eine Anmeldung. */
-import { clearCookie, login, makeCookie, needsRenewal, readSession, readToken, type Env } from "../lib/auth";
+import { clearCookie, login, makeCookie, needsRenewal, readSession, readToken, seesFinance, type Env } from "../lib/auth";
 import * as state from "./state";
 import * as settings from "./settings";
 import * as meta from "./meta";
@@ -97,6 +97,12 @@ export default {
         return Response.redirect(`${url.origin}/login?next=${encodeURIComponent(next)}`, 302);
       }
       return json({ error: "Nicht angemeldet. Bitte Seite neu laden." }, 401);
+    }
+
+    // Finanzen nur für Jonas und Sascha: Seite und Daten sind für alle anderen gesperrt.
+    if (!seesFinance(session.uid)) {
+      if (/^\/api\/finanzen(\/|$)/.test(path)) return json({ error: "Finanzen sind nur für Jonas und Sascha sichtbar." }, 403);
+      if (/^\/finanzen(\.html|\/|$)/.test(path)) return Response.redirect(`${url.origin}/`, 302);
     }
 
     let res: Response;

@@ -17,6 +17,15 @@
   };
   var svg = function(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>'; };
 
+  // „Finanzen“ sehen nur Jonas und Sascha. Der Server entscheidet (/api/me); hier nur gemerkt, damit die Leiste nicht springt.
+  function seesFin(){ try { return localStorage.getItem('hm_finanzen') === '1'; } catch (e) { return false; } }
+  function setFin(on){
+    try { if (on) localStorage.setItem('hm_finanzen', '1'); else localStorage.removeItem('hm_finanzen'); } catch (e) {}
+    window.HMFinanzenErlaubt = on;
+    var a = document.getElementById('hn-fin'); if (a) a.hidden = !on;
+  }
+  window.HMFinanzenErlaubt = seesFin();
+
   var head = document.createElement('header');
   head.className = 'hn';
   head.innerHTML =
@@ -27,7 +36,7 @@
       '<a href="/kunden.html"' + (path === '/kunden' ? ' class="on" aria-current="page"' : '') + '>Kunden</a>' +
       '<a href="/aufgaben.html"' + (path === '/aufgaben' ? ' class="on" aria-current="page"' : '') + '>Aufgaben</a>' +
       '<a href="/kalender.html"' + (path === '/kalender' ? ' class="on" aria-current="page"' : '') + '>Kalender</a>' +
-      '<a href="/finanzen.html"' + (path === '/finanzen' ? ' class="on" aria-current="page"' : '') + '>Finanzen</a>' +
+      '<a href="/finanzen.html" id="hn-fin"' + (seesFin() ? '' : ' hidden') + (path === '/finanzen' ? ' class="on" aria-current="page"' : '') + '>Finanzen</a>' +
       '<a href="/app.html"' + (inOffers ? ' class="on" aria-current="page"' : '') + '>Angebotstool</a>' +
       '<a href="/katalog/"' + (inKatalog ? ' class="on" aria-current="page"' : '') + '>Produktkatalog</a>' +
       '<a href="' + AKADEMIE + '" target="_blank" rel="noopener">Büro-Akademie <small>↗</small></a>' +
@@ -81,12 +90,13 @@
   document.addEventListener('click', function(e){ if (!user.contains(e.target)) { user.classList.remove('open'); av.setAttribute('aria-expanded', 'false'); } });
   document.getElementById('hn-logout').addEventListener('click', function(){
     fetch('/api/logout', {method:'POST', credentials:'same-origin'}).catch(function(){}).then(function(){
-      try { localStorage.removeItem('hm_angebot_drafts'); localStorage.removeItem('hm_settings'); } catch (e) {}
+      try { localStorage.removeItem('hm_angebot_drafts'); localStorage.removeItem('hm_settings'); localStorage.removeItem('hm_finanzen'); } catch (e) {}
       location.replace('/login');
     });
   });
   fetch('/api/me', {credentials:'same-origin'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(r){
     if (!r || !r.user) return;
+    setFin(!!r.finanzen);
     document.getElementById('hn-name').textContent = r.user;
     av.textContent = r.user.trim().split(/\s+/).map(function(w){ return w[0]; }).slice(0, 2).join('').toUpperCase();
   }).catch(function(){});

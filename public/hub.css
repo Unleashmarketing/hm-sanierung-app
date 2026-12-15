@@ -15,6 +15,7 @@
 .hn-links{display:flex;align-items:stretch;gap:2px;align-self:stretch;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .hn-links::-webkit-scrollbar{display:none}
 .hn-links a{flex:none;display:flex;align-items:center;gap:6px;padding:0 13px;color:#C5CED6;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-0px}
+.hn-links a[hidden]{display:none}
 .hn-links a:hover{color:#fff}
 .hn-links a.on{color:#fff;border-bottom-color:var(--hn-brass)}
 .hn-links a small{font-size:11px;opacity:.7}
