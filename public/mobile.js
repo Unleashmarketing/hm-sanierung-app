@@ -146,7 +146,7 @@
     var inst = document.querySelector('.hn-menu [data-install]');
     sheet((name && name !== '…' ? '<div class="who">Angemeldet als<b>' + esc(name) + '</b></div><div class="sep"></div>' : '') +
       item('kunden', 'users', 'Kunden', 'Kundenakten mit Projekten und Rechnungen') +
-      item('finanzen', 'euro', 'Finanzen', 'Rechnungen an Kunden und an uns, Umsatz und Kosten') +
+      (window.HMFinanzenErlaubt ? item('finanzen', 'euro', 'Finanzen', 'Rechnungen an Kunden und an uns, Umsatz und Kosten') : '') +
       item('angebote', 'doc', 'Angebote', 'Alle Angebote, Entwürfe und PDFs') +
       item('katalog', 'grid', 'Produktkatalog', '') +
       item('akademie', 'book', 'Büro-Akademie', 'Schulungen für das Büro') +

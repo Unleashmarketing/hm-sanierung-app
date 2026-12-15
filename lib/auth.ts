@@ -54,6 +54,10 @@ const prettyName = (name: string) => {
 };
 export const RESERVED = new Set(["ben"]);
 
+/* Finanzen (alle Rechnungen) sehen nur Jonas und Sascha, dazu Ben (Sekretariat) und der lokale Entwicklungsmodus. */
+const SEES_FINANCE = new Set(["jonas", "jonas hanauer", "sascha", "sascha heck", "ben", "lokal"]);
+export const seesFinance = (uid: string) => SEES_FINANCE.has(uid);
+
 /* Konto zum Namen holen oder anlegen. Liefert den gespeicherten Anzeigenamen. */
 export async function ensureUser(env: Env, name: string): Promise<{ uid: string; name: string }> {
   const uid = normUid(name);
