@@ -114,19 +114,48 @@ a.orow:hover{background:#FAFBFC}
 .ben-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#2F6B4F;border:2px solid #fff}
 .ben-h small{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
 .ben-body{padding:14px 18px 16px}
-.ben-when{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px 12px}
-.ben-when b{color:var(--ink)}
-.ben-brief{color:var(--text);font-size:14.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.ben-brief.full{display:block}
-.ben-more{font-size:13px;font-weight:700;color:var(--accent-ink);margin-top:4px}
-.ben-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
-.ben-stats div{background:var(--ground);border-radius:10px;padding:8px 10px}
-.ben-stats b{display:block;font-size:18px;font-weight:800;color:var(--ink)}
-.ben-stats span{font-size:11.5px;color:var(--muted);font-weight:600}
-.ben-prob{margin-top:12px;font-size:13px;color:var(--red);background:#FBE9E7;border-radius:10px;padding:8px 12px}
-.ben-hist{border-top:1px solid var(--line-2);padding:8px 18px 12px}
-.ben-hist summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);padding:4px 0}
-.ben-hist li{list-style:none;font-size:13px;color:var(--muted);padding:3px 0;display:flex;justify-content:space-between;gap:10px}
+.ben-when{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.ben-lead{font-size:15.5px;line-height:1.5;font-weight:700;color:var(--ink);text-wrap:pretty}
+.ben-text{font-size:14.5px;line-height:1.6;white-space:pre-line}
+.ben-sec{margin-top:18px}
+.ben-sec h3{font:800 13px var(--f);color:var(--ink);display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ben-late{font-size:12px;font-weight:800;color:var(--red);background:#FBE9E7;border-radius:999px;padding:1px 9px}
+.ben-body ul,.ben-old ul{list-style:none}
+.ben-item{display:block;padding:9px 0;border-top:1px solid var(--line-2)}
+li:first-child>.ben-item{border-top:0}
+a.ben-item:hover b,a.ben-task:hover b{color:var(--accent-ink)}
+.ben-item .ben-top{display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.ben-tag{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--line-2);color:var(--muted)}
+.ben-tag.dringend,.ben-tag.frist{background:#FBE9E7;color:var(--red)}
+.ben-tag.anfrage,.ben-tag.entwurf{background:var(--accent-soft);color:var(--accent-ink)}
+.ben-tag.termin,.ben-tag.projekt{background:var(--bad-soft);color:var(--bad)}
+.ben-new{font-size:11.5px;font-weight:800;color:var(--ok)}
+.ben-item b{display:block;font-size:14.5px;line-height:1.4;color:var(--ink)}
+.ben-item p{font-size:13.5px;line-height:1.5;color:var(--muted)}
+.ben-q{display:block;font-size:14px;line-height:1.45;padding:7px 0 7px 22px;position:relative}
+.ben-q::before{content:"?";position:absolute;left:4px;font-weight:800;color:var(--accent-ink)}
+a.ben-q:hover{color:var(--accent-ink)}
+.ben-task{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;font-size:14px}
+.ben-task b{font-weight:600;color:var(--text)}
+.ben-task span{flex:none;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.ben-task span.late{color:var(--red)}
+.ben-prob{margin-top:14px;font-size:13px;color:var(--red);background:#FBE9E7;border-radius:10px;padding:8px 12px}
+.ben-pocket{margin-bottom:14px;background:var(--ground);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.ben-pocket b{display:block;font-size:12.5px;color:var(--muted)}
+.ben-fold{margin-top:12px}
+.ben-fold summary,.ben-hist>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);padding:6px 0}
+.ben-fold summary:hover,.ben-hist>summary:hover{color:var(--ink)}
+.ben-fold li.done{font-size:13px;line-height:1.5;color:var(--muted);padding:3px 0 3px 18px;position:relative;overflow-wrap:anywhere}
+.ben-fold li.done::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:800}
+.ben-hist{border-top:1px solid var(--line-2);padding:6px 18px 10px}
+.ben-old{border-top:1px solid var(--line-2)}
+.ben-old>summary{cursor:pointer;list-style:none;padding:9px 0;font-size:13px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
+.ben-old>summary::-webkit-details-marker{display:none}
+.ben-old>summary b{color:var(--ink)}
+.ben-old>summary i{font-style:normal;color:var(--faint)}
+.ben-old>summary span{grid-column:1 / -1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ben-old[open]>summary span{display:none}
+.ben-old>div{padding:0 0 14px}
 
 .pipe{padding:10px 18px 14px;display:flex;flex-direction:column;gap:9px}
 .pipe a{display:grid;grid-template-columns:96px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13.5px;font-weight:700;color:var(--muted)}
@@ -152,7 +181,6 @@ a.orow:hover{background:#FAFBFC}
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none}
   .ask-go span{display:none}
   .head .btn-ghost{display:none}
-  .ben-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -218,10 +246,10 @@ a.orow:hover{background:#FAFBFC}
     <div class="col">
       <section class="card" aria-label="Sekretariat Ben" id="sekretariat" style="scroll-margin-top:80px" hidden>
         <div class="card-h">
-          <h2 class="ben-h"><span class="ben-av">B<i></i></span><span>Sekretariat · Ben<small id="ben-next">Läufe um 10 und 16 Uhr</small></span></h2>
+          <h2 class="ben-h"><span class="ben-av">B<i></i></span><span>Sekretariat · Ben<small id="ben-next">Berichte um 10 und 16 Uhr</small></span></h2>
         </div>
         <div class="ben-body" id="ben"><p style="color:var(--muted)">Wird geladen …</p></div>
-        <details class="ben-hist" id="ben-hist" hidden><summary>Letzte Läufe</summary><ul id="ben-list"></ul></details>
+        <details class="ben-hist" id="ben-hist" hidden><summary>Frühere Berichte</summary><div id="ben-list"></div></details>
       </section>
 
       <section class="card" aria-label="Projekte">
@@ -334,38 +362,76 @@ a.orow:hover{background:#FAFBFC}
   /* Sekretariat Ben */
   const fmtTime = iso => { const d = new Date(iso), t = new Date(); const same = d.toDateString() === t.toDateString(); const y = new Date(t - 864e5).toDateString() === d.toDateString();
     return (same ? 'Heute' : y ? 'Gestern' : d.toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit'})) + ', ' + d.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr'; };
-  const dur = s => s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min' : '';
   function nextRun(){
     const t = new Date();
     for (let add = 0; add < 8; add++){
       for (const hh of [10, 16]){
-        const d = new Date(t); d.setDate(t.getDate() + add); d.setHours(hh - 1, 57, 0, 0);
+        const d = new Date(t); d.setDate(t.getDate() + add);
+        if (d.getDay() === 0 || d.getDay() === 6) continue; /* Ben arbeitet Montag bis Freitag */
+        d.setHours(hh - 1, 57, 0, 0);
         if (d > t) return (add === 0 ? 'heute' : add === 1 ? 'morgen' : d.toLocaleDateString('de-DE', {weekday:'long'})) + ' um ' + hh + ' Uhr';
       }
     }
     return '';
   }
-  document.getElementById('ben-next').textContent = 'Nächster Lauf ' + nextRun();
+  document.getElementById('ben-next').textContent = 'Nächster Bericht ' + nextRun();
+  const BEN_ART = {dringend:'Dringend', anfrage:'Neue Anfrage', frist:'Frist', termin:'Termin', entwurf:'Entwurf', projekt:'Projekt', kommentar:'Kommentar', info:'Info'};
+  const hubLink = l => /^\/(?![\/\\])/.test(l || '') ? l : '';
+  const benWrap = (link, cls, html) => link ? '<a class="' + cls + '" href="' + escapeHtml(link) + '">' + html + '</a>' : '<div class="' + cls + '">' + html + '</div>';
+  /* Berichte bis 23.12.2026 hatten nur Fließtext und eine NACHFRAGEN-Liste: in das heutige Format übersetzen. */
+  function benNorm(r){
+    if (r.zusammenfassung || (r.meldungen || []).length) return {...r, meldungen: r.meldungen || [], fragen: r.fragen || [], top: r.top_aufgaben || [], late: r.ueberfaellig || 0};
+    const [text, ask = ''] = String(r.briefing || '').split(/\n*NACHFRAGEN[^\n]*\n?/);
+    const top = ask.split('\n').map(l => l.match(/^\d+\.\s*(.+?)(?:\s+–\s+(.+))?$/)).filter(Boolean).map(m => ({titel: m[1], note: (m[2] || '').replace(/\s*(→|\().*$/, '')}));
+    let late = 0;
+    const fragen = (r.offen || []).filter(x => { const m = /^Überfällig: (\d+)/.exec(x); if (m) late = +m[1]; return !m; }).map(x => ({text: x}));
+    return {...r, text: text.trim(), meldungen: [], fragen, alt: true, top, late, probleme: (r.probleme || []).filter(x => !/Anruf|Gespräch|Mailbox|telefon|erreichbar \(/i.test(x))};
+  }
+  function dueText(iso, at){
+    if (!iso) return ['', false];
+    const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()), [y, m, d] = iso.split('-').map(Number);
+    const n = Math.round((Date.UTC(y, m - 1, d) - day(new Date(at))) / 864e5);
+    return n < 0 ? ['seit ' + -n + (n === -1 ? ' Tag' : ' Tagen'), true] : [n === 0 ? 'heute' : n === 1 ? 'morgen' : 'bis ' + d + '.' + m + '.', false];
+  }
+  function benHtml(raw){
+    const r = benNorm(raw), sec = (title, body, extra) => '<div class="ben-sec"><h3>' + title + (extra || '') + '</h3><ul>' + body + '</ul></div>';
+    const q = f => '<li>' + benWrap(hubLink(f.link), 'ben-q', escapeHtml(f.text)) + '</li>';
+    const count = [[r.mails_gelesen, 'Mail gelesen', 'Mails gelesen'], [r.entwuerfe, 'Entwurf', 'Entwürfe'], [r.neue_todos, 'neue Aufgabe', 'neue Aufgaben'], [r.termine, 'Termin eingetragen', 'Termine eingetragen']].filter(x => x[0]).map(x => x[0] + ' ' + (x[0] === 1 ? x[1] : x[2])).join(', ');
+    const done = (r.erledigt || []).filter(x => !/^Pocket \S+ ohne Aufgaben/.test(x));
+    return (r.zusammenfassung ? '<p class="ben-lead">' + escapeHtml(r.zusammenfassung) + '</p>' : '') +
+      (r.text ? '<p class="ben-text">' + escapeHtml(r.text) + '</p>' : '') +
+      (r.meldungen.length ? sec('Meldungen', r.meldungen.map(m => '<li>' + benWrap(hubLink(m.link), 'ben-item',
+        '<div class="ben-top"><span class="ben-tag ' + (BEN_ART[m.art] ? m.art : 'info') + '">' + (BEN_ART[m.art] || 'Info') + '</span>' + (m.neu ? '<span class="ben-new">neu</span>' : '') + '</div><b>' + escapeHtml(m.titel || '') + '</b>' + (m.text ? '<p>' + escapeHtml(m.text) + '</p>' : '')) + '</li>').join('')) : '') +
+      (r.fragen.length ? sec(r.alt ? 'Offene Punkte' : 'Das musst du entscheiden', r.fragen.slice(0, 6).map(q).join('')) + (r.fragen.length > 6 ? '<details class="ben-fold" style="margin-top:0"><summary>' + (r.fragen.length - 6) + ' weitere</summary><ul>' + r.fragen.slice(6).map(q).join('') + '</ul></details>' : '') : '') +
+      (r.top.length ? sec('Wichtigste Aufgaben', r.top.map(a => {
+        const [txt, late] = a.note ? [a.note.replace(/ überfällig$/, ''), /überfällig/.test(a.note)] : dueText(a.due, r.at);
+        return '<li>' + benWrap(a.id ? '/aufgaben.html?aufgabe=' + encodeURIComponent(a.id) : '', 'ben-task', '<b>' + escapeHtml(a.titel) + '</b>' + (txt ? '<span' + (late ? ' class="late"' : '') + '>' + escapeHtml(txt) + '</span>' : '')) + '</li>'; }).join(''),
+        r.late ? '<a class="ben-late" href="/aufgaben.html">' + r.late + ' überfällig</a>' : '') : '') +
+      ((r.probleme || []).length ? '<div class="ben-prob">' + r.probleme.map(escapeHtml).join('<br>') + '</div>' : '') +
+      (done.length || count ? '<details class="ben-fold"><summary>Was Ben gemacht hat' + (count ? ': ' + count : '') + '</summary><ul>' + done.map(x => '<li class="done">' + escapeHtml(x) + '</li>').join('') + '</ul></details>' : '');
+  }
+  let benSeen = '';
   function loadBen(){
     /* Ben-Berichte sieht nur Jonas: für alle anderen bleibt die Karte ausgeblendet (Server antwortet 403). */
-    fetch('/api/sekretariat', {credentials:'same-origin'}).then(r => r.status === 403 ? null : r.ok ? r.json() : {laeufe: []}).then(j => {
+    fetch('/api/sekretariat', {credentials:'same-origin'}).then(r => r.status === 403 ? null : r.ok ? r.json() : Promise.reject()).then(j => {
       if (!j) return;
       document.getElementById('sekretariat').hidden = false;
       const runs = j.laeufe || [], el = document.getElementById('ben');
-      if (!runs.length){ el.innerHTML = '<p style="color:var(--muted)">Noch kein Bericht im Hub. Nach seinem nächsten Lauf zeigt Ben hier sein Briefing, den Anruf mit Jonas und was er erledigt hat.</p>'; return; }
-      const r = runs[0];
-      const call = r.anruf ? escapeHtml(r.anruf) + (r.anruf_dauer_sek ? ' · ' + dur(r.anruf_dauer_sek) : '') : 'kein Anruf';
-      el.innerHTML = '<div class="ben-when"><b>' + escapeHtml(fmtTime(r.at)) + '</b><span>Anruf: ' + call + '</span></div>' +
-        (r.briefing ? '<p class="ben-brief" id="ben-brief">' + escapeHtml(r.briefing) + '</p><button type="button" class="ben-more" id="ben-more" hidden>Ganzes Briefing</button>' : '') +
-        '<div class="ben-stats"><div><b>' + r.mails_gelesen + '</b><span>Mails</span></div><div><b>' + r.entwuerfe + '</b><span>Entwürfe</span></div><div><b>' + r.neue_todos + '</b><span>neue Aufgaben</span></div><div><b>' + r.termine + '</b><span>Termine</span></div></div>' +
-        ((r.probleme || []).length ? '<div class="ben-prob">' + r.probleme.map(escapeHtml).join('<br>') + '</div>' : '');
-      const bb = document.getElementById('ben-brief'), more = document.getElementById('ben-more');
-      if (bb && more && bb.scrollHeight > bb.clientHeight + 4){ more.hidden = false; more.onclick = () => { bb.classList.add('full'); more.hidden = true; }; }
-      if (runs.length > 1){
-        document.getElementById('ben-hist').hidden = false;
-        document.getElementById('ben-list').innerHTML = runs.slice(1, 8).map(x => '<li><span>' + escapeHtml(fmtTime(x.at)) + '</span><span>' + escapeHtml(x.anruf || 'kein Anruf') + ' · ' + x.neue_todos + ' Aufgaben</span></li>').join('');
-      }
-    }).catch(() => { document.getElementById('sekretariat').hidden = false; document.getElementById('ben').innerHTML = '<p style="color:var(--muted)">Sekretariat gerade nicht erreichbar.</p>'; });
+      const key = new Date().toDateString() + runs.map(r => r.id).join();
+      if (key === benSeen) return; /* nichts Neues: Aufgeklapptes offen lassen */
+      benSeen = key;
+      if (!runs.length){ el.innerHTML = '<p style="color:var(--muted)">Noch kein Bericht. Nach seinem nächsten Lauf zeigt Ben hier, was neu ist und was du entscheiden musst.</p>'; return; }
+      /* Oben steht der letzte volle Bericht, neuere Pocket-Meldungen kommen davor. */
+      const isPocket = r => /^Pocket/.test(r.slot || '');
+      const main = runs.find(r => !isPocket(r)) || runs[0];
+      const fresh = runs.filter(r => r !== main && isPocket(r) && r.id > main.id);
+      const short = r => { const n = benNorm(r); return n.zusammenfassung || n.text || ''; };
+      el.innerHTML = fresh.map(r => '<div class="ben-pocket"><b>Neu aus Pocket · ' + escapeHtml(fmtTime(r.at)) + '</b>' + escapeHtml(short(r)) + '</div>').join('') +
+        '<div class="ben-when">' + escapeHtml(fmtTime(main.at)) + '</div>' + benHtml(main);
+      const old = runs.filter(r => r !== main).slice(0, 12);
+      document.getElementById('ben-hist').hidden = !old.length;
+      document.getElementById('ben-list').innerHTML = old.map(r => '<details class="ben-old"><summary><b>' + escapeHtml(fmtTime(r.at)) + '</b><i>' + (isPocket(r) ? 'Pocket' : '') + '</i><span>' + escapeHtml(short(r)) + '</span></summary><div>' + benHtml(r) + '</div></details>').join('');
+    }).catch(() => { if (benSeen) return; document.getElementById('sekretariat').hidden = false; document.getElementById('ben').innerHTML = '<p style="color:var(--muted)">Sekretariat gerade nicht erreichbar.</p>'; });
   }
 
   /* Projekte */

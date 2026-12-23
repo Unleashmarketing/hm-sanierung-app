@@ -57,7 +57,8 @@ npm run check          # Typprüfung
   (Rohdaten, Header `x-filename`, `x-kind`; max. 25 MB), `GET/DELETE /api/dokumente/:id`.
   Dokumente liegen im KV-Namespace `hm-hub-dokumente` (Binding `FILES`), weil R2 im Konto nicht aktiv ist.
 - **Angebote für Ben** `GET /api/preise`, `GET/POST /api/angebote`, `GET/PATCH /api/angebote/:nr`, `GET /api/angebote/:nr/pdf`
-- **Sekretariat** `GET/POST /api/sekretariat` – Laufberichte von Ben für die Übersicht.
+- **Sekretariat** `GET/POST /api/sekretariat` – Laufberichte von Ben für die Übersicht: `zusammenfassung`, `meldungen` (`art`, `titel`, `text`, `neu`, `link`),
+  `fragen` (`text`, `link`), `top_aufgaben` (`id`, `titel`, `due`), `ueberfaellig`, dazu `erledigt`, `probleme` und Zähler. Links nur innerhalb des Hubs. Ben ruft seit 23.12.2026 nicht mehr an.
 - **Ben-Zugang**: `Authorization: Bearer <token>`. In D1 steht nur der SHA-256-Hash (`meta.ben_token_hash`).
   Neuer Token: Zufallswert erzeugen, Hash in `meta` schreiben, Token in Bens geplante Aufgabe eintragen.
 - Assistent: Pop-up über „Assistent“ in der Navigation, mit Spracheingabe (Mikrofon) und Vorlesen.
