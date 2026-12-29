@@ -74,13 +74,13 @@ async function extract(env: Env, buf: ArrayBuffer, mime: string): Promise<Extrac
   return null;
 }
 
-/* Offener Betrag eines Projekts (netto): beauftragte Projekte (In Arbeit, Abrechnung, Erledigt) sind offen in Höhe
+/* Offener Betrag eines Projekts (netto): beauftragte Projekte (Spalte zählt als laufend oder fertig, z. B. In Arbeit, Abrechnung, Erledigt) sind offen in Höhe
    von Auftragswert (bzw. höher berechnetem Betrag) minus bezahlter Rechnungen. Sonst nur unbezahlte Rechnungen. */
 export const invNet = (i: Invoice) => (typeof i.net === "number" ? i.net : i.amount / 1.19);
-export function projectOpen(j: { status: string; value?: number; invoices?: Invoice[] }) {
+export function projectOpen(j: { art: string; value?: number; invoices?: Invoice[] }) {
   const inv = j.invoices || [];
   const billed = inv.reduce((a, i) => a + invNet(i), 0), paid = inv.filter((i) => i.status === "bezahlt").reduce((a, i) => a + invNet(i), 0);
-  if (["arbeit", "abrechnung", "erledigt"].includes(j.status)) return r2(Math.max(0, Math.max(Number(j.value) || 0, billed) - paid));
+  if (j.art !== "vor") return r2(Math.max(0, Math.max(Number(j.value) || 0, billed) - paid));
   return r2(billed - paid);
 }
 

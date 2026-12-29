@@ -1,12 +1,10 @@
 import { seesFinance, type Env } from "../lib/auth";
 import { notify } from "./notify";
 import { findOrCreateCustomer, getCustomer } from "../lib/customers";
+import { findSpalte, loadSpalten, type Art, type Spalte } from "./spalten";
 
 /* Aufträge für das Projekte-Board, mit Rechnungen, Notizen und Dokumenten (Cloudflare KV). */
 type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string; uid: string } };
-
-export const COLUMNS = ["anfrage", "besichtigung", "angebot", "arbeit", "abrechnung", "erledigt"];
-export const COLUMN_LABELS: Record<string, string> = { anfrage: "Anfrage", besichtigung: "Besichtigung", angebot: "Angebot", arbeit: "In Arbeit", abrechnung: "Abrechnung", erledigt: "Erledigt" };
 
 export type Invoice = {
   id: string; nr: string; date: string; amount: number; status: string; docId?: string; note?: string;
@@ -17,7 +15,7 @@ export type JobData = {
   offers?: string[]; invoices?: Invoice[]; source?: string; due?: string; value?: number;
   start?: string; end?: string; // Zeitraum JJJJ-MM-TT (Blocker im Kalender); due = altes Einzeldatum
 };
-export type Job = JobData & { id: string; status: string; sort: number; created_at: string; updated_at: string; updated_by: string | null; docs?: Doc[] };
+export type Job = JobData & { id: string; status: string; spalte: string; art: Art; sort: number; created_at: string; updated_at: string; updated_by: string | null; docs?: Doc[] };
 type Doc = { id: string; name: string; mime: string | null; size: number | null; kind: string; created_at: string; created_by: string | null };
 
 const newId = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -52,10 +50,11 @@ function cleanData(b: Record<string, unknown>, base: JobData): JobData {
   return d;
 }
 
-async function rowToJob(env: Env, r: { id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }, withDocs: boolean): Promise<Job> {
+async function rowToJob(env: Env, r: { id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }, spalten: Spalte[], withDocs: boolean): Promise<Job> {
   const parsed = JSON.parse(r.data) as JobData;
   if (!parsed.start && parsed.due) { parsed.start = parsed.due; parsed.end = parsed.end || parsed.due; }
-  const job: Job = { ...parsed, id: r.id, status: r.status, sort: r.sort, created_at: r.created_at, updated_at: r.updated_at, updated_by: r.updated_by };
+  const sp = spalten.find((x) => x.key === r.status) ?? spalten.find((x) => x.key === "anfrage")!; // unbekannte Spalte: Projekt nie unsichtbar werden lassen
+  const job: Job = { ...parsed, id: r.id, status: sp.key, spalte: sp.label, art: sp.art, sort: r.sort, created_at: r.created_at, updated_at: r.updated_at, updated_by: r.updated_by };
   if (withDocs) {
     const { results } = await env.DB.prepare("SELECT id, name, mime, size, kind, created_at, created_by FROM documents WHERE job_id = ?1 AND deleted = 0 ORDER BY created_at DESC").bind(r.id).all<Doc>();
     job.docs = results;
@@ -63,19 +62,23 @@ async function rowToJob(env: Env, r: { id: string; status: string; sort: number;
   return job;
 }
 
-export async function listJobs(env: Env): Promise<Job[]> {
+export async function listJobs(env: Env, cols?: Spalte[]): Promise<Job[]> {
+  const spalten = cols ?? (await loadSpalten(env));
   const { results } = await env.DB.prepare("SELECT id, status, sort, data, created_at, updated_at, updated_by FROM jobs WHERE deleted = 0 ORDER BY sort ASC, created_at DESC").all<{ id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }>();
   const docs = await env.DB.prepare("SELECT job_id, COUNT(*) AS n FROM documents WHERE deleted = 0 GROUP BY job_id").all<{ job_id: string; n: number }>();
   const dc = new Map(docs.results.map((x) => [x.job_id, x.n]));
-  return Promise.all(results.map(async (r) => ({ ...(await rowToJob(env, r, false)), docCount: dc.get(r.id) || 0 } as Job)));
+  return Promise.all(results.map(async (r) => ({ ...(await rowToJob(env, r, spalten, false)), docCount: dc.get(r.id) || 0 } as Job)));
 }
 
-export const onList = async ({ env }: Ctx) => Response.json({ columns: COLUMNS.map((k) => ({ key: k, label: COLUMN_LABELS[k] })), jobs: await listJobs(env) });
+export const onList = async ({ env }: Ctx) => {
+  const columns = await loadSpalten(env);
+  return Response.json({ columns, jobs: await listJobs(env, columns) });
+};
 
 export const onGet = async ({ env, params }: Ctx) => {
   const r = await env.DB.prepare("SELECT id, status, sort, data, created_at, updated_at, updated_by FROM jobs WHERE id = ?1 AND deleted = 0").bind(params.id).first<{ id: string; status: string; sort: number; data: string; created_at: string; updated_at: string; updated_by: string | null }>();
   if (!r) return Response.json({ error: "Auftrag nicht gefunden" }, { status: 404 });
-  const job = await rowToJob(env, r, true) as Job & { kunde?: unknown };
+  const job = await rowToJob(env, r, await loadSpalten(env), true) as Job & { kunde?: unknown };
   if (job.customerId) {
     const c = await getCustomer(env, job.customerId);
     if (c) job.kunde = { id: c.id, name: c.name, company: c.company || "", person: c.person || "", salutation: c.salutation || "", phone: c.phone || "", email: c.email || "", address: c.address || "" };
@@ -105,7 +108,7 @@ export async function linkCustomer(env: Env, d: JobData, user: string, hints: Hi
 export async function createJob(env: Env, b: Record<string, unknown>, user: string) {
   const data = cleanData(b, { title: "" });
   await linkCustomer(env, data, user, hintsOf(b));
-  const status = COLUMNS.includes(String(b.status)) ? String(b.status) : "anfrage";
+  const status = findSpalte(await loadSpalten(env), b.status)?.key ?? "anfrage";
   const id = newId("j");
   await env.DB.prepare("INSERT INTO jobs (id, status, sort, data, updated_by) VALUES (?1, ?2, ?3, ?4, ?5)").bind(id, status, -Date.now(), JSON.stringify(data), user).run();
   return id;
@@ -133,8 +136,12 @@ export const onUpdate = async ({ request, env, params, data }: Ctx) => {
   let d: JobData;
   try { d = cleanData(b, JSON.parse(r.data)); } catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
   if ("customerId" in b || "customer" in b || "company" in b || "person" in b) await linkCustomer(env, d, data.user, hintsOf(b));
-  const status = "status" in b ? (COLUMNS.includes(String(b.status)) ? String(b.status) : null) : undefined;
-  if (status === null) return Response.json({ error: "status: " + COLUMNS.join(", ") }, { status: 400 });
+  let status: string | undefined;
+  if ("status" in b) {
+    const spalten = await loadSpalten(env);
+    status = findSpalte(spalten, b.status)?.key;
+    if (!status) return Response.json({ error: "status: " + spalten.map((x) => `${x.key} (${x.label})`).join(", ") }, { status: 400 });
+  }
   const sort = "sort" in b && Number.isFinite(Number(b.sort)) ? Number(b.sort) : undefined;
   await env.DB.prepare("UPDATE jobs SET data = ?1, status = COALESCE(?2, status), sort = COALESCE(?3, sort), updated_at = datetime('now'), updated_by = ?4 WHERE id = ?5")
     .bind(JSON.stringify(d), status ?? null, sort ?? null, data.user, params.id).run();

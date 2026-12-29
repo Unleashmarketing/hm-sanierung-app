@@ -203,6 +203,9 @@ a.ben-q:hover{color:var(--accent-ink)}
     </div>
   </section>
 
+  <!-- Nur am Handy: Zusammenfassung, Zahlen und Termine von heute auf einen Blick (mobile.css) -->
+  <section class="heute" id="heute" aria-label="Heute" hidden></section>
+
   <section class="ask" aria-label="Assistent">
     <form class="ask-bar" id="ask-form" autocomplete="off">
       <svg class="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
@@ -222,7 +225,7 @@ a.ben-q:hover{color:var(--accent-ink)}
 
   <div class="grid">
     <div class="col">
-      <section class="card" aria-label="Aufgaben">
+      <section class="card" aria-label="Aufgaben" id="c-todos">
         <div class="card-h">
           <h2>Meine Aufgaben <span class="cnt" id="t-cnt">0</span></h2>
           <div style="display:flex;gap:10px;align-items:center">
@@ -233,7 +236,7 @@ a.ben-q:hover{color:var(--accent-ink)}
         <div id="todos"></div>
       </section>
 
-      <section class="card" aria-label="Angebote">
+      <section class="card" aria-label="Angebote" id="c-offers">
         <div class="card-h">
           <h2>Angebote</h2>
           <div class="seg" id="f-status"><button type="button" data-v="open" class="on">Offen</button><button type="button" data-v="done">Erledigt</button><button type="button" data-v="all">Alle</button></div>
@@ -252,7 +255,7 @@ a.ben-q:hover{color:var(--accent-ink)}
         <details class="ben-hist" id="ben-hist" hidden><summary>Frühere Berichte</summary><div id="ben-list"></div></details>
       </section>
 
-      <section class="card" aria-label="Projekte">
+      <section class="card" aria-label="Projekte" id="c-jobs">
         <div class="card-h"><h2>Projekte</h2><a href="/projekte.html">Board öffnen →</a></div>
         <div class="pipe" id="pipe"><p style="color:var(--muted)">Wird geladen …</p></div>
       </section>
@@ -434,17 +437,37 @@ a.ben-q:hover{color:var(--accent-ink)}
     }).catch(() => { if (benSeen) return; document.getElementById('sekretariat').hidden = false; document.getElementById('ben').innerHTML = '<p style="color:var(--muted)">Sekretariat gerade nicht erreichbar.</p>'; });
   }
 
+  /* Karte „Heute“ (nur Handy): gleiche Daten wie das Widget auf dem Home-Bildschirm */
+  const phone = matchMedia('(max-width:760px)');
+  let heuteOpen = false;
+  function loadHeute(){
+    if (!phone.matches) return;
+    fetch('/api/widget', {credentials:'same-origin'}).then(r => r.ok ? r.json() : null).then(w => {
+      if (!w) return;
+      const el = document.getElementById('heute'), n = w.zahlen, num = (v, l, href, cls) => '<a href="' + href + '"' + (cls ? ' class="' + cls + '"' : '') + '><b>' + v + '</b>' + l + '</a>';
+      el.innerHTML = '<div class="lb">' + (w.von_ben ? 'Zusammenfassung von Ben · ' + escapeHtml(fmtTime(w.bericht_at)) : 'Heute auf einen Blick') + '</div>' +
+        '<p' + (heuteOpen ? '' : ' class="cut"') + '>' + escapeHtml(w.zusammenfassung) + '</p><button type="button" class="mo" hidden>Mehr anzeigen</button>' +
+        '<div class="nums">' + (n.ueberfaellig ? num(n.ueberfaellig, 'überfällig', '/aufgaben.html', 'late') : '') + num(n.heute, 'heute fällig', '/aufgaben.html') + (w.fragen ? num(w.fragen, w.fragen === 1 ? 'Frage an dich' : 'Fragen an dich', '#sekretariat') : num(n.offen, 'offen', '/aufgaben.html')) + '</div>' +
+        (w.termine.length ? '<ul>' + w.termine.slice(0, 4).map(t => '<li><span>' + escapeHtml(t.zeit || 'ganztägig') + '</span>' + escapeHtml(t.titel) + '</li>').join('') + '</ul>' : '');
+      el.hidden = false; document.getElementById('main').classList.toggle('has-heute', w.von_ben);
+      const p = el.querySelector('p'), mo = el.querySelector('.mo');
+      if (p.scrollHeight > p.clientHeight + 4){ mo.hidden = false; mo.onclick = () => { heuteOpen = true; p.classList.remove('cut'); mo.hidden = true; }; }
+    }).catch(() => {});
+  }
+  phone.addEventListener('change', loadHeute);
+
   /* Projekte */
   function loadJobs(){
     fetch('/api/auftraege', {credentials:'same-origin'}).then(r => r.ok ? r.json() : null).then(j => {
       if (!j) return;
+      HMSpalten.set(j.columns);
       const counts = Object.fromEntries(j.columns.map(c => [c.key, 0]));
       j.jobs.forEach(x => { counts[x.status] = (counts[x.status] || 0) + 1; });
       const max = Math.max(1, ...Object.values(counts));
-      document.getElementById('k-jobs').textContent = String(counts.arbeit || 0);
+      document.getElementById('k-jobs').textContent = String(j.jobs.filter(x => x.art === 'laufend' && x.status !== 'abrechnung').length);
       /* Offenes Volumen = Auftragswerte aller Projekte, die noch nicht erledigt sind (nicht aus Angeboten) */
-      document.getElementById('k-sum').textContent = eur0(j.jobs.filter(x => x.status !== 'erledigt').reduce((a, x) => a + (Number(x.value) || 0), 0));
-      document.getElementById('pipe').innerHTML = j.jobs.length ? j.columns.map(c => '<a href="/projekte.html#' + c.key + '"><span>' + escapeHtml(c.label) + '</span><span class="bar"><i style="width:' + Math.round(counts[c.key] / max * 100) + '%;' + (c.key === 'erledigt' ? 'background:var(--ok)' : c.key === 'anfrage' ? 'background:var(--accent)' : '') + '"></i></span><span class="n">' + counts[c.key] + '</span></a>').join('')
+      document.getElementById('k-sum').textContent = eur0(j.jobs.filter(x => x.art !== 'fertig').reduce((a, x) => a + (Number(x.value) || 0), 0));
+      document.getElementById('pipe').innerHTML = j.jobs.length ? j.columns.map(c => '<a href="/projekte.html#' + c.key + '"><span>' + escapeHtml(c.label) + '</span><span class="bar"><i style="width:' + Math.round(counts[c.key] / max * 100) + '%;background:' + c.color + '"></i></span><span class="n">' + counts[c.key] + '</span></a>').join('')
         : '<p style="color:var(--muted)">Noch keine Aufträge. <a href="/projekte.html?neu=1" style="color:var(--accent-ink);font-weight:700">Ersten Auftrag anlegen</a></p>';
     }).catch(() => {});
   }
@@ -454,8 +477,8 @@ a.ben-q:hover{color:var(--accent-ink)}
     if (HM_USER) document.getElementById('hello').textContent = greet + ', ' + HM_USER.split(' ')[0];
     renderOffers();
   });
-  loadBen(); loadJobs();
-  window.addEventListener('hm:changed', () => { loadJobs(); loadBen(); HM_bootstrap().then(renderOffers); });
+  loadHeute(); loadBen(); loadJobs();
+  window.addEventListener('hm:changed', () => { loadHeute(); loadJobs(); loadBen(); HM_bootstrap().then(renderOffers); });
 }
 </script>
 <script src="/pwa.js"></script>

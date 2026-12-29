@@ -103,8 +103,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
 {
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const COLOR = {anfrage:'#A8834A', besichtigung:'#2F5F7A', angebot:'#6B5B95', arbeit:'#1C2B36', abrechnung:'#B3261E', erledigt:'#2F6B4F'};
-  const LABEL = {anfrage:'Anfrage', besichtigung:'Besichtigung', angebot:'Angebot', arbeit:'In Arbeit', abrechnung:'Abrechnung', erledigt:'Erledigt'};
+  const ST = HMSpalten.map, colorOf = k => (ST[k] || [])[1] || '#56636A';
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const TODAY = ymd(new Date());
@@ -139,7 +138,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
 
   function legend(){
     const used = [...new Set(data.projekte.map(x => x.status))];
-    $('legend').innerHTML = Object.keys(LABEL).filter(k => used.includes(k)).map(k => '<span><i style="background:' + COLOR[k] + '"></i>' + LABEL[k] + '</span>').join('') +
+    $('legend').innerHTML = HMSpalten.list.filter(c => used.includes(c.key)).map(c => '<span><i style="background:' + c.color + '"></i>' + esc(c.label) + '</span>').join('') +
       (data.termine.length ? '<span class="ev"><i></i>Meine Termine (nur für dich sichtbar)</span>' : '');
     $('note').textContent = data.termine_stand ? 'Termine aus deinem Google-Kalender, Stand ' + new Date(data.termine_stand).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' Uhr (Ben gleicht sie bei jedem Lauf ab).' : '';
   }
@@ -169,7 +168,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
       });
       placed.forEach(({x, c0, c1, lane}) => {
         const cl = x.start < w0 ? ' cl' : '', cr = x.end > w6 ? ' cr' : '';
-        html += '<a class="pb' + cl + cr + '" href="/projekte.html?auftrag=' + encodeURIComponent(x.id) + '" style="grid-column:' + (c0 + 1) + ' / ' + (c1 + 2) + ';grid-row:' + (lane + 2) + ';background:' + (COLOR[x.status] || '#56636A') + '" title="' + esc(x.title + ' · ' + x.spalte + (x.address ? ' · ' + x.address : '')) + '">' + esc(x.title) + '</a>';
+        html += '<a class="pb' + cl + cr + '" href="/projekte.html?auftrag=' + encodeURIComponent(x.id) + '" style="grid-column:' + (c0 + 1) + ' / ' + (c1 + 2) + ';grid-row:' + (lane + 2) + ';background:' + colorOf(x.status) + '" title="' + esc(x.title + ' · ' + x.spalte + (x.address ? ' · ' + x.address : '')) + '">' + esc(x.title) + '</a>';
       });
       keys.forEach((k, i) => {
         const evs = data.termine.filter(e => { const [s, en] = evDays(e); return s <= k && en >= k; }).sort((x, y) => evTime(x).localeCompare(evTime(y)));
@@ -189,7 +188,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
       const evs = data.termine.filter(e => { const [s, en] = evDays(e); return s <= k && en >= k; }).sort((x, y) => evTime(x).localeCompare(evTime(y)));
       if (!ps.length && !evs.length && k !== TODAY) continue;
       html += '<div class="ag-day' + (k === TODAY ? ' today' : '') + '"' + (k === TODAY ? ' id="heute"' : '') + '><div class="ag-d">' + d.getDate() + '.' + (d.getMonth() + 1) + '.<small>' + d.toLocaleDateString('de-DE', {weekday:'short'}) + '</small></div><div class="ag-it">' +
-        ps.map(x => '<a class="ag-p" href="/projekte.html?auftrag=' + encodeURIComponent(x.id) + '"><i style="background:' + (COLOR[x.status] || '#56636A') + '"></i><span>' + esc(x.title) + ' <small>' + esc(x.spalte + (x.start !== x.end ? ' · ' + x.start.slice(8, 10) + '.' + x.start.slice(5, 7) + '.–' + x.end.slice(8, 10) + '.' + x.end.slice(5, 7) + '.' : '')) + '</small></span></a>').join('') +
+        ps.map(x => '<a class="ag-p" href="/projekte.html?auftrag=' + encodeURIComponent(x.id) + '"><i style="background:' + colorOf(x.status) + '"></i><span>' + esc(x.title) + ' <small>' + esc(x.spalte + (x.start !== x.end ? ' · ' + x.start.slice(8, 10) + '.' + x.start.slice(5, 7) + '.–' + x.end.slice(8, 10) + '.' + x.end.slice(5, 7) + '.' : '')) + '</small></span></a>').join('') +
         evs.map(e => '<div class="ag-e" data-ev="' + data.termine.indexOf(e) + '" role="button" tabindex="0"><b>' + (evTime(e) || 'ganztags') + '</b><span>' + esc(e.title) + (e.location ? ' <small style="color:#56636A">· ' + esc(e.location) + '</small>' : '') + '</span></div>').join('') +
         (!ps.length && !evs.length ? '<span style="color:#8C979E;font-size:13.5px">Heute nichts eingetragen</span>' : '') + '</div></div>';
     }
@@ -226,6 +225,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;color:
   $('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; localStore('hm-cal-view', view); load(); });
   load();
   window.addEventListener('hm:changed', () => load());
+  window.addEventListener('hm:spalten', () => render());
 }
 </script>
 <script src="/hm-ui.js"></script>

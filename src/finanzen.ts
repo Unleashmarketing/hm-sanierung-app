@@ -1,6 +1,6 @@
 import type { Env } from "../lib/auth";
 import type { Invoice, JobData } from "./jobs";
-import { COLUMN_LABELS } from "./jobs";
+import { loadSpalten } from "./spalten";
 
 /* Finanzen: alle Rechnungen an einem Ort.
    - Ausgangsrechnungen (an Kunden) liegen wie bisher im Projekt (jobs.data.invoices).
@@ -88,7 +88,8 @@ async function moveDoc(env: Env, docId: string | undefined, jobId: string, kind:
 type JobRow = { id: string; status: string; data: string };
 async function jobRows(env: Env) {
   const { results } = await env.DB.prepare("SELECT id, status, data FROM jobs WHERE deleted = 0").all<JobRow>();
-  return results.map((r) => ({ id: r.id, status: r.status, d: JSON.parse(r.data) as JobData }));
+  const spalten = await loadSpalten(env), erste = spalten.find((x) => x.key === "anfrage")!;
+  return results.map((r) => { const s = spalten.find((x) => x.key === r.status) ?? erste; return { id: r.id, status: s.key, spalte: s.label, art: s.art, d: JSON.parse(r.data) as JobData }; });
 }
 async function saveJob(env: Env, id: string, d: JobData, user: string) {
   await env.DB.prepare("UPDATE jobs SET data = ?1, updated_at = datetime('now'), updated_by = ?2 WHERE id = ?3").bind(JSON.stringify(d), user, id).run();
@@ -110,7 +111,7 @@ export const onList = async ({ env }: Ctx) => {
     const b = JSON.parse(r.data) as Bill, j = r.job_id ? jt.get(r.job_id) : undefined;
     return { dir: "ein", id: r.id, jobId: j ? j.id : "", customerId: j?.d.customerId || "", ...b, net: b.net ?? r2(b.amount / 1.19), date: b.date || r.created_at.slice(0, 10), check: !!b.check };
   });
-  const projekte = jobs.map((j) => ({ id: j.id, title: j.d.title, customer: j.d.customer || "", status: j.status, statusLabel: COLUMN_LABELS[j.status] || j.status, value: Number(j.d.value) || 0, address: j.d.address || "", start: j.d.start || "" }));
+  const projekte = jobs.map((j) => ({ id: j.id, title: j.d.title, customer: j.d.customer || "", status: j.status, art: j.art, statusLabel: j.spalte, value: Number(j.d.value) || 0, address: j.d.address || "", start: j.d.start || "" }));
   return Response.json({ ausgang, eingang, projekte, kategorien: KATEGORIEN });
 };
 
@@ -210,7 +211,7 @@ export const onRead = async ({ request, env, data }: Ctx) => {
 
   const jobs = await jobRows(env);
   // Neueste zuerst, erledigte nur, wenn nicht zu viele
-  const list = jobs.sort((a, b) => (a.status === "erledigt" ? 1 : 0) - (b.status === "erledigt" ? 1 : 0)).slice(0, 200)
+  const list = jobs.sort((a, b) => (a.art === "fertig" ? 1 : 0) - (b.art === "fertig" ? 1 : 0)).slice(0, 200)
     .map((j) => [j.id, j.d.title, j.d.customer || "", j.d.address || ""].map((v) => String(v).replace(/[|\n]/g, " ").slice(0, 120)).join(" | ")).join("\n");
   let x: X | null = null, err = "";
   try { ({ x, err } = await extract(env, buf, mime, list || "(keine)")); } catch (e) { err = (e as Error).message; }
@@ -220,7 +221,7 @@ export const onRead = async ({ request, env, data }: Ctx) => {
   let jobId = x?.projekt_id && jobs.some((j) => j.id === x!.projekt_id) ? x.projekt_id : "";
   if (!jobId && x?.angebot) jobId = jobs.find((j) => (j.d.offers || []).some((k) => k.toLowerCase().startsWith(String(x!.angebot).toLowerCase() + "|")))?.id || "";
   if (!jobId && dir === "aus" && x?.empfaenger) {
-    const e = nrm(x.empfaenger), hits = jobs.filter((j) => j.d.customer && j.status !== "erledigt" && (nrm(j.d.customer) === e || e.includes(nrm(j.d.customer))));
+    const e = nrm(x.empfaenger), hits = jobs.filter((j) => j.d.customer && j.art !== "fertig" && (nrm(j.d.customer) === e || e.includes(nrm(j.d.customer))));
     if (hits.length === 1) jobId = hits[0].id;
   }
   const brutto = Number(x?.brutto) || undefined, netto = Number(x?.netto) || undefined;

@@ -128,13 +128,21 @@ html.m #board.m-one .col-h{ display:none; }
 html.m #board .col-sum{ padding:0 2px 6px!important; }
 html.m #board .cards{ overflow:visible!important; padding:0!important; gap:10px!important; min-height:0!important; }
 html.m #board .kc{ padding:14px 14px 12px!important; border-radius:14px!important; }
-html.m #board .kc b{ font-size:15.5px; padding-right:96px!important; }
+html.m #board .kc b{ font-size:15.5px; padding-right:142px!important; }
 html.m #board .kc-del{ display:none; }
 html.m #board .empty-col{ display:none; }
 .m-st{ display:none; }
 html.m .m-st{ position:absolute; top:10px; right:10px; display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 10px; border-radius:999px; border:1px solid #E1E5EA; background:#fff; font:800 12px Manrope,sans-serif; color:#1F2A2E; cursor:pointer; }
 html.m .m-st i{ width:8px; height:8px; border-radius:50%; }
 html.m .m-st svg{ width:12px; height:12px; color:#8C979E; }
+.m-chips button.ed{ border-style:dashed; color:#56636A; background:none; }
+.m-chips button.ed svg{ width:15px; height:15px; }
+.m-sheet .it .pen{ margin-left:auto; color:#8C979E; } .m-sheet .it .pen svg{ width:18px; height:18px; display:block; }
+html.m #board .coladd{ display:none; }
+html.m #board .col-h .nm{ display:block; cursor:default; pointer-events:none; }
+html.m .m-st{ max-width:138px; }
+html.m .m-st i{ flex:none; } html.m .m-st svg{ flex:none; }
+html.m .m-st span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .m-empty{ text-align:center; color:#8C979E; padding:40px 20px; font-size:14px; }
 
 /* ---------- Akten (Projekt, Kunde) als Vollbild mit Zurück ---------- */
@@ -160,3 +168,39 @@ html.m .scrim{ display:none!important; }
 /* Toast */
 .m-toast{ position:fixed; left:16px; right:16px; bottom:calc(var(--m-tabs,62px) + env(safe-area-inset-bottom,0px) + 86px); z-index:3000; background:#1C2B36; color:#fff; border-radius:12px; padding:12px 16px; font:700 14px Manrope,sans-serif; box-shadow:0 10px 30px rgba(16,26,33,.3); opacity:0; transform:translateY(10px); transition:.2s; pointer-events:none; text-align:center; }
 .m-toast.on{ opacity:1; transform:none; }
+
+/* ---------- Startseite: Zusammenfassung und Aufgaben zuerst ---------- */
+.heute{ display:none; }
+html.m #main{ display:flex; flex-direction:column; }
+html.m #main > .grid, html.m #main > .grid > .col{ display:contents; }
+html.m #main > *, html.m #main .card{ margin-bottom:14px!important; flex:none; }
+html.m #main .head{ order:1; margin-bottom:8px!important; }
+html.m #main .head h1{ font-size:22px!important; }
+html.m #main .heute{ order:2; display:block; }
+html.m #main .heute[hidden]{ display:none; }
+html.m #main #c-todos{ order:3; }
+html.m #main #sekretariat{ order:4; }
+html.m #main #c-jobs{ order:5; }
+html.m #main .ask{ order:6; }
+html.m #main .kpis{ order:7; }
+html.m #main #c-offers{ order:8; }
+html.m #main .quick{ order:9; }
+html.m #main #c-todos .card-h{ padding:12px 14px; flex-wrap:nowrap; }
+html.m #main #c-todos .card-h .seg button{ padding:4px 9px; min-height:32px; }
+html.m #main #c-todos .card-h a, html.m #main #c-todos [data-v=vergeben]{ display:none; }
+html.m #main #c-todos .td-t small .tx{ display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+html.m .td-t b{ white-space:normal!important; display:-webkit-box!important; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+/* Steht schon oben in der Karte „Heute“ */
+html.m #main.has-heute .ben-body > .ben-lead{ display:none; }
+.heute{ background:#1C2B36; color:#fff; border-radius:18px; padding:16px 16px 14px; }
+.heute .lb{ font:700 12.5px/1.3 Manrope,sans-serif; color:#C5CED6; }
+.heute p{ font:600 16px/1.5 Manrope,sans-serif; margin:6px 0 0; text-wrap:pretty; }
+.heute p.cut{ display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
+.heute .mo{ color:#E3C48F; font:700 13.5px Manrope,sans-serif; padding:8px 0 0; }
+.heute .nums{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.heute .nums a{ flex:1 1 0; min-width:84px; background:rgba(255,255,255,.09); border-radius:12px; padding:9px 11px; color:#fff; font:600 12.5px/1.3 Manrope,sans-serif; text-decoration:none; }
+.heute .nums b{ display:block; font:800 21px/1.15 Manrope,sans-serif; }
+.heute .nums a.late{ background:#B3261E; }
+.heute ul{ list-style:none; margin:12px 0 0; border-top:1px solid rgba(255,255,255,.14); padding-top:8px; }
+.heute li{ display:flex; gap:10px; font:600 14px/1.45 Manrope,sans-serif; padding:3px 0; }
+.heute li span{ color:#E3C48F; min-width:58px; font-variant-numeric:tabular-nums; }

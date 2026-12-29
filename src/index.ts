@@ -1,7 +1,7 @@
 /* HM Hub · Cloudflare Worker
    Liefert die Seiten aus public/ (statische Dateien) und beantwortet /api/*.
    Alles außer Login-Seite, Icons und App-Dateien braucht eine Anmeldung. */
-import { clearCookie, login, makeCookie, needsRenewal, readSession, readToken, seesFinance, type Env } from "../lib/auth";
+import { clearCookie, login, makeCookie, needsRenewal, readSession, readToken, readWidgetToken, seesFinance, type Env } from "../lib/auth";
 import * as state from "./state";
 import * as settings from "./settings";
 import * as meta from "./meta";
@@ -21,6 +21,8 @@ import * as runs from "./runs";
 import * as kalender from "./kalender";
 import * as stand from "./stand";
 import * as finanzen from "./finanzen";
+import * as spalten from "./spalten";
+import * as widget from "./widget";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handler = (ctx: any) => Promise<Response> | Response;
@@ -63,6 +65,10 @@ const ROUTES: Route[] = [
   { path: /^\/api\/finanzen\/auslesen$/, methods: { POST: finanzen.onRead } },
   { path: /^\/api\/finanzen\/buchen$/, methods: { POST: finanzen.onBook } },
   { path: /^\/api\/finanzen\/(?<dir>ein|aus)\/(?<id>[^/]+)$/, methods: { PATCH: finanzen.onUpdate, DELETE: finanzen.onDelete } },
+  { path: /^\/api\/spalten$/, methods: { GET: spalten.onList, POST: spalten.onCreate } },
+  { path: /^\/api\/spalten\/(?<key>[\w-]+)$/, methods: { PATCH: spalten.onUpdate, DELETE: spalten.onDelete } },
+  { path: /^\/api\/widget$/, methods: { GET: widget.onGet } },
+  { path: /^\/api\/widget\/schluessel$/, methods: { GET: widget.onKey, POST: widget.onNewKey } },
   { path: /^\/api\/stand$/, methods: { GET: stand.onGet } },
   { path: /^\/api\/kalender$/, methods: { GET: kalender.onGet } },
   { path: /^\/api\/kalender\/termine$/, methods: { PUT: kalender.onSync } },
@@ -90,7 +96,9 @@ export default {
     }
     if (PUBLIC.test(path)) return env.ASSETS.fetch(request);
 
-    const session = (await readSession(request, env)) ?? (path.startsWith("/api/") && path !== "/api/import" ? await readToken(request, env) : null);
+    const session = (await readSession(request, env)) ?? (path.startsWith("/api/") && path !== "/api/import" ? await readToken(request, env) : null)
+      // Der Widget-Schlüssel öffnet nur diese eine Adresse, nur lesend
+      ?? (path === "/api/widget" && request.method === "GET" ? await readWidgetToken(request, env) : null);
     if (!session) {
       if (!path.startsWith("/api/") && wantsPage(request, path)) {
         const next = path + url.search;
@@ -125,7 +133,7 @@ export default {
     }
 
     // Angemeldet bleiben: Cookie regelmäßig erneuern.
-    if (env.DEV_NO_AUTH !== "1" && session.uid !== "ben" && needsRenewal(session)) {
+    if (env.DEV_NO_AUTH !== "1" && session.uid !== "ben" && !request.headers.has("Authorization") && needsRenewal(session)) {
       res = new Response(res.body, res);
       res.headers.append("Set-Cookie", await makeCookie(env, session.name));
     }

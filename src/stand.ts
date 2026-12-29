@@ -13,6 +13,7 @@ const PARTS = [
   "SELECT 'r', COUNT(*), MAX(at) FROM runs",
   "SELECT 'e', COUNT(*), MAX(synced_at) FROM calendar_events",
   "SELECT 's', COUNT(*), MAX(updated_at) FROM settings",
+  "SELECT 'sp', 1, json_extract(v, '$.at') FROM meta WHERE k = 'board_spalten'",
   "SELECT 'b', COUNT(*), MAX(updated_at) FROM bills",
 ];
 

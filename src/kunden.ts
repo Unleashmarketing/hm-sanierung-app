@@ -1,7 +1,7 @@
 import type { Env } from "../lib/auth";
 import { cleanCustomer, customerKey, findOrCreateCustomer, getCustomer, loadCustomers, newCustomerId, type Customer, type CustomerData } from "../lib/customers";
 import { loadOffers } from "../lib/offers";
-import { COLUMN_LABELS, listJobs, type Job } from "./jobs";
+import { listJobs, type Job } from "./jobs";
 import { invNet, projectOpen } from "./rechnungen";
 
 /* Kundenverwaltung: Kunden mit ihren Projekten, Angeboten, Rechnungen und Dokumenten.
@@ -9,8 +9,7 @@ import { invNet, projectOpen } from "./rechnungen";
    ehemalig (beauftragt, alles erledigt), kontakt (noch nichts). */
 type Ctx = { request: Request; env: Env; params: Record<string, string>; data: { user: string; uid: string } };
 const bad = (error: string, status = 400) => Response.json({ error }, { status });
-const COMMISSIONED = new Set(["arbeit", "abrechnung", "erledigt"]);
-const ACTIVE = new Set(["arbeit", "abrechnung"]);
+const commissioned = (j: Job) => j.art !== "vor"; // Bedeutung der Spalte, siehe spalten.ts
 const firstLine = (s: unknown) => String(s ?? "").split("\n").map((x) => x.trim()).find(Boolean) || "";
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -52,16 +51,16 @@ function build(customers: Customer[], jobs: Job[], offers: Awaited<ReturnType<ty
   return customers.map((c) => {
     const g = byCustomer.get(c.id)!;
     const invoices = g.jobs.flatMap((j) => (j.invoices || []).map((i) => ({ ...i, jobId: j.id, jobTitle: j.title })));
-    const status = g.jobs.some((j) => ACTIVE.has(j.status)) ? "aktiv"
-      : g.jobs.some((j) => COMMISSIONED.has(j.status)) ? "ehemalig"
+    const status = g.jobs.some((j) => j.art === "laufend") ? "aktiv"
+      : g.jobs.some((j) => commissioned(j)) ? "ehemalig"
       : g.jobs.length || g.offers.length ? "interessent" : "kontakt";
     const last = [c.updated_at, ...g.jobs.map((j) => j.updated_at)].sort().pop() || c.updated_at;
     const stats = {
       projekte: g.jobs.length,
-      projekte_offen: g.jobs.filter((j) => j.status !== "erledigt").length,
-      neue_anfrage: g.jobs.some((j) => !COMMISSIONED.has(j.status)),
-      auftragsvolumen: r2(g.jobs.filter((j) => COMMISSIONED.has(j.status)).reduce((a, j) => a + (Number(j.value) || 0), 0)),
-      volumen_offen: r2(g.jobs.filter((j) => j.status !== "erledigt").reduce((a, j) => a + (Number(j.value) || 0), 0)),
+      projekte_offen: g.jobs.filter((j) => j.art !== "fertig").length,
+      neue_anfrage: g.jobs.some((j) => !commissioned(j)),
+      auftragsvolumen: r2(g.jobs.filter((j) => commissioned(j)).reduce((a, j) => a + (Number(j.value) || 0), 0)),
+      volumen_offen: r2(g.jobs.filter((j) => j.art !== "fertig").reduce((a, j) => a + (Number(j.value) || 0), 0)),
       umsatz: r2(invoices.filter((i) => i.status === "bezahlt").reduce((a, i) => a + i.amount, 0)),
       rechnungen_offen: r2(invoices.filter((i) => i.status !== "bezahlt").reduce((a, i) => a + i.amount, 0)),
       offen: r2(g.jobs.reduce((a, j) => a + projectOpen(j), 0)),          // offene Posten netto (beauftragt minus bezahlt)
@@ -103,7 +102,7 @@ export const onGet = async ({ env, params, data }: Ctx) => {
   const title = new Map(x.jobs.map((j) => [j.id, j.title]));
   return Response.json({
     kunde: { ...x.customer, status: x.status, stats: x.stats },
-    projekte: x.jobs.map((j) => ({ id: j.id, title: j.title, status: j.status, spalte: COLUMN_LABELS[j.status] || j.status, value: Number(j.value) || 0, start: j.start || null, end: j.end || null, address: j.address || "", updated_at: j.updated_at.replace(" ", "T") + "Z",
+    projekte: x.jobs.map((j) => ({ id: j.id, title: j.title, status: j.status, spalte: j.spalte, value: Number(j.value) || 0, start: j.start || null, end: j.end || null, address: j.address || "", updated_at: j.updated_at.replace(" ", "T") + "Z",
       offen: projectOpen(j), rechnungen_offen: r2((j.invoices || []).filter((i) => i.status !== "bezahlt").reduce((a, i) => a + i.amount, 0)) }))
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
     angebote: x.offers,

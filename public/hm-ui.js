@@ -14,7 +14,7 @@
     return fetch(path, {method: method || 'GET', credentials:'same-origin', headers:{'content-type':'application/json'}, body: payload ? JSON.stringify(payload) : undefined})
       .then(function(r){ if (r.status === 401){ location.replace('/login'); throw new Error('Nicht angemeldet'); } return r.json().then(function(j){ if (!r.ok){ var e = new Error(j.error || 'Fehler ' + r.status); e.data = j; e.status = r.status; throw e; } return j; }); });
   }
-  var STATUS = {anfrage:['Anfrage','#A8834A'], besichtigung:['Besichtigung','#2F5F7A'], angebot:['Angebot','#6B5B95'], arbeit:['In Arbeit','#1C2B36'], abrechnung:['Abrechnung','#B3261E'], erledigt:['Erledigt','#2F6B4F']};
+  var STATUS = window.HMSpalten.map;   // {key: [Name, Farbe, art]}, siehe hub.js
   var KSTATUS = {aktiv:['Aktiv','#2F6B4F','#E6F0EA'], interessent:['Interessent','#8A6A36','#F4EDE1'], ehemalig:['Ehemalig','#56636A','#ECEFF2'], kontakt:['Kontakt','#2F5F7A','#E7EFF4']};
   var ic = {
     x:'<path d="M6 6l12 12M18 6L6 18"/>', plus:'<path d="M12 5v14M5 12h14"/>', user:'<path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/>',
@@ -262,7 +262,7 @@
     pre = pre || {};
     return new Promise(function(resolve){
       var result, state = {kunde: pre.kunde || null};
-      var opts = Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + ((pre.status || 'anfrage') === k ? ' selected' : '') + '>' + STATUS[k][0] + '</option>'; }).join('');
+      var opts = window.HMSpalten.list.map(function(c){ return '<option value="' + esc(c.key) + '"' + ((pre.status || 'anfrage') === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('');
       var m = modal({title:'Neues Projekt', width:620, onClose: function(){ resolve(result); },
         body: '<form class="ui-grid" data-pform novalidate>' +
           '<label class="full"><span>Titel <span class="ui-req">*</span></span><input name="title" maxlength="300" placeholder="z. B. Wohnungsauflösung – Frau Becker" value="' + esc(pre.title || '') + '"></label>' +

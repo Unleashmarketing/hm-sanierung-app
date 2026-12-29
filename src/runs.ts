@@ -37,7 +37,7 @@ export const onCreate = async ({ request, env }: Ctx) => {
 };
 
 /* Ben-Berichte sind nur für Jonas (und Ben selbst) sichtbar. */
-const SEES_REPORTS = new Set(["jonas", "ben", "lokal"]);
+export const SEES_REPORTS = new Set(["jonas", "ben", "lokal"]);
 export const onList = async ({ env, data }: Ctx) => {
   if (!SEES_REPORTS.has(data.uid)) return Response.json({ error: "Nur für Jonas", laeufe: [] }, { status: 403 });
   const { results } = await env.DB.prepare("SELECT id, at, data FROM runs ORDER BY id DESC LIMIT 20").all<{ id: number; at: string; data: string }>();
