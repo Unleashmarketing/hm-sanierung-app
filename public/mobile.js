@@ -102,6 +102,7 @@
     back._close = function(){ if (done) return; done = true; back.classList.add('closing'); back.classList.remove('open'); setTimeout(function(){ back.remove(); }, 220); };
     back.addEventListener('click', function(e){
       if (e.target === back){ back._close(); return; }
+      if (e.target.closest('a[target=_blank]')){ haptic(6); back._close(); return; }   // echter Link: der Browser öffnet ihn selbst
       var it = e.target.closest('[data-act]'); if (!it) return;
       e.preventDefault(); haptic(6);
       var act = it.dataset.act; back._close();
@@ -160,7 +161,7 @@
       (window.HMFinanzenErlaubt ? item('finanzen', 'euro', 'Finanzen', 'Rechnungen an Kunden und an uns, Umsatz und Kosten') : '') +
       item('angebote', 'doc', 'Angebote', 'Alle Angebote, Entwürfe und PDFs') +
       item('katalog', 'grid', 'Produktkatalog', '') +
-      item('akademie', 'book', 'Büro-Akademie', 'Schulungen für das Büro') +
+      '<a class="it" href="' + AKADEMIE + '" target="_blank" rel="noopener"><span class="ic">' + svg('book') + '</span><span><b>Büro-Akademie</b><small>Schulungen für das Büro</small></span></a>' +
       item('preise', 'gear', 'Preise & Einstellungen', 'Für das Angebotstool') +
       '<div class="sep"></div>' +
       item('widget', 'phone', 'Widget fürs Handy', 'Zusammenfassung und Aufgaben auf dem Home-Bildschirm', 'acc') +
@@ -168,7 +169,7 @@
       item('logout', 'out', 'Abmelden', ''),
       function(a){
         if (a === 'kunden') location.href = '/kunden.html'; else if (a === 'finanzen') location.href = '/finanzen.html'; else if (a === 'angebote') location.href = '/app.html';
-        else if (a === 'katalog') location.href = '/katalog/'; else if (a === 'akademie') window.open(AKADEMIE, '_blank', 'noopener');
+        else if (a === 'katalog') location.href = '/katalog/';
         else if (a === 'preise') location.href = '/app.html#einstellungen';
         else if (a === 'widget') location.href = '/widget.html';
         else if (a === 'install' && inst) inst.click();

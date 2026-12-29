@@ -2,7 +2,7 @@
    Macht den Hub installierbar und lädt die Seiten schneller.
    Seiten und Skripte: immer zuerst frisch vom Server, nur ohne Netz aus dem Zwischenspeicher.
    Daten (/api) werden NIE zwischengespeichert. */
-const CACHE = 'hm-hub-v27';
+const CACHE = 'hm-hub-v28';
 const SHELL = ['/', '/app.html', '/angebot.html', '/bad.html', '/config.js', '/greeting.js',
   '/editor-tabs.js', '/pwa.js', '/theme.css', '/hub.css', '/hub.js', '/assistant.js', '/todos.js', '/hm-ui.js', '/mobile.js', '/mobile.css', '/live.js', '/projekte.html', '/aufgaben.html', '/kunden.html', '/kalender.html', '/widget.html', '/widget-iphone.js', '/manifest.webmanifest', '/icons/icon-192.png', '/HM%20Logo.png'];
 
