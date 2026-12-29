@@ -63,14 +63,7 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
       <li><b>Auf den Home-Bildschirm legen</b><p>Lange auf eine freie Stelle drücken, „Bearbeiten“ und „Widget hinzufügen“ wählen, Scriptable suchen und die mittlere oder große Größe nehmen. Danach auf das neue Widget tippen und bei „Script“ den Eintrag „HM Hub“ auswählen.</p></li>
     </ol>
   </section>
-  <section>
-    <h2>Gut zu wissen</h2>
-    <p class="muted" data-os="android">Das Widget aktualisiert sich etwa alle 30 Minuten, im Energiesparmodus seltener. Über den Pfeil oben rechts geht es sofort. Ein Tipp auf das Widget öffnet den Hub.</p>
-    <p class="muted" data-os="iphone">Das iPhone entscheidet selbst, wann es Widgets aktualisiert, meist etwa alle 20 bis 60 Minuten. Ein Tipp auf das Widget öffnet den Hub im Browser, dort musst du dich beim ersten Mal anmelden.</p>
-    <p class="muted">Handy verloren oder Code aus Versehen geteilt? Mit einem neuen Schlüssel hören alle deine bisherigen Widgets auf zu funktionieren.</p>
-    <button type="button" class="btn gh" id="renew">Neuen Schlüssel erzeugen</button>
-    <p class="muted" id="msg" role="status"></p>
-  </section>
+  <p class="muted" id="msg" role="status"></p>
 </main>
 <script>
 {
@@ -80,9 +73,9 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
   show(/Android/i.test(navigator.userAgent) ? 'android' : 'iphone');
   $('wahl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
   if (location.hash === '#app-fehlt'){ show('android'); $('fehlt').hidden = false; }
-  async function load(renew){
+  async function load(){
     const [k, t] = await Promise.all([
-      fetch('/api/widget/schluessel', {method: renew ? 'POST' : 'GET', credentials: 'same-origin'}).then(r => r.ok ? r.json() : Promise.reject()),
+      fetch('/api/widget/schluessel', {credentials: 'same-origin'}).then(r => r.ok ? r.json() : Promise.reject()),
       fetch('/widget-iphone.js', {credentials: 'same-origin'}).then(r => r.ok ? r.text() : Promise.reject())
     ]);
     key = k.schluessel;
@@ -99,11 +92,6 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
     catch (e) { $('code').hidden = false; $('code').focus(); $('code').select(); }
   });
   $('keycopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(key); $('keycopy').textContent = 'Code kopiert ✓'; } catch (e) { prompt('Code kopieren:', key); } });
-  $('renew').addEventListener('click', async () => {
-    const b = $('renew');
-    if (!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Wirklich? Alte Widgets gehen dann nicht mehr'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Neuen Schlüssel erzeugen'; }, 4000); return; }
-    try { await load(true); $('msg').textContent = 'Neuer Schlüssel ist da. Bitte Schritt 2 oben noch einmal machen.'; } catch (e) { $('msg').textContent = 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; }
-  });
 }
 </script>
 <script src="/pwa.js"></script>
