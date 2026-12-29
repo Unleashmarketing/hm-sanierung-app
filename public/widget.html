@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/hub.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-[hidden]{display:none!important}
+[hidden],[data-os][hidden]{display:none!important}
 body{font:15px/1.55 Manrope,-apple-system,BlinkMacSystemFont,sans-serif;background:#F4F6F8;color:#1F2A2E;min-height:100vh}
 main{max-width:640px;margin:0 auto;padding:28px 16px 60px}
 h1{font-size:28px;font-weight:800;letter-spacing:-.02em;color:#1C2B36;line-height:1.15}
@@ -31,6 +31,12 @@ ol p{color:#56636A;font-size:14px}
 .btn.ok{background:#2F6B4F}
 .btn.gh{background:#fff;color:#1C2B36;border:1px solid #E1E5EA}
 textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border-radius:10px;padding:10px;font:12px ui-monospace,Menlo,monospace}
+.wahl{display:flex;background:#E6EAEE;border-radius:12px;padding:4px;gap:4px;margin-bottom:16px}
+.wahl button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font:700 15px Manrope,sans-serif;color:#56636A;cursor:pointer}
+.wahl button.on{background:#fff;color:#1C2B36;box-shadow:0 1px 3px rgba(28,43,54,.14)}
+.hint{background:#FFF4E0;color:#8A5A00;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+.lk{border:0;background:none;font:inherit;font-weight:700;color:#8A6A36;text-decoration:underline;cursor:pointer;padding:0}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
 .muted{color:#56636A;font-size:14px;margin-top:6px}
 :focus-visible{outline:2px solid #A8834A;outline-offset:2px}
 </style>
@@ -38,10 +44,18 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
 <body>
 <script src="/hub.js"></script>
 <main>
-  <h1>Widget fürs iPhone</h1>
-  <p class="lead">Zusammenfassung und wichtigste Aufgaben direkt auf dem Home-Bildschirm, ohne den Hub zu öffnen. Die Einrichtung dauert etwa zwei Minuten und ist nur einmal nötig.</p>
-  <section id="android" hidden><h2>Du bist an einem Android-Handy</h2><p class="muted">Dieses Widget gibt es bisher nur fürs iPhone. Tipp für Android: Halte das Symbol vom HM Hub gedrückt, dann kommst du direkt zu deinen Aufgaben und Projekten.</p></section>
-  <section>
+  <h1>Widget fürs Handy</h1>
+  <p class="lead">Zusammenfassung und wichtigste Aufgaben direkt auf dem Startbildschirm, ohne den Hub zu öffnen. Die Einrichtung ist nur einmal nötig.</p>
+  <div class="wahl" id="wahl" role="group" aria-label="Handytyp"><button type="button" data-v="android">Android</button><button type="button" data-v="iphone">iPhone</button></div>
+  <p class="hint" id="fehlt" hidden>Die App ist auf diesem Handy noch nicht installiert. Bitte zuerst Schritt 1 machen.</p>
+  <section data-os="android">
+    <ol>
+      <li><b>App installieren</b><p>Lade die kleine App „HM Hub Widget“ und öffne die Datei nach dem Download. Android fragt, ob dein Browser Apps installieren darf. Das bitte einmal erlauben. Warnt Google Play Protect vor einer unbekannten App, liegt das daran, dass sie nicht aus dem Play Store kommt.</p><a class="btn" href="/hm-hub-widget.apk" download="HM-Hub-Widget.apk">App laden</a></li>
+      <li><b>Verbinden</b><p>Öffnet die App und meldet sie mit deinem Konto an.</p><a class="btn" id="verbinden" aria-disabled="true">Verbinden</a><p style="margin-top:8px">Passiert nichts? Dann <button type="button" class="lk" id="keycopy">Code kopieren</button> und in der App auf „Code aus der Zwischenablage einfügen“ tippen.</p></li>
+      <li><b>Auf den Startbildschirm legen</b><p>In der App auf „Widget auf den Startbildschirm legen“ tippen. Danach kannst du es lange drücken und größer oder kleiner ziehen.</p></li>
+    </ol>
+  </section>
+  <section data-os="iphone">
     <ol>
       <li><b>App „Scriptable“ laden</b><p>Kostenlos im App Store. Sie bringt eigene Widgets auf den Home-Bildschirm.</p><a class="btn gh" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Im App Store öffnen</a></li>
       <li><b>Dein Widget kopieren</b><p>Darin steckt dein persönlicher Schlüssel, deshalb bitte nicht weitergeben.</p><button type="button" class="btn" id="copy" disabled>Widget kopieren</button><textarea id="code" readonly hidden aria-label="Widget-Code"></textarea></li>
@@ -51,7 +65,8 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
   </section>
   <section>
     <h2>Gut zu wissen</h2>
-    <p class="muted">Das iPhone entscheidet selbst, wann es Widgets aktualisiert, meist etwa alle 20 bis 60 Minuten. Ein Tipp auf das Widget öffnet den Hub im Browser, dort musst du dich beim ersten Mal anmelden.</p>
+    <p class="muted" data-os="android">Das Widget aktualisiert sich etwa alle 30 Minuten, im Energiesparmodus seltener. Über den Pfeil oben rechts geht es sofort. Ein Tipp auf das Widget öffnet den Hub.</p>
+    <p class="muted" data-os="iphone">Das iPhone entscheidet selbst, wann es Widgets aktualisiert, meist etwa alle 20 bis 60 Minuten. Ein Tipp auf das Widget öffnet den Hub im Browser, dort musst du dich beim ersten Mal anmelden.</p>
     <p class="muted">Handy verloren oder Code aus Versehen geteilt? Mit einem neuen Schlüssel hören alle deine bisherigen Widgets auf zu funktionieren.</p>
     <button type="button" class="btn gh" id="renew">Neuen Schlüssel erzeugen</button>
     <p class="muted" id="msg" role="status"></p>
@@ -60,13 +75,20 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
 <script>
 {
   const $ = id => document.getElementById(id);
-  let code = '';
-  $('android').hidden = !/Android/i.test(navigator.userAgent);
+  let code = '', key = '';
+  const show = v => { document.querySelectorAll('[data-os]').forEach(x => { x.hidden = x.dataset.os !== v; }); document.querySelectorAll('#wahl button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); };
+  show(/Android/i.test(navigator.userAgent) ? 'android' : 'iphone');
+  $('wahl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
+  if (location.hash === '#app-fehlt'){ show('android'); $('fehlt').hidden = false; }
   async function load(renew){
     const [k, t] = await Promise.all([
       fetch('/api/widget/schluessel', {method: renew ? 'POST' : 'GET', credentials: 'same-origin'}).then(r => r.ok ? r.json() : Promise.reject()),
       fetch('/widget-iphone.js', {credentials: 'same-origin'}).then(r => r.ok ? r.text() : Promise.reject())
     ]);
+    key = k.schluessel;
+    /* Nur unsere App (package) darf den Link annehmen; fehlt sie, geht es zurück auf diese Seite */
+    $('verbinden').href = 'intent://verbinden?key=' + encodeURIComponent(key) + '#Intent;scheme=hmhub;package=de.hmsanierung.hub;S.browser_fallback_url=' + encodeURIComponent(location.origin + '/widget?#app-fehlt') + ';end';
+    $('verbinden').removeAttribute('aria-disabled');
     code = t.replace('__HUB__', location.origin).replace('__KEY__', k.schluessel);
     $('code').value = code; $('copy').disabled = false;
   }
@@ -76,10 +98,11 @@ textarea{width:100%;height:120px;margin-top:10px;border:1px solid #E1E5EA;border
     try { await navigator.clipboard.writeText(code); b.textContent = 'Kopiert ✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Widget kopieren'; b.classList.remove('ok'); }, 2500); }
     catch (e) { $('code').hidden = false; $('code').focus(); $('code').select(); }
   });
+  $('keycopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(key); $('keycopy').textContent = 'Code kopiert ✓'; } catch (e) { prompt('Code kopieren:', key); } });
   $('renew').addEventListener('click', async () => {
     const b = $('renew');
     if (!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Wirklich? Alte Widgets gehen dann nicht mehr'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Neuen Schlüssel erzeugen'; }, 4000); return; }
-    try { await load(true); $('msg').textContent = 'Neuer Schlüssel ist da. Bitte das Widget oben neu kopieren und in Scriptable ersetzen.'; } catch (e) { $('msg').textContent = 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; }
+    try { await load(true); $('msg').textContent = 'Neuer Schlüssel ist da. Bitte Schritt 2 oben noch einmal machen.'; } catch (e) { $('msg').textContent = 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; }
   });
 }
 </script>

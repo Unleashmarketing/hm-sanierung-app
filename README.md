@@ -117,8 +117,11 @@ npm run check          # Typprüfung
 - Der Schlüssel (`key`) ändert sich beim Umbenennen **nicht**. Ben, KI und Rechnungen arbeiten weiter mit `anfrage`, `besichtigung`, `angebot`, `arbeit`, `abrechnung`, `erledigt`; diese sechs sind nicht löschbar. `status` nimmt Schlüssel oder Namen an.
 - Logik nie am Schlüssel festmachen, sondern an `art`: `vor` (noch kein Auftrag), `laufend`, `fertig`. Projekte liefern `art` und `spalte` (Name) mit; im Browser steht alles in `HMSpalten` (`public/hub.js`).
 
-## Handy-Startseite und iPhone-Widget (Dez. 2026)
+## Handy-Startseite und Widget (iPhone, Android) (Dez. 2026)
 
 - Handy-Startseite: Karte „Heute“ (Zusammenfassung, Zahlen, Termine), dann Aufgaben, dann der Rest (`public/mobile.css`).
 - `GET /api/widget` liefert diesen Überblick für die angemeldete Person. Bens Zusammenfassung bekommt nur Jonas, alle anderen einen Satz aus ihren Aufgaben und den laufenden Projekten.
 - Widget: `/widget.html` führt durch die Einrichtung mit der App Scriptable, Vorlage `public/widget-iphone.js`. Der persönliche Schlüssel (`/api/widget/schluessel`, `POST` = neuer Schlüssel) gilt nur für `GET /api/widget` und wird mit einem neuen Hub-Passwort ungültig.
+- Android: eigene kleine App im Ordner `android/` (Java, ohne Zusatzbibliotheken, ab Android 8), ausgeliefert als `public/hm-hub-widget.apk` (nur mit Anmeldung ladbar).
+  Verbunden wird per Knopf auf `/widget.html` (`intent://verbinden?key=…`). Bauen: `ANDROID_HOME=… HM_KEYSTORE=… HM_KEYSTORE_PASS=… gradle -p android assembleRelease`, Tests: `gradle -p android testDebugUnitTest`.
+  Für ein Update `versionCode` erhöhen und mit **demselben** Signaturschlüssel bauen (liegt bei Dung, nie ins Repository legen).

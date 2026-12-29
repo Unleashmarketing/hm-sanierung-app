@@ -1,0 +1,9 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="HM Hub Widget" android:textColor="@color/ink" android:textSize="28sp" android:textStyle="bold" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_marginBottom="22dp" android:textColor="@color/muted" android:textSize="16sp" android:lineSpacingMultiplier="1.15" />
+        <Button android:id="@+id/haupt" style="@android:style/Widget.Material.Button.Borderless" android:background="@drawable/knopf" android:layout_width="match_parent" android:layout_height="54dp" android:textColor="@color/knopfText" android:textAllCaps="false" android:textSize="16sp" android:textStyle="bold" />
+        <Button android:id="@+id/zweit" style="@android:style/Widget.Material.Button.Borderless" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="8dp" android:textColor="@color/ink" android:textAllCaps="false" android:textSize="16sp" />
+        <Button android:id="@+id/dritt" style="@android:style/Widget.Material.Button.Borderless" android:layout_width="match_parent" android:layout_height="54dp" android:textColor="@color/muted" android:textAllCaps="false" android:textSize="15sp" />
+    </LinearLayout>
+</ScrollView>
