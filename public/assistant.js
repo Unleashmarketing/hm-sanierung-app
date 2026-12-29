@@ -78,7 +78,7 @@
   back.innerHTML =
     '<section class="ha" role="dialog" aria-modal="true" aria-label="Assistent">' +
       '<form class="ha-bar" autocomplete="off">' + svg('spark') +
-        '<input type="text" id="ha-in" placeholder="Frag etwas oder sag, was zu tun ist …" aria-label="Frage an den Assistenten">' +
+        '<input type="text" id="ha-in" placeholder="Frag mich etwas …" aria-label="Frage an den Assistenten">' +
         '<button type="button" class="ha-ib" id="ha-mic" title="Sprechen" aria-label="Spracheingabe" hidden>' + svg('mic') + '</button>' +
         '<button type="submit" class="ha-ib ha-go" title="Senden" aria-label="Senden">' + svg('send') + '</button>' +
         '<button type="button" class="ha-ib ha-x" id="ha-x" title="Schließen" aria-label="Schließen">' + svg('x') + '</button>' +

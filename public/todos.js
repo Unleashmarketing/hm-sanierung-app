@@ -434,10 +434,12 @@
         if (t.assignee && t.assignee !== me) tags += '<span class="td-who">für ' + esc(t.assignee_name || t.assignee) + '</span>';
         if (t.created_by && t.created_by !== t.assignee) tags += '<span class="td-who from">von ' + esc(t.created_by_name || t.created_by) + '</span>';
         if (t.comments) tags += '<span class="td-cm" title="' + t.comments + ' Kommentar' + (t.comments === 1 ? '' : 'e') + '">' + bubble + t.comments + '</span>';
-        var sub = [t.job_title || t.contact, t.note ? t.note.replace(/\s+/g, ' ').slice(0, 90) : null].filter(Boolean).join(' · ');
+        var proj = t.job_title || t.contact, note = t.note ? t.note.replace(/\s+/g, ' ').slice(0, 90) : '';
+        /* Am Handy steht nur das Projekt da (.nt ausgeblendet), die Notiz sieht man in der Aufgabe */
+        var sub = esc(proj || '') + (note ? (proj ? '<span class="nt"> · ' + esc(note) + '</span>' : esc(note)) : '');
         return '<li><div class="td-row' + (t.status === 'Erledigt' ? ' td-done' : '') + '" data-id="' + esc(t.id) + '">' +
           '<button type="button" class="td-ck" data-ck title="' + (t.status === 'Erledigt' ? 'Wieder öffnen' : 'Erledigt') + '" aria-label="Erledigt">' + ck + '</button>' +
-          '<span class="td-t"><b>' + esc(t.title) + (t.status === 'In Arbeit' || t.status === 'Wartet' ? '<span class="td-st">' + esc(t.status) + '</span>' : '') + '</b><small>' + tags + '<span class="tx">' + esc(sub) + '</span></small></span>' +
+          '<span class="td-t"><b>' + esc(t.title) + (t.status === 'In Arbeit' || t.status === 'Wartet' ? '<span class="td-st">' + esc(t.status) + '</span>' : '') + '</b><small>' + tags + '<span class="tx">' + sub + '</span></small></span>' +
           '<span class="td-due ' + d.c + '">' + esc(d.t) + '</span>' +
           '<span class="td-p ' + esc(t.priority) + '">' + esc(t.priority) + '</span></div></li>';
       }).join('') : '<li class="td-empty">' + (opts.emptyText || 'Keine offenen Aufgaben.') + '</li>') + '</ul>' +
@@ -445,7 +447,7 @@
       if (opts.onCount) opts.onCount(list.length, list);
     }
     function scopeUid(){ var s = opts.scope || 'ich'; return s === 'ich' || s === 'vergeben' || s === 'alle' ? null : s; }
-    function addHint(){ var u = scopeUid(); return u && u !== (ctx.me && ctx.me.uid) ? 'Neue Aufgabe für ' + nameOf(u) + ' … (Enter)' : 'Neue Aufgabe … (Enter)'; }
+    function addHint(){ var enter = document.documentElement.classList.contains('m') ? '' : ' (Enter)', u = scopeUid(); return u && u !== (ctx.me && ctx.me.uid) ? 'Neue Aufgabe für ' + nameOf(u) + ' …' + enter : 'Neue Aufgabe …' + enter; }
     el.addEventListener('click', function(e){
       var row = e.target.closest('.td-row'); if (!row) return;
       var t = state.todos.find(function(x){ return x.id === row.dataset.id; }); if (!t) return;

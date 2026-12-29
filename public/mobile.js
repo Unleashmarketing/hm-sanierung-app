@@ -2,7 +2,7 @@
    - App-Leiste oben (Titel, Zurück-Pfeil auf Unterseiten), Tab-Leiste unten, Plus-Knopf
    - Blätter von unten (Neu …, Mehr, Projekt verschieben)
    - Zurück-Taste/-Geste des Handys schließt offene Fenster (Akte, Aufgabe, Assistent, Pop-ups)
-   - Projekte als Liste mit Status-Filter, Status per Tipp ändern
+   - Projekte als Liste, Auswahl der Spalte und Status per Blatt
    - Aufgaben wischen: rechts = erledigt, links = öffnen
    - In der installierten App: nach unten ziehen zum Aktualisieren */
 (function(){
@@ -91,6 +91,28 @@
   new MutationObserver(function(){ clearTimeout(syncT); syncT = setTimeout(syncHistory, 30); })
     .observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['class']});
 
+  /* Ist ein Fenster offen, bewegt Wischen nur dessen Inhalt, nie die Seite dahinter */
+  function scrollable(el, top, dyMove, dxMove){
+    for (; el && el !== top.parentNode; el = el.parentElement){
+      if (el.nodeType !== 1) continue;
+      var s = getComputedStyle(el);
+      if (Math.abs(dxMove) > Math.abs(dyMove)){ if (/auto|scroll/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1) return true; }
+      else if (/auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1){
+        if (dyMove > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+      } else if (el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1) return true;
+    }
+    return false;
+  }
+  var lx = 0, ly = 0;
+  document.addEventListener('touchstart', function(e){ lx = e.touches[0].clientX; ly = e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if (!on || !e.cancelable || e.touches.length > 1 || e.defaultPrevented) return;
+    var t = e.target, top = t.closest && t.closest(OVERLAYS);
+    if (!top && !openOverlays().length) return;
+    if (t.closest('input[type=range], canvas')) return;
+    if (!top || !scrollable(t, top, e.touches[0].clientY - ly, e.touches[0].clientX - lx)) e.preventDefault();
+  }, {passive:false});
+
   /* ---------- Blatt von unten ---------- */
   function sheet(html, onClick){
     var back = document.createElement('div');
@@ -108,11 +130,32 @@
       var act = it.dataset.act; back._close();
       afterClose(function(){ onClick(act, it); });
     });
-    // Nach unten wischen schließt
-    var y0 = null, dy = 0;
-    sh.addEventListener('touchstart', function(e){ if (sh.scrollTop <= 0) { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; } }, {passive:true});
-    sh.addEventListener('touchmove', function(e){ if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; }, {passive:true});
-    sh.addEventListener('touchend', function(){ if (y0 == null) return; sh.style.transition = ''; sh.style.transform = ''; if (dy > 90) back._close(); y0 = null; });
+    // Nach unten ziehen schließt: am Griff immer, im Inhalt sobald er ganz oben steht. Der Hintergrund bleibt stehen.
+    var y0 = null, x0 = 0, dy = 0, t0 = 0, drag = false, grab = false;
+    sh.addEventListener('touchstart', function(e){
+      if (e.touches.length > 1){ y0 = null; return; }
+      grab = !!e.target.closest('.grab'); y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; drag = false; t0 = Date.now();
+    }, {passive:true});
+    sh.addEventListener('touchmove', function(e){
+      if (y0 == null) return;
+      var y = e.touches[0].clientY;
+      if (!drag){
+        if (Math.abs(y - y0) < 5 && !grab) return;
+        if (!grab && (y < y0 || sh.scrollTop > 0 || Math.abs(e.touches[0].clientX - x0) > Math.abs(y - y0))){ y0 = sh.scrollTop > 0 ? y : null; return; }
+        drag = true; sh.style.transition = 'none';
+      }
+      if (e.cancelable) e.preventDefault();
+      dy = Math.max(0, y - y0);
+      sh.style.transform = 'translateY(' + dy + 'px)'; back.style.opacity = String(Math.max(.35, 1 - dy / 600));
+    }, {passive:false});
+    var end = function(){
+      if (!drag){ y0 = null; return; }
+      var fast = Date.now() - t0 < 300;   // kurzer, schneller Wisch
+      y0 = null; drag = false; sh.style.transition = ''; sh.style.transform = ''; back.style.opacity = '';
+      if (dy > 60 || (fast && dy > 20)) back._close();
+    };
+    sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+    sh.querySelector('.grab').addEventListener('click', function(){ back._close(); });
     return back;
   }
   var item = function(act, icon, title, sub, cls){ return '<button type="button" class="it" data-act="' + act + '"><span class="ic' + (cls ? ' ' + cls : '') + '">' + svg(icon) + '</span><span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>'; };
@@ -218,6 +261,9 @@
     f.addEventListener('click', function(){ haptic(); fab(); });
     document.body.appendChild(f);
 
+    // Platzhalter, die am Handy sonst abgeschnitten wären
+    var ph = {'ask-in':'Assistent fragen …', 'ov-search':'Angebot suchen …'};
+    document.querySelectorAll('.hn ~ * input[type=search], .hn ~ input[type=search], #ask-in, #ov-search').forEach(function(i){ i.placeholder = ph[i.id] || (path === '/projekte' ? 'Projekt suchen …' : path === '/kunden' ? 'Kunde suchen …' : path === '/aufgaben' ? 'Aufgabe suchen …' : 'Suchen …'); });
     enhanceAkten(); enhanceBoard(); enhanceTodos(); pullToRefresh();
 
     // Plus-Knopf beim Runterscrollen ausblenden, beim Hochscrollen wieder zeigen
@@ -266,11 +312,10 @@
       var count = {}, active = 0;
       cols.forEach(function(c){ var n = c.querySelectorAll('.kc').length; count[c.dataset.col] = n; if (stOf(c.dataset.col)[3] !== 'fertig') active += n; });
       if (sel !== 'aktiv' && !cols.some(function(c){ return c.dataset.col === sel; })) sel = 'aktiv';
-      var left = chips.scrollLeft;
-      chips.innerHTML = '<button type="button" data-c="aktiv"' + (sel === 'aktiv' ? ' class="on"' : '') + '>Alle offenen <span>' + active + '</span></button>' +
-        STATUS().map(function(s){ return '<button type="button" data-c="' + esc(s[0]) + '"' + (sel === s[0] ? ' class="on"' : '') + '><i style="background:' + s[2] + '"></i>' + esc(s[1]) + ' <span>' + (count[s[0]] || 0) + '</span></button>'; }).join('') +
+      var cur = sel === 'aktiv' ? null : stOf(sel);
+      chips.innerHTML = '<button type="button" class="pick" data-pick aria-haspopup="dialog">' + (cur ? '<i style="background:' + cur[2] + '"></i>' : '') + '<em>' + (cur ? esc(cur[1]) : 'Alle offenen') + '</em> <span>' + (cur ? count[sel] || 0 : active) + '</span>' + svg('chev') + '</button>' +
         '<button type="button" class="ed" data-cols>' + svg('edit') + 'Spalten</button>';
-      chips.scrollLeft = left;
+      apply.count = count; apply.active = active;
       board.classList.toggle('m-one', sel !== 'aktiv');
       var shown = 0;
       cols.forEach(function(c){
@@ -291,9 +336,11 @@
       var em = board.querySelector('.m-empty');
       if (!shown){ if (!em){ em = document.createElement('div'); em.className = 'm-empty'; board.appendChild(em); } em.textContent = sel === 'aktiv' ? 'Keine offenen Projekte. Mit + legst du eins an.' : 'Keine Projekte in „' + stOf(sel)[1] + '“.'; }
       else if (em) em.remove();
-      var on = chips.querySelector('.on');
-      if (on && (apply.sel !== sel)) chips.scrollTo({left: on.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2, behavior: apply.sel ? 'smooth' : 'auto'});
-      apply.sel = sel;
+    }
+    function pickSheet(){
+      var row = function(k, name, color, n){ return '<button type="button" class="it' + (sel === k ? ' on' : '') + '" data-act="' + esc(k) + '"><span class="dot" style="background:' + color + '"></span><span><b>' + esc(name) + '</b></span><span class="num">' + n + '</span></button>'; };
+      sheet('<h3>Projekte anzeigen</h3>' + row('aktiv', 'Alle offenen', '#C3CBD2', apply.active) + STATUS().map(function(s){ return row(s[0], s[1], s[2], apply.count[s[0]] || 0); }).join(''),
+        function(k){ sel = k; try { sessionStorage.setItem(key, sel); } catch (x) {} apply(); window.scrollTo({top:0}); });
     }
     // Spalten umbenennen, Farbe, Reihenfolge, neu anlegen
     function colSheet(){
@@ -301,7 +348,7 @@
         '<div class="sep"></div>' + item('+', 'plus', 'Neue Spalte', 'Zum Beispiel „Material bestellt“', 'acc'),
         function(a){ if (window.HMBoard) window.HMBoard.editCol(a === '+' ? null : a); });
     }
-    chips.addEventListener('click', function(e){ if (e.target.closest('[data-cols]')){ haptic(5); colSheet(); return; } var b = e.target.closest('[data-c]'); if (!b) return; sel = b.dataset.c; try { sessionStorage.setItem(key, sel); } catch (x) {} haptic(5); apply(); window.scrollTo({top:0}); });
+    chips.addEventListener('click', function(e){ if (e.target.closest('[data-cols]')){ haptic(5); colSheet(); return; } if (e.target.closest('[data-pick]')){ haptic(5); pickSheet(); } });
     board.addEventListener('click', function(e){
       var b = e.target.closest('.m-st'); if (!b) return;
       e.stopPropagation(); e.preventDefault();

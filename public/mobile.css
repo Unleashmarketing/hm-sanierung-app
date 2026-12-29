@@ -204,3 +204,79 @@ html.m #main.has-heute .ben-body > .ben-lead{ display:none; }
 .heute ul{ list-style:none; margin:12px 0 0; border-top:1px solid rgba(255,255,255,.14); padding-top:8px; }
 .heute li{ display:flex; gap:10px; font:600 14px/1.45 Manrope,sans-serif; padding:3px 0; }
 .heute li span{ color:#E3C48F; min-width:58px; font-variant-numeric:tabular-nums; }
+
+/* ---------- Die Seite selbst bleibt seitlich fest, hinter offenen Fenstern scrollt nichts mit ---------- */
+html.m, html.m body{ overflow-x:clip; overscroll-behavior:none; max-width:100%; }
+html.m body{ touch-action:pan-y pinch-zoom; }
+/* Geschlossene Seitenfenster lagen unsichtbar rechts neben der Seite und machten sie breiter */
+html.m .akte, html.m #drawer{ transition:transform .2s ease, visibility 0s linear .2s; }
+html.m .akte:not(.open), html.m #drawer:not(.open){ visibility:hidden; }
+html.m .akte.open, html.m #drawer.open{ visibility:visible; transition:transform .2s ease; }
+.m-sheet, html.m .ui-b, html.m .ak-b, html.m .td-scroll, html.m .td-thread{ overscroll-behavior:contain; }
+
+/* Blatt: der Balken oben ist ein echter Griff mit großer Tippfläche */
+.m-sheet{ max-height:88dvh; padding-top:0; touch-action:pan-y; }
+.m-sheet .grab{ position:sticky; top:0; z-index:2; width:auto; height:30px; margin:0; border-radius:20px 20px 0 0; background:#fff; touch-action:none; cursor:grab; }
+.m-sheet .grab::before{ content:""; position:absolute; left:50%; top:10px; width:44px; height:5px; margin-left:-22px; border-radius:3px; background:#C3CBD2; }
+
+/* ---------- Nichts abschneiden: umbrechen statt „…“, Reiter und Filter passen in die Breite ---------- */
+html.m body:not(.hn-calc){ padding-bottom:calc(var(--m-tabs) + var(--m-safe-b) + 84px)!important; }
+html.m.m-nofab body:not(.hn-calc){ padding-bottom:calc(var(--m-tabs) + var(--m-safe-b) + 16px)!important; }
+html.m.m-notabs body{ padding-bottom:0!important; }
+html.m .td-t b{ display:block!important; -webkit-line-clamp:none; overflow:visible; overflow-wrap:anywhere; }
+html.m .td-t small{ white-space:normal; overflow:visible; flex-wrap:wrap; gap:2px 6px; }
+html.m .td-t small span.tx, html.m #main #c-todos .td-t small .tx{ display:inline; overflow:visible; }
+html.m .td-t small .nt{ display:none; }
+html.m .seg{ flex-wrap:wrap; overflow:visible; }
+html.m .bar .seg{ display:flex; width:100%; }
+html.m .bar .seg button{ flex:1 1 auto; padding-left:8px; padding-right:8px; }
+html.m #main #c-todos .card-h{ flex-wrap:wrap; }
+html.m .kc .who, html.m .who b, html.m .who small, html.m .lst b, html.m .lst small, html.m .lst .it b, html.m .lst .it small,
+html.m .cust b, html.m .cust span, html.m .row .t b, html.m .row .t small, html.m .prow .pr b, html.m .prow .pr small, html.m .pr b, html.m .pr small,
+html.m .td-h small{ white-space:normal!important; overflow:visible!important; text-overflow:clip!important; overflow-wrap:anywhere; }
+/* Projektkarten: Status unter dem Text, so bleibt der Titel ganz lesbar */
+html.m #board .kc b{ padding-right:0!important; }
+html.m .m-st{ position:static; max-width:100%; margin-top:10px; min-height:36px; }
+html.m .m-st span{ white-space:normal; overflow:visible; text-align:left; }
+/* Ein Knopf statt seitlicher Filterleiste */
+html.m .m-chips{ overflow:visible; }
+.m-chips .pick{ flex:1 1 auto; min-width:0; min-height:44px; text-align:left; background:#1C2B36; border-color:#1C2B36; color:#fff; }
+.m-chips .pick em{ font-style:normal; overflow-wrap:anywhere; }
+.m-chips .pick span{ color:#C5CED6; }
+.m-chips .pick i{ flex:none; box-shadow:0 0 0 2px rgba(255,255,255,.5); }
+.m-chips .pick svg{ width:18px; height:18px; margin-left:auto; flex:none; }
+.m-chips button.ed{ min-height:44px; }
+.m-sheet .it .num{ margin-left:auto; color:#8C979E; font-weight:800; font-size:14px; } .m-sheet .it.on .num + *{ margin-left:0; }
+.m-sheet .it.on .num{ margin-right:12px; } .m-sheet .it.on .num ~ *, .m-sheet .it.on:has(.num)::after{ margin-left:0; }
+/* Projekt- und Kundenakte: Titel volle Breite, Reiter alle sichtbar */
+html.m .akte .ak-h{ flex-wrap:wrap; }
+html.m .ak-title, html.m .ak-h h2{ white-space:normal!important; overflow:visible!important; text-overflow:clip!important; overflow-wrap:anywhere; line-height:1.25; }
+html.m .ak-title{ flex:1 1 0; font-size:19px; }
+html.m .ak-h #a-status{ order:9; flex:1 1 100%; margin:2px 6px 0 6px; min-height:44px; }
+html.m .akte .ak-tabs, html.m .ktabs{ gap:0!important; padding:0 6px!important; overflow:visible!important; }
+html.m .akte .ak-tabs button, html.m .ktabs button{ flex:1 1 auto!important; position:relative; padding:12px 2px 10px!important; font-size:clamp(11px,3.25vw,13.5px); text-align:center; }
+html.m .akte .ak-tabs button span, html.m .ktabs button span{ font-size:10.5px; margin-left:2px; padding:0 4px; }
+html.m .akte .ak-tabs button span:empty{ display:none; }
+html.m .ak-f{ flex-wrap:wrap; }
+html.m .td-tabs[hidden]{ display:none!important; }
+html.m .chips{ flex-wrap:wrap!important; overflow:visible!important; } html.m .chips .chip{ flex:0 1 auto; text-align:left; }
+/* Angebotstool und Produktkatalog */
+html.m .hn-sub{ display:grid; grid-template-columns:1fr 1fr; position:static!important; padding:0 8px!important; overflow:visible!important; }
+html.m .hn-sub a{ white-space:normal; padding:11px 8px 9px; line-height:1.25; }
+html.m .ed-tabs{ flex-wrap:wrap; overflow:visible; padding:4px 10px; }
+html.m .ed-tab{ flex:1 1 auto; padding:10px 6px 8px; font-size:13px; }
+html.m .ed-foot{ flex-wrap:wrap; } html.m .ed-foot .calc-summary .breakdown{ white-space:normal; overflow:visible; }
+html.m .editor-body .row-2, html.m .editor-body .row-3{ grid-template-columns:1fr; gap:0; }
+html.m body > header:not(.hn){ flex-wrap:wrap; } html.m body > header:not(.hn) h1{ display:none; } html.m body > header:not(.hn) .btn{ flex:1; }
+html.m .tabs{ flex-wrap:wrap; overflow:visible; position:static; }
+html.m .ov-tabs{ flex-wrap:wrap; }
+
+html.m .draft-item{ display:flex!important; flex-wrap:wrap; align-items:flex-start; gap:6px 12px!important; padding:14px!important; }
+html.m .draft-item > *{ flex:1 1 100%; min-width:0; text-align:left!important; white-space:normal!important; overflow-wrap:anywhere; }
+html.m .draft-item .actions{ display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-start; margin-top:4px; }
+html.m .draft-item .actions > *{ flex:1 1 auto; min-height:40px; display:inline-flex; align-items:center; justify-content:center; }
+html.m #board .col-h .nm{ white-space:normal; overflow:visible; }
+html.m .td-t b, html.m .ak-title, html.m .ak-h h2, html.m .kc b, html.m .m-chips em{ hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; }
+html.m .td-t{ overflow-wrap:break-word; }
+html.m .m-title{ font-size:clamp(15px,4.7vw,18px); }
+html.m .td-h{ gap:8px; padding-left:16px; padding-right:10px; } html.m .td-h .tt{ flex:1 0 auto; } html.m .td-tabs button{ padding:6px 8px; font-size:13px; }

@@ -265,7 +265,7 @@
       var opts = window.HMSpalten.list.map(function(c){ return '<option value="' + esc(c.key) + '"' + ((pre.status || 'anfrage') === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('');
       var m = modal({title:'Neues Projekt', width:620, onClose: function(){ resolve(result); },
         body: '<form class="ui-grid" data-pform novalidate>' +
-          '<label class="full"><span>Titel <span class="ui-req">*</span></span><input name="title" maxlength="300" placeholder="z. B. Wohnungsauflösung – Frau Becker" value="' + esc(pre.title || '') + '"></label>' +
+          '<label class="full"><span>Titel <span class="ui-req">*</span></span><input name="title" maxlength="300" placeholder="z. B. Entrümpelung Becker" value="' + esc(pre.title || '') + '"></label>' +
           '<label class="full">Kunde<button data-pk></button></label>' +
           '<label class="full">Objekt-Adresse<input name="address" maxlength="300" placeholder="Straße, PLZ Ort" value="' + esc(pre.address || '') + '"></label>' +
           '<label>Zeitraum von<input name="start" type="date"></label><label>bis<input name="end" type="date"></label>' +
