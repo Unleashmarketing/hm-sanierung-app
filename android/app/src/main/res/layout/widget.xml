@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/karte" android:paddingStart="16dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="HM Hub" android:textColor="@color/gold" android:textSize="13sp" android:textStyle="bold" />
+        <TextView android:id="@+id/stand" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/muted" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/zahl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/muted" android:maxLines="1" />
+        <ImageView android:id="@+id/neu" android:layout_width="36dp" android:layout_height="32dp" android:scaleType="center" android:src="@drawable/neu_laden" android:contentDescription="Aktualisieren" />
+    </LinearLayout>
+    <TextView android:id="@+id/text" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingEnd="4dp" android:text="Wird geladen …" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" android:ellipsize="end" />
+    <LinearLayout android:id="@+id/liste" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="6dp" />
+</LinearLayout>

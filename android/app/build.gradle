@@ -1,0 +1,33 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "de.hmsanierung.hub"
+    compileSdk 35
+    defaultConfig {
+        applicationId "de.hmsanierung.hub"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+    // Der Signaturschlüssel liegt NICHT im Repository. Ohne ihn lassen sich installierte Apps nicht aktualisieren.
+    signingConfigs {
+        release {
+            if (System.getenv("HM_KEYSTORE")) {
+                storeFile file(System.getenv("HM_KEYSTORE"))
+                storePassword System.getenv("HM_KEYSTORE_PASS")
+                keyAlias "hmhub"
+                keyPassword System.getenv("HM_KEYSTORE_PASS")
+            }
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions { unitTests { includeAndroidResources = true } }
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+}
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.robolectric:robolectric:4.14.1"
+}
+tasks.withType(Test).configureEach { systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2" }

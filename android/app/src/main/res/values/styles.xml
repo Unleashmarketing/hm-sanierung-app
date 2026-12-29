@@ -1,0 +1,8 @@
+<resources>
+    <dimen name="ecke">20dp</dimen>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>
