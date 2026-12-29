@@ -16,7 +16,7 @@
    IDEA: die Plantafel im Büro, auf der Aufträge von links nach rechts wandern.
    PICTURE: das Board selbst, volle Breite; Details öffnen sich rechts als Akte.
    COLOUR and TYPE: Navy, Weiß auf kühlem Grau, Messing für Handlungen; Manrope.
-   LAYOUT: sechs Spalten nebeneinander, mobil seitlich wischen; Akte als Seitenleiste bzw. Vollbild. */
+   LAYOUT: Spalten nebeneinander (umbenennen, neu anlegen, ziehen wie bei Trello), mobil seitlich wischen; Akte als Seitenleiste bzw. Vollbild. */
 :root{--ink:#1C2B36;--ink-2:#24384A;--text:#1F2A2E;--muted:#56636A;--faint:#8C979E;--line:#E1E5EA;--line-2:#ECEFF2;--ground:#F4F6F8;--accent:#A8834A;--accent-ink:#8A6A36;--accent-soft:#F4EDE1;--ok:#2F6B4F;--ok-soft:#E5F0EA;--red:#B3261E;--f:Manrope,-apple-system,BlinkMacSystemFont,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 body{font:15px/1.5 var(--f);background:var(--ground);color:var(--text);min-height:100vh}
@@ -47,6 +47,28 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 .col-h span{font-size:12px;font-weight:800;color:var(--muted);background:#fff;border-radius:999px;padding:1px 8px}
 .col-h button{width:30px;height:30px;border-radius:8px;color:var(--muted);display:grid;place-items:center}
 .col-h button:hover{background:#fff;color:var(--ink)}
+.col-h{cursor:grab}
+.col-h b{flex:1}
+.col-h .nm{width:auto;height:auto;display:block;padding:3px 6px;margin:-3px -4px;border-radius:7px;font-weight:800;color:var(--ink);text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-h b i,.col-h b span{flex:none}
+.col-h svg{width:17px;height:17px}
+.ren{flex:1;width:100%;min-height:34px;border:1px solid var(--accent);border-radius:8px;padding:4px 9px;font-size:14px;font-weight:800;color:var(--ink);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(168,131,74,.15)}
+.col.cdrag{opacity:.45}
+.col.cl{box-shadow:-4px 0 0 -1px var(--accent)}
+.col.cr{box-shadow:4px 0 0 -1px var(--accent)}
+.coladd{border-radius:14px;scroll-snap-align:start}
+.coladd>button{width:100%;min-height:46px;border-radius:14px;border:1.5px dashed #C6CDD4;font-weight:700;font-size:14px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
+.coladd>button:hover{border-color:var(--ink);color:var(--ink);background:#fff}
+.coladd form{background:#EAEEF2;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.coladd label{font-size:12.5px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.coladd select{border:1px solid var(--line);border-radius:8px;min-height:38px;padding:4px 8px;background:#fff;color:var(--text);font-weight:600}
+.coladd .go{display:flex;gap:8px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:34px;height:34px;border-radius:10px;border:0;display:grid;place-items:center;color:#fff}
+.sw button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.sw button.on::after{content:"✓";font-weight:800}
+.sp-hint{font-size:13px;color:var(--muted);font-weight:500;line-height:1.5}
+.sp-pos{display:flex;gap:8px}
 .col-sum{padding:0 14px 6px;font-size:12px;color:var(--muted);font-weight:600}
 .cards{display:flex;flex-direction:column;gap:8px;padding:4px 8px 10px;overflow-y:auto;min-height:60px}
 .kc{position:relative;background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 12px;cursor:pointer;box-shadow:0 1px 1px rgba(28,43,54,.04);text-align:left;width:100%;display:block}
@@ -143,7 +165,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
 <body>
 <script src="/hub.js"></script>
 <div class="top">
-  <div><h1>Projekte</h1><p>Jeder Auftrag mit Angeboten, Rechnungen, Dokumenten und Aufgaben. Karten per Ziehen verschieben.</p></div>
+  <div><h1>Projekte</h1><p>Jeder Auftrag mit Angeboten, Rechnungen, Dokumenten und Aufgaben. Karten und Spalten per Ziehen verschieben, Spaltennamen zum Umbenennen anklicken.</p></div>
   <div class="tools">
     <input type="search" id="q" placeholder="Auftrag, Kunde oder Adresse suchen …" aria-label="Aufträge suchen">
     <button class="btn pri" type="button" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Auftrag</button>
@@ -214,7 +236,6 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   const firstLine = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
   const dm = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
   const range = (a, b) => !b || b === a ? dm(a) + a.slice(2, 4) : dm(a) + '–' + dm(b) + b.slice(2, 4);
-  const COLOR = {anfrage:'#A8834A', besichtigung:'#2F5F7A', angebot:'#6B5B95', arbeit:'#1C2B36', abrechnung:'#B3261E', erledigt:'#2F6B4F'};
   let COLS = [], JOBS = [], OFFERS = [], cur = null, q = '';
 
   async function api(path, method, body, headers){
@@ -238,7 +259,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     const tags = [];
     if (j.source === 'Ben') tags.push('<span class="tag ben">Ben</span>');
     if (offs.length) tags.push('<span class="tag acc">' + offs.length + ' Angebot' + (offs.length > 1 ? 'e' : '') + ' · ' + eur0(offSum) + '</span>');
-    if (invOpen > 0.005 && (inv.length || ['arbeit', 'abrechnung'].includes(j.status))) tags.push('<span class="tag red" title="offen netto">offen ' + eur0(invOpen) + '</span>');
+    if (invOpen > 0.005 && (inv.length || j.art === 'laufend')) tags.push('<span class="tag red" title="offen netto">offen ' + eur0(invOpen) + '</span>');
     else if (inv.length && invOpen <= 0.005) tags.push('<span class="tag ok">bezahlt</span>');
     if (j.docCount) tags.push('<span class="tag">' + j.docCount + ' Dok.</span>');
     if (j.start) tags.push('<span class="tag" title="Zeitraum">' + esc(range(j.start, j.end)) + '</span>');
@@ -246,21 +267,125 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
       '<div class="who">' + esc([j.customer, j.address].filter(Boolean).join(' · ') || '–') + '</div>' +
       (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') + '</div>';
   }
+  const ART = [['vor', 'Noch kein Auftrag'], ['laufend', 'Laufender Auftrag'], ['fertig', 'Abgeschlossen']];
+  const artOpts = sel => ART.map(a => '<option value="' + a[0] + '"' + (a[0] === sel ? ' selected' : '') + '>' + a[1] + '</option>').join('');
+  let editing = false, stale = false;   // Name einer Spalte wird gerade getippt: Board solange nicht neu zeichnen
+  function endEdit(){ editing = false; if (stale) { stale = false; } render(); }
   function render(){
+    if (editing){ stale = true; return; }
     const words = norm(q).split(/\s+/).filter(Boolean);
     const vis = JOBS.filter(j => words.every(w => norm([j.title, j.customer, j.address, j.notes].join(' ')).includes(w)));
     $('board').innerHTML = COLS.map(c => {
       const list = vis.filter(j => j.status === c.key);
       const val = list.reduce((s, j) => s + (Number(j.value) || 0), 0);
-      return '<section class="col" data-col="' + c.key + '" id="' + c.key + '" aria-label="' + esc(c.label) + '">' +
-        '<div class="col-h"><b><i style="background:' + COLOR[c.key] + '"></i>' + esc(c.label) + ' <span>' + list.length + '</span></b><button type="button" data-addcol="' + c.key + '" title="Auftrag in ' + esc(c.label) + ' anlegen" aria-label="Auftrag anlegen">+</button></div>' +
+      return '<section class="col" data-col="' + esc(c.key) + '" id="' + esc(c.key) + '" aria-label="' + esc(c.label) + '">' +
+        '<div class="col-h" draggable="true"><b><i style="background:' + c.color + '"></i><button type="button" class="nm" data-ren title="Zum Umbenennen klicken">' + esc(c.label) + '</button> <span>' + list.length + '</span></b><button type="button" data-colmenu title="Spalte bearbeiten" aria-label="Spalte ' + esc(c.label) + ' bearbeiten"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button type="button" data-addcol="' + esc(c.key) + '" title="Auftrag in ' + esc(c.label) + ' anlegen" aria-label="Auftrag anlegen">+</button></div>' +
         (val ? '<div class="col-sum">' + eur0(val) + ' netto</div>' : '') +
         '<div class="cards">' + (list.length ? list.map(cardHtml).join('') : '<p class="empty-col">' + (words.length ? 'Keine Treffer' : 'Keine Aufträge') + '</p>') + '</div></section>';
-    }).join('');
+    }).join('') + '<div class="coladd"><button type="button" data-newcol><span aria-hidden="true">+</span> Weitere Spalte hinzufügen</button></div>';
   }
 
+  /* Spalten: umbenennen, anlegen, Farbe, Reihenfolge, löschen */
+  function setCols(list){ COLS = list; HMSpalten.set(list); JOBS.forEach(j => { const c = COLS.find(x => x.key === j.status); if (c){ j.art = c.art; j.spalte = c.label; } }); render(); }
+  const colApi = async (key, method, body, query) => { const r = await api('/api/spalten' + (key ? '/' + encodeURIComponent(key) : '') + (query || ''), method, body); setCols(r.spalten); return r; };
+  function renameInline(btn){
+    if (editing) return;
+    const col = btn.closest('.col'), c = COLS.find(x => x.key === col.dataset.col), head = btn.closest('.col-h');
+    editing = true; head.draggable = false;
+    const inp = document.createElement('input');
+    inp.className = 'ren'; inp.value = c.label; inp.maxLength = 40; inp.setAttribute('aria-label', 'Name der Spalte');
+    btn.closest('b').replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const finish = async ok => {
+      if (done) return; done = true;
+      const v = inp.value.trim(); editing = false;
+      if (!ok || !v || v === c.label){ render(); return; }
+      const old = c.label; c.label = v; render();
+      try { await colApi(c.key, 'PATCH', {label: v}); toast('Spalte umbenannt'); } catch (e){ c.label = old; render(); toast(e.message); }
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); finish(true); } if (e.key === 'Escape'){ e.stopPropagation(); finish(false); } });
+    inp.addEventListener('blur', () => finish(true));
+  }
+  function newColInline(box){
+    if (editing) return;
+    editing = true;
+    box.innerHTML = '<form><input class="ren" name="label" maxlength="40" placeholder="Name der Spalte" aria-label="Name der Spalte"><label>Projekte in dieser Spalte zählen als<select name="art">' + artOpts('vor') + '</select></label><div class="go"><button type="submit" class="btn sm pri">Spalte hinzufügen</button><button type="button" class="btn sm" data-x>Abbrechen</button></div></form>';
+    const f = box.querySelector('form'), inp = f.elements.label;
+    inp.focus(); box.scrollIntoView({inline: 'end', block: 'nearest'});
+    f.querySelector('[data-x]').addEventListener('click', endEdit);
+    f.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); endEdit(); } });
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const label = inp.value.trim(); if (!label){ inp.focus(); return; }
+      const go = f.querySelector('[type=submit]'); if (go.disabled) return; go.disabled = true;
+      try { const r = await api('/api/spalten', 'POST', {label, art: f.elements.art.value, color: nextColor()}); editing = false; setCols(r.spalten); toast('Spalte „' + label + '“ angelegt'); const el = document.querySelector('.coladd'); if (el) el.scrollIntoView({inline: 'end', block: 'nearest'}); }
+      catch (err){ go.disabled = false; toast(err.message); inp.focus(); }
+    });
+  }
+  const PALETTE = ['#A8834A', '#2F5F7A', '#6B5B95', '#1C2B36', '#B3261E', '#2F6B4F', '#C2611F', '#1F7A8C', '#A63D6F', '#56636A'];
+  const nextColor = () => PALETTE.find(p => !COLS.some(c => c.color === p)) || '#56636A';
+  /* Fenster für alles zur Spalte; am Handy der Weg zum Umbenennen und Anlegen. key leer = neue Spalte */
+  function editCol(key){
+    const isNew = !key, c = isNew ? {label: '', color: nextColor(), art: 'vor'} : COLS.find(x => x.key === key); if (!c || !window.HMUI) return;
+    let color = c.color; const swatches = [...new Set([...PALETTE, c.color])];
+    const m = HMUI.modal({title: isNew ? 'Neue Spalte' : 'Spalte bearbeiten', width: 460,
+      body: '<form class="ui-grid" novalidate><label class="full"><span>Name</span><input name="label" maxlength="40" value="' + esc(c.label) + '" placeholder="z. B. Material bestellt"></label>' +
+        '<div class="full"><p class="sp-hint" style="font-weight:700;margin-bottom:6px">Farbe</p><div class="sw">' + swatches.map(p => '<button type="button" data-p="' + p + '" style="background:' + p + '" aria-label="Farbe ' + p + '"' + (p === color ? ' class="on"' : '') + '></button>').join('') + '</div></div>' +
+        (c.fest ? '' : '<label class="full"><span>Projekte in dieser Spalte zählen als</span><select name="art">' + artOpts(c.art) + '</select></label><p class="full sp-hint">Danach richten sich offene Beträge, Finanzen und der Status in der Kundenakte.</p>') +
+        (isNew ? '' : '<div class="full"><p class="sp-hint" style="font-weight:700;margin-bottom:6px">Position</p><div class="sp-pos"><button type="button" class="btn sm" data-mv="-1">← Nach vorn</button><button type="button" class="btn sm" data-mv="1">Nach hinten →</button></div></div>') +
+        (c.fest ? '<p class="full sp-hint">Diese Spalte gehört zum festen Ablauf, auf den sich Ben und die Rechnungen verlassen. Du kannst sie umbenennen und verschieben, aber nicht löschen.</p>' : '') +
+        '<div class="full" data-dz hidden></div><p class="ui-err full" data-err hidden></p><button type="submit" hidden></button></form>',
+      foot: (isNew || c.fest ? '' : '<button type="button" class="ui-btn" data-rm style="color:#B3261E">Löschen</button>') + '<span class="sp"></span><button type="button" class="ui-btn" data-c>Abbrechen</button><button type="button" class="ui-btn pri" data-s>' + (isNew ? 'Spalte anlegen' : 'Speichern') + '</button>'});
+    const f = m.q('form'), err = t => { const e = m.q('[data-err]'); e.textContent = t; e.hidden = !t; };
+    m.q('.sw').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; color = b.dataset.p; m.q('.sw').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    const mvState = () => { if (isNew) return; const i = COLS.findIndex(x => x.key === key); m.q('[data-mv="-1"]').disabled = i <= 0; m.q('[data-mv="1"]').disabled = i >= COLS.length - 1; f.querySelectorAll('[data-mv]').forEach(b => { b.style.opacity = b.disabled ? .4 : 1; }); };
+    mvState();
+    f.addEventListener('click', async e => {
+      const b = e.target.closest('[data-mv]'); if (!b) return;
+      const i = COLS.findIndex(x => x.key === key), t = i + Number(b.dataset.mv), rest = COLS.filter(x => x.key !== key);
+      err(''); try { await colApi(key, 'PATCH', {vor: (rest[t] || {}).key || null}); } catch (x){ err(x.message); } mvState();
+    });
+    const save = async () => {
+      const label = f.elements.label.value.trim(); if (!label){ err('Bitte einen Namen eingeben.'); f.elements.label.focus(); return; }
+      const d = {label, color}; if (f.elements.art) d.art = f.elements.art.value;
+      const b = m.q('[data-s]'); b.disabled = true; err('');
+      try { await colApi(key, isNew ? 'POST' : 'PATCH', d); m.close(); toast(isNew ? 'Spalte „' + label + '“ angelegt' : 'Spalte gespeichert'); } catch (x){ err(x.message); b.disabled = false; }
+    };
+    f.addEventListener('submit', e => { e.preventDefault(); save(); });
+    m.q('[data-s]').addEventListener('click', save); m.q('[data-c]').addEventListener('click', () => m.close());
+    const rm = m.q('[data-rm]');
+    if (rm) rm.addEventListener('click', async () => {
+      const n = JOBS.filter(j => j.status === key).length, dz = m.q('[data-dz]');
+      if (!rm.dataset.sure){
+        rm.dataset.sure = '1'; rm.textContent = 'Wirklich löschen';
+        dz.hidden = false; dz.innerHTML = n ? '<label class="fl">' + (n === 1 ? 'Das eine Projekt' : 'Die ' + n + ' Projekte') + ' aus dieser Spalte verschieben nach<select name="nach">' + opt(COLS.filter(x => x.key !== key)) + '</select></label>' : '<p class="sp-hint">Die Spalte ist leer und wird entfernt.</p>';
+        dz.scrollIntoView({block: 'center'});
+        return;
+      }
+      try { await colApi(key, 'DELETE', undefined, '?nach=' + encodeURIComponent(f.elements.nach ? f.elements.nach.value : '')); m.close(); toast('Spalte gelöscht'); load(); } catch (x){ err(x.message); load(); }
+    });
+    if (isNew) setTimeout(() => f.elements.label.focus(), 40);
+  }
+  window.HMBoard = {editCol};
+
   /* Ziehen & Ablegen */
-  let dragId = null;
+  let dragId = null, dragCol = null;
+  const colMarks = () => document.querySelectorAll('.col.cl, .col.cr, .col.cdrag').forEach(x => x.classList.remove('cl', 'cr', 'cdrag'));
+  /* Spalten ziehen (am Spaltenkopf) */
+  $('board').addEventListener('dragstart', e => { const h = e.target.closest('.col-h'); if (!h || editing) return; const col = h.closest('.col'); dragCol = col.dataset.col; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(col, 20, 20); setTimeout(() => col.classList.add('cdrag')); });
+  $('board').addEventListener('dragend', () => { dragCol = null; dragId = null; colMarks(); });
+  const colSide = (col, e) => { const r = col.getBoundingClientRect(); return e.clientX > r.left + r.width / 2; };
+  $('board').addEventListener('dragover', e => {
+    if (!dragCol) return; const col = e.target.closest('.col'); if (!col) return;
+    e.preventDefault(); document.querySelectorAll('.col.cl, .col.cr').forEach(x => x.classList.remove('cl', 'cr'));
+    if (col.dataset.col !== dragCol) col.classList.add(colSide(col, e) ? 'cr' : 'cl');
+  });
+  $('board').addEventListener('drop', async e => {
+    if (!dragCol) return; const col = e.target.closest('.col'), key = dragCol; dragCol = null; colMarks(); if (!col) return;
+    e.preventDefault(); if (col.dataset.col === key) return;
+    const rest = COLS.filter(c => c.key !== key), i = rest.findIndex(c => c.key === col.dataset.col) + (colSide(col, e) ? 1 : 0), vor = (rest[i] || {}).key || null;
+    const before = COLS; rest.splice(i, 0, COLS.find(c => c.key === key)); COLS = rest; render();
+    try { await colApi(key, 'PATCH', {vor}); } catch (err){ COLS = before; render(); toast(err.message); }
+  });
   $('board').addEventListener('dragstart', e => { const c = e.target.closest('.kc'); if (!c) return; dragId = c.dataset.id; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
   $('board').addEventListener('dragend', e => { const c = e.target.closest('.kc'); if (c) c.classList.remove('drag'); document.querySelectorAll('.col.over').forEach(x => x.classList.remove('over')); });
   $('board').addEventListener('dragover', e => { const col = e.target.closest('.col'); if (!col || !dragId) return; e.preventDefault(); document.querySelectorAll('.col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
@@ -274,11 +399,14 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     let sort = Date.now() * -1;
     if (before){ const i = list.findIndex(x => x.id === before.dataset.id); const a = list[i - 1], b = list[i]; sort = b ? (a ? (a.sort + b.sort) / 2 : b.sort - 1000) : sort; }
     else if (list.length) sort = list[list.length - 1].sort + 1000;
-    const old = j.status; j.status = to; j.sort = sort; JOBS.sort((a, b) => a.sort - b.sort); render();
+    const old = j.status, oldArt = j.art; j.status = to; j.art = (COLS.find(c => c.key === to) || {}).art; j.sort = sort; JOBS.sort((a, b) => a.sort - b.sort); render();
     try { await api('/api/auftraege/' + encodeURIComponent(j.id), 'PATCH', {title: j.title, status: to, sort}); toast('Verschoben nach „' + (COLS.find(c => c.key === to) || {}).label + '“'); }
-    catch (err){ j.status = old; render(); toast(err.message); }
+    catch (err){ j.status = old; j.art = oldArt; render(); toast(err.message); }
   });
   $('board').addEventListener('click', e => {
+    const ren = e.target.closest('[data-ren]'); if (ren){ renameInline(ren); return; }
+    const cm = e.target.closest('[data-colmenu]'); if (cm){ editCol(cm.closest('.col').dataset.col); return; }
+    const nc = e.target.closest('[data-newcol]'); if (nc){ newColInline(nc.parentElement); return; }
     const add = e.target.closest('[data-addcol]'); if (add){ createJob({status: add.dataset.addcol}); return; }
     const del = e.target.closest('[data-kdel]');
     if (del){
@@ -295,7 +423,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   /* Laden */
   async function load(){
     const [b, s] = await Promise.all([api('/api/auftraege'), api('/api/state').catch(() => ({drafts: []}))]);
-    COLS = b.columns; JOBS = b.jobs; OFFERS = s.drafts || [];
+    COLS = b.columns; JOBS = b.jobs; HMSpalten.set(COLS); OFFERS = s.drafts || [];
     render();
   }
 
@@ -371,7 +499,7 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
     };
     window.HMKunden ? go() : window.addEventListener('hm:ui-ready', go, {once: true});
   }
-  const opt = COLSX => COLSX.map(c => '<option value="' + c.key + '">' + esc(c.label) + '</option>').join('');
+  const opt = COLSX => COLSX.map(c => '<option value="' + esc(c.key) + '">' + esc(c.label) + '</option>').join('');
   async function openJob(id, focusTitle){
     let r; try { r = await api('/api/auftraege/' + encodeURIComponent(id)); } catch (e){ toast(e.message); return; }
     cur = r.job;
@@ -463,7 +591,8 @@ h1{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:va
   let invBusy = [];
   function projectOpen(j){
     const inv = j.invoices || [], billed = inv.reduce((a, i) => a + invNet(i), 0), paid = inv.filter(i => i.status === 'bezahlt').reduce((a, i) => a + invNet(i), 0);
-    return ['arbeit', 'abrechnung', 'erledigt'].includes(j.status) ? Math.max(0, Math.max(Number(j.value) || 0, billed) - paid) : billed - paid;
+    const c = COLS.find(x => x.key === j.status);
+    return c && c.art !== 'vor' ? Math.max(0, Math.max(Number(j.value) || 0, billed) - paid) : billed - paid;
   }
   function renderInvoices(){
     const inv = cur.invoices || [];

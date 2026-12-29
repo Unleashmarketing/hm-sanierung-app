@@ -17,6 +17,30 @@
   };
   var svg = function(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>'; };
 
+  /* Spalten des Projekte-Boards (umbenennbar, erweiterbar), für alle Seiten:
+     HMSpalten.list = [{key, label, color, art, fest}] in Board-Reihenfolge, HMSpalten.map = {key: [Name, Farbe, art]}.
+     Beide bleiben dieselben Objekte und werden nur neu befüllt. Ändert sich etwas: Ereignis "hm:spalten". */
+  window.HMSpalten = (function(){
+    var S = {list: [], map: {}}, sig = '';
+    S.set = function(cols, quiet){
+      if (!cols || !cols.length) return;
+      var n = JSON.stringify(cols); if (n === sig) return; sig = n;
+      S.list.splice.apply(S.list, [0, S.list.length].concat(cols));
+      Object.keys(S.map).forEach(function(k){ delete S.map[k]; });
+      cols.forEach(function(c){ S.map[c.key] = [c.label, c.color, c.art]; });
+      if (quiet) return;
+      try { localStorage.setItem('hm_spalten', n); } catch (e) {}
+      window.dispatchEvent(new CustomEvent('hm:spalten'));
+    };
+    S.set([{key:'anfrage', label:'Anfrage', color:'#A8834A', art:'vor', fest:true}, {key:'besichtigung', label:'Besichtigung', color:'#2F5F7A', art:'vor', fest:true}, {key:'angebot', label:'Angebot', color:'#6B5B95', art:'vor', fest:true},
+      {key:'arbeit', label:'In Arbeit', color:'#1C2B36', art:'laufend', fest:true}, {key:'abrechnung', label:'Abrechnung', color:'#B3261E', art:'laufend', fest:true}, {key:'erledigt', label:'Erledigt', color:'#2F6B4F', art:'fertig', fest:true}], true);
+    try { S.set(JSON.parse(localStorage.getItem('hm_spalten')), true); } catch (e) {}
+    S.load = function(){ return fetch('/api/spalten', {credentials:'same-origin'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (j) S.set(j.spalten); }).catch(function(){}); };
+    if (path !== '/projekte' && path !== '/') S.load();       // Board und Übersicht bekommen die Spalten mit den Projekten
+    window.addEventListener('hm:changed', function(){ if (path !== '/projekte' && path !== '/') S.load(); });
+    return S;
+  })();
+
   // „Finanzen“ sehen nur Jonas und Sascha. Der Server entscheidet (/api/me); hier nur gemerkt, damit die Leiste nicht springt.
   function seesFin(){ try { return localStorage.getItem('hm_finanzen') === '1'; } catch (e) { return false; } }
   function setFin(on){
@@ -47,6 +71,7 @@
         '<div class="hn-bell-pop" role="region" aria-label="Benachrichtigungen"><div class="hn-bell-h"><b>Neuigkeiten</b><button type="button" id="hn-bell-all">Alle gelesen</button></div><div class="hn-bell-list" id="hn-bell-list"><p class="hn-bell-empty">Wird geladen …</p></div></div></div>' +
       '<div class="hn-user" id="hn-user"><button class="hn-av" type="button" id="hn-av" aria-haspopup="true" aria-expanded="false" title="Konto">·</button>' +
         '<div class="hn-menu" role="menu"><div class="who">Angemeldet als<b id="hn-name">…</b></div>' +
+        '<a href="/widget.html">Widget fürs Handy</a>' +
         '<button type="button" data-install hidden>Als App installieren</button>' +
         '<button type="button" id="hn-logout">Abmelden</button></div></div>' +
     '</div>';

@@ -144,3 +144,28 @@ export async function readToken(request: Request, env: Env): Promise<Session | n
   for (let i = 0; i < Math.min(hash.length, row.v.length); i++) diff |= hash.charCodeAt(i) ^ row.v.charCodeAt(i);
   return diff === 0 ? { name: "Ben", uid: "ben", iat: Math.floor(Date.now() / 1000) } : null;
 }
+
+/* Schlüssel für das Handy-Widget: gilt nur für GET /api/widget (nur lesen) und nur für die eigene Person.
+   Er wird aus Name, Zähler und Signaturschlüssel berechnet und nirgends gespeichert. "Neuer Schlüssel" erhöht den
+   Zähler, ein neues Hub-Passwort ändert den Signaturschlüssel: in beiden Fällen sind alte Widgets gesperrt. */
+const widgetGen = async (env: Env, uid: string) =>
+  Number((await env.DB.prepare("SELECT v FROM meta WHERE k = ?1").bind("widget_gen:" + uid).first<{ v: string }>())?.v ?? 0);
+const widgetMsg = (uid: string, gen: number) => enc.encode(`widget\u0000${uid}\u0000${gen}`);
+
+export async function widgetToken(env: Env, uid: string, renew = false): Promise<string> {
+  if (renew) await env.DB.prepare("INSERT INTO meta (k, v) VALUES (?1, '1') ON CONFLICT(k) DO UPDATE SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT)").bind("widget_gen:" + uid).run();
+  const sig = await crypto.subtle.sign("HMAC", await hmacKey(env), widgetMsg(uid, await widgetGen(env, uid)));
+  return `w1.${b64url(enc.encode(uid))}.${b64url(sig)}`;
+}
+
+export async function readWidgetToken(request: Request, env: Env): Promise<Session | null> {
+  if (!env.HUB_PASSWORD) return null;
+  const m = (request.headers.get("Authorization") || "").match(/^Bearer\s+w1\.([A-Za-z0-9_-]{1,400})\.([A-Za-z0-9_-]{20,100})$/);
+  if (!m) return null;
+  try {
+    const uid = new TextDecoder().decode(fromB64url(m[1]));
+    if (!(await crypto.subtle.verify("HMAC", await hmacKey(env), fromB64url(m[2]), widgetMsg(uid, await widgetGen(env, uid))))) return null;
+    const u = await env.DB.prepare("SELECT name FROM users WHERE uid = ?1 AND system = 0").bind(uid).first<{ name: string }>();
+    return u ? { name: u.name, uid, iat: Math.floor(Date.now() / 1000) } : null;
+  } catch { return null; }
+}

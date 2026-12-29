@@ -240,7 +240,7 @@ html.m .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   const TODAY = iso(new Date());
   const addDays = (s, n) => iso(new Date(new Date(s + 'T12:00:00').getTime() + n * 864e5));
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
-  const STATUS = {anfrage:['Anfrage','#A8834A'], besichtigung:['Besichtigung','#2F5F7A'], angebot:['Angebot','#6B5B95'], arbeit:['In Arbeit','#1C2B36'], abrechnung:['Abrechnung','#B3261E'], erledigt:['Erledigt','#2F6B4F']};
+  const STATUS = HMSpalten.map;
   const ICON = {
     aus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     ein:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>'
@@ -386,9 +386,9 @@ html.m .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     const rows = D.projekte.map(p => {
       const a = D.ausgang.filter(x => x.jobId === p.id), e = D.eingang.filter(x => x.jobId === p.id);
       const um = a.reduce((s, x) => s + x.net, 0), ko = e.reduce((s, x) => s + x.net, 0), paid = a.filter(x => x.status === 'bezahlt').reduce((s, x) => s + x.net, 0);
-      const open = ['arbeit', 'abrechnung', 'erledigt'].includes(p.status) ? Math.max(0, Math.max(p.value, um) - paid) : um - paid;
+      const open = p.art !== 'vor' ? Math.max(0, Math.max(p.value, um) - paid) : um - paid;
       return Object.assign({}, p, {um, ko, er: um - ko, open, n: a.length + e.length});
-    }).filter(p => p.n || ['arbeit', 'abrechnung', 'erledigt'].includes(p.status) && p.value)
+    }).filter(p => p.n || p.art !== 'vor' && p.value)
       .sort((a, b) => (b.n ? 1 : 0) - (a.n ? 1 : 0) || b.um + b.ko - (a.um + a.ko));
     const noP = D.eingang.filter(x => !x.jobId), noK = noP.reduce((s, x) => s + x.net, 0);
     $('foot').textContent = 'Netto über die ganze Laufzeit des Projekts. Kosten ohne Projekt (' + noP.length + ' Rechnung' + (noP.length === 1 ? '' : 'en') + ', ' + eur0(noK) + ') sind allgemeine Kosten und fehlen hier.';
@@ -403,7 +403,7 @@ html.m .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ───────── Fenster: Rechnung prüfen / bearbeiten ───────── */
   function projectOptions(sel, dir){
-    const groups = ['arbeit', 'abrechnung', 'angebot', 'besichtigung', 'anfrage', 'erledigt'];
+    const by = a => HMSpalten.list.filter(c => c.art === a).map(c => c.key), groups = [...by('laufend'), ...by('vor').reverse(), ...by('fertig')];
     return '<option value="">' + (dir === 'aus' ? '– Projekt wählen –' : 'Kein Projekt (allgemeine Kosten)') + '</option>' + groups.map(g => {
       const ps = D.projekte.filter(p => p.status === g).sort((a, b) => a.title.localeCompare(b.title, 'de'));
       return ps.length ? '<optgroup label="' + esc(STATUS[g][0]) + '">' + ps.map(p => '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.title + (p.customer && !p.title.includes(p.customer) ? ' · ' + p.customer : '')) + '</option>').join('') + '</optgroup>' : '';
@@ -571,6 +571,7 @@ html.m .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   });
 
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderChart, 150); });
+  window.addEventListener('hm:spalten', () => load().catch(() => {}));
   window.addEventListener('hm:changed', e => { if (e.detail && e.detail.source === 'live') load().catch(() => {}); });
   if (document.documentElement.classList.contains('m')) $('drop-t').textContent = 'Rechnung hochladen oder fotografieren';
   window.HMFinanzen = {upload: pick};

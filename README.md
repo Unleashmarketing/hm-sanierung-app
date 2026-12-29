@@ -52,12 +52,13 @@ npm run check          # Typprüfung
 ## Projekte, Aufgaben, Sekretariat (Dez. 2026)
 
 - **Aufgaben** `/aufgaben.html` – API `GET/POST /api/todos`, `PATCH/DELETE /api/todos/:id`
-- **Projekte (Kanban)** `/projekte.html` – Spalten Anfrage → Besichtigung → Angebot → In Arbeit → Abrechnung → Erledigt.
+- **Projekte (Kanban)** `/projekte.html` – Standardspalten Anfrage → Besichtigung → Angebot → In Arbeit → Abrechnung → Erledigt, umbenennbar und erweiterbar (siehe „Eigene Spalten“).
   API `GET/POST /api/auftraege`, `GET/PATCH/DELETE /api/auftraege/:id`, Upload `POST /api/auftraege/:id/dokumente`
   (Rohdaten, Header `x-filename`, `x-kind`; max. 25 MB), `GET/DELETE /api/dokumente/:id`.
   Dokumente liegen im KV-Namespace `hm-hub-dokumente` (Binding `FILES`), weil R2 im Konto nicht aktiv ist.
 - **Angebote für Ben** `GET /api/preise`, `GET/POST /api/angebote`, `GET/PATCH /api/angebote/:nr`, `GET /api/angebote/:nr/pdf`
-- **Sekretariat** `GET/POST /api/sekretariat` – Laufberichte von Ben für die Übersicht.
+- **Sekretariat** `GET/POST /api/sekretariat` – Laufberichte von Ben für die Übersicht: `zusammenfassung`, `meldungen` (`art`, `titel`, `text`, `neu`, `link`),
+  `fragen` (`text`, `link`), `top_aufgaben` (`id`, `titel`, `due`), `ueberfaellig`, dazu `erledigt`, `probleme` und Zähler. Links nur innerhalb des Hubs. Ben ruft seit 23.12.2026 nicht mehr an.
 - **Ben-Zugang**: `Authorization: Bearer <token>`. In D1 steht nur der SHA-256-Hash (`meta.ben_token_hash`).
   Neuer Token: Zufallswert erzeugen, Hash in `meta` schreiben, Token in Bens geplante Aufgabe eintragen.
 - Assistent: Pop-up über „Assistent“ in der Navigation, mit Spracheingabe (Mikrofon) und Vorlesen.
@@ -108,3 +109,16 @@ npm run check          # Typprüfung
 - `GET /api/finanzen`, `PATCH|DELETE /api/finanzen/ein/:id`, `PATCH|DELETE /api/finanzen/aus/:invoiceId` (mit `jobId` wird die Rechnung samt Datei in ein anderes Projekt verschoben).
 - Fällig: steht kein Zahlungsziel auf der Rechnung, gelten 14 Tage ab Rechnungsdatum (in der Liste mit „~“ markiert).
 - Deploy-Hinweis: Cloudflare baut jeden Commit nur einmal. Wird ein Zweig, der schon gebaut wurde, unverändert in `main` übernommen, startet kein neuer Build – dann einen neuen Commit auf `main` pushen.
+
+## Eigene Spalten im Projekte-Board (Dez. 2026)
+
+- Im Board: Spaltenname anklicken = umbenennen, „Weitere Spalte hinzufügen“ ganz rechts, Spaltenkopf ziehen = verschieben, „…“ = Farbe, Bedeutung, Position, Löschen. Am Handy über „Spalten“ in der Filterleiste.
+- API: `GET/POST /api/spalten`, `PATCH/DELETE /api/spalten/:key` (`{label, color, art, vor}`; Löschen mit `?nach=<key>`, wenn Projekte darin liegen). Gespeichert in `meta.board_spalten`, keine Migration nötig.
+- Der Schlüssel (`key`) ändert sich beim Umbenennen **nicht**. Ben, KI und Rechnungen arbeiten weiter mit `anfrage`, `besichtigung`, `angebot`, `arbeit`, `abrechnung`, `erledigt`; diese sechs sind nicht löschbar. `status` nimmt Schlüssel oder Namen an.
+- Logik nie am Schlüssel festmachen, sondern an `art`: `vor` (noch kein Auftrag), `laufend`, `fertig`. Projekte liefern `art` und `spalte` (Name) mit; im Browser steht alles in `HMSpalten` (`public/hub.js`).
+
+## Handy-Startseite und iPhone-Widget (Dez. 2026)
+
+- Handy-Startseite: Karte „Heute“ (Zusammenfassung, Zahlen, Termine), dann Aufgaben, dann der Rest (`public/mobile.css`).
+- `GET /api/widget` liefert diesen Überblick für die angemeldete Person. Bens Zusammenfassung bekommt nur Jonas, alle anderen einen Satz aus ihren Aufgaben und den laufenden Projekten.
+- Widget: `/widget.html` führt durch die Einrichtung mit der App Scriptable, Vorlage `public/widget-iphone.js`. Der persönliche Schlüssel (`/api/widget/schluessel`, `POST` = neuer Schlüssel) gilt nur für `GET /api/widget` und wird mit einem neuen Hub-Passwort ungültig.

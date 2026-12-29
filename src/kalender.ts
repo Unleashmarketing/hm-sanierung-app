@@ -1,5 +1,5 @@
 import type { Env } from "../lib/auth";
-import { listJobs, COLUMN_LABELS } from "./jobs";
+import { listJobs } from "./jobs";
 
 /* Hub-Kalender: Projekte als Blocker (Zeitraum start–end) für alle,
    dazu persönliche Termine (calendar_events) nur für die Person, der sie gehören. */
@@ -15,7 +15,7 @@ export const onGet = async ({ request, env, data }: Ctx) => {
   const projekte = (await listJobs(env))
     .filter((j) => !!j.start)
     .filter((j) => (j.start as string) <= to && ((j.end || j.start) as string) >= from)
-    .map((j) => ({ id: j.id, title: j.title, customer: j.customer || "", address: j.address || "", status: j.status, spalte: COLUMN_LABELS[j.status] || j.status, start: j.start, end: j.end || j.start }));
+    .map((j) => ({ id: j.id, title: j.title, customer: j.customer || "", address: j.address || "", status: j.status, spalte: j.spalte, start: j.start, end: j.end || j.start }));
   const { results } = await env.DB.prepare(
     "SELECT id, title, start, end, all_day, location, synced_at FROM calendar_events WHERE owner = ?1 AND substr(start, 1, 10) <= ?3 AND substr(COALESCE(end, start), 1, 10) >= ?2 ORDER BY start"
   ).bind(data.uid, from, to).all<{ id: string; title: string; start: string; end: string | null; all_day: number; location: string | null; synced_at: string }>();

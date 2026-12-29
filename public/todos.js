@@ -369,7 +369,6 @@
   });
 
   /* Projekt-Auswahl: offene Projekte + großes Feld „Neues Projekt anlegen“ (öffnet das komplette Formular) */
-  var COLL = {anfrage:'Anfrage', besichtigung:'Besichtigung', angebot:'Angebot', arbeit:'In Arbeit', abrechnung:'Abrechnung', erledigt:'Erledigt'};
   var pick = document.createElement('div');
   pick.className = 'td-pick';
   pick.innerHTML = '<div class="td-pbox" role="dialog" aria-modal="true" aria-label="Projekt wählen"><h3>Projekt wählen<button type="button" data-pclose aria-label="Schließen">×</button></h3>' +
@@ -389,10 +388,10 @@
   }
   function renderPick(){
     var w = nrm(pSearch.value).split(/\s+/).filter(Boolean), sel = form.elements.job_id.value;
-    var list = jobs.filter(function(j){ return j.status !== 'erledigt' && w.every(function(x){ return nrm([j.title, j.customer, j.address].join(' ')).indexOf(x) >= 0; }); });
+    var list = jobs.filter(function(j){ return j.art !== 'fertig' && w.every(function(x){ return nrm([j.title, j.customer, j.address].join(' ')).indexOf(x) >= 0; }); });
     pList.innerHTML = (w.length ? '' : '<li><button type="button" data-pid=""' + (sel ? '' : ' class="on"') + '><b>Kein Projekt</b></button></li>') +
       (list.length ? list.map(function(j){
-        return '<li><button type="button" data-pid="' + esc(j.id) + '"' + (j.id === sel ? ' class="on"' : '') + '><b>' + esc(j.title) + '</b><small>' + esc([COLL[j.status] || j.status, j.customer, j.address].filter(Boolean).join(' · ')) + '</small></button></li>';
+        return '<li><button type="button" data-pid="' + esc(j.id) + '"' + (j.id === sel ? ' class="on"' : '') + '><b>' + esc(j.title) + '</b><small>' + esc([j.spalte, j.customer, j.address].filter(Boolean).join(' · ')) + '</small></button></li>';
       }).join('') : '<li class="em">' + (w.length ? 'Kein offenes Projekt gefunden – unten neu anlegen.' : 'Noch keine offenen Projekte.') + '</li>');
   }
   function openPick(){

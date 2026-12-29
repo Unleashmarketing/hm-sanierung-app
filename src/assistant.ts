@@ -1,6 +1,6 @@
 import type { Env } from "../lib/auth";
 import { listTodos } from "./todos";
-import { listJobs, COLUMN_LABELS } from "./jobs";
+import { listJobs } from "./jobs";
 
 /* KI-Assistent im Dashboard: findet Angebote, beantwortet Fragen dazu und schlägt Aktionen vor
    (Angebot öffnen, neues Angebot per KI starten, als erledigt markieren, Bereich öffnen).
@@ -85,9 +85,9 @@ function todoSearch(list: TodoRow[], a: Record<string, unknown>, me: string) {
   return { treffer: hits.length, aufgaben: hits.slice(0, 25).map((t) => ({ id: t.id, aufgabe: t.title, faellig: t.due, status: t.status, prioritaet: t.priority, fuer: t.assignee_name || t.assignee, von: t.created_by_name || t.created_by, kontakt: t.contact, quelle: t.source, kommentare: t.comments, notiz: (t.note || "").slice(0, 200) })) };
 }
 function jobSearch(list: JobRow[], a: Record<string, unknown>) {
-  const words = norm(a.query).split(/\s+/).filter(Boolean), sp = String(a.spalte || "");
-  const hits = list.filter((j) => (!sp || j.status === sp) && words.every((w) => norm([j.title, j.customer, j.address, j.notes].join(" ")).includes(w)));
-  return { treffer: hits.length, auftraege: hits.slice(0, 25).map((j) => ({ id: j.id, titel: j.title, kunde: j.customer, adresse: j.address, spalte: COLUMN_LABELS[j.status] || j.status, angebote: j.offers || [], rechnungen: (j.invoices || []).map((r) => `${r.nr} ${r.amount} € ${r.status}`) })) };
+  const words = norm(a.query).split(/\s+/).filter(Boolean), sp = norm(a.spalte);
+  const hits = list.filter((j) => (!sp || norm(j.status) === sp || norm(j.spalte) === sp) && words.every((w) => norm([j.title, j.customer, j.address, j.notes].join(" ")).includes(w)));
+  return { treffer: hits.length, auftraege: hits.slice(0, 25).map((j) => ({ id: j.id, titel: j.title, kunde: j.customer, adresse: j.address, spalte: j.spalte, angebote: j.offers || [], rechnungen: (j.invoices || []).map((r) => `${r.nr} ${r.amount} € ${r.status}`) })) };
 }
 
 const TOOLS = [
@@ -114,7 +114,7 @@ const TOOLS = [
   },
   {
     name: "auftraege_suchen",
-    description: "Sucht Aufträge auf dem Projekte-Board. query durchsucht Titel, Kunde, Adresse, Notizen. spalte: anfrage, besichtigung, angebot, arbeit, abrechnung, erledigt.",
+    description: "Sucht Aufträge auf dem Projekte-Board. query durchsucht Titel, Kunde, Adresse, Notizen. spalte (optional): anfrage, besichtigung, angebot, arbeit, abrechnung, erledigt oder der Name einer eigenen Spalte.",
     input_schema: { type: "object", properties: { query: { type: "string" }, spalte: { type: "string" } } },
   },
   {

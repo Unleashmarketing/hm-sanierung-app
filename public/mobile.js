@@ -30,17 +30,19 @@
     grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M9 7h6M9 11h6M9 15h3"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     euro:'<path d="M18 7a7 7 0 1 0 0 10M4 10h10M4 14h10"/>',
     refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/>'
   };
   var svg = function(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + '</svg>'; };
   var AKADEMIE = 'https://claude.ai/artifact/S7W5N9RGHW3jnabNif6z1c';
-  var STATUS = [['anfrage','Anfrage','#A8834A'],['besichtigung','Besichtigung','#2F5F7A'],['angebot','Angebot','#6B5B95'],['arbeit','In Arbeit','#1C2B36'],['abrechnung','Abrechnung','#B3261E'],['erledigt','Erledigt','#2F6B4F']];
-  var stOf = function(k){ return STATUS.find(function(s){ return s[0] === k; }) || [k, k, '#8C979E']; };
+  // Spalten des Boards [Schlüssel, Name, Farbe, art], siehe HMSpalten in hub.js
+  var STATUS = function(){ return window.HMSpalten.list.map(function(c){ return [c.key, c.label, c.color, c.art]; }); };
+  var stOf = function(k){ return STATUS().find(function(s){ return s[0] === k; }) || [k, k, '#8C979E', 'vor']; };
 
-  var TITLES = {'/':'Übersicht', '/projekte':'Projekte', '/aufgaben':'Aufgaben', '/kalender':'Kalender', '/kunden':'Kunden', '/finanzen':'Finanzen', '/app':'Angebote', '/angebot':'Angebot Entrümpelung', '/bad':'Angebot Bad', '/umzug':'Umzug'};
+  var TITLES = {'/':'Übersicht', '/projekte':'Projekte', '/aufgaben':'Aufgaben', '/kalender':'Kalender', '/kunden':'Kunden', '/finanzen':'Finanzen', '/app':'Angebote', '/angebot':'Angebot Entrümpelung', '/bad':'Angebot Bad', '/umzug':'Umzug', '/widget':'Handy-Widget'};
   var TABS = [['/', 'home', 'Start'], ['/projekte', 'board', 'Projekte'], ['/aufgaben', 'check', 'Aufgaben'], ['/kalender', 'cal', 'Kalender']];
-  var PUSHED = /^\/(angebot|bad|umzug)$|^\/katalog\/./.test(path);      // Unterseiten mit Zurück-Pfeil, ohne Tab-Leiste
+  var PUSHED = /^\/(angebot|bad|umzug|widget)$|^\/katalog\/./.test(path);      // Unterseiten mit Zurück-Pfeil, ohne Tab-Leiste
   var NOFAB = /^\/(app|kalender)$|^\/katalog/.test(path);
   var MORE_ACTIVE = /^\/(kunden|finanzen|app|katalog)/.test(path);
   var on = false, built = false;
@@ -152,12 +154,14 @@
       item('akademie', 'book', 'Büro-Akademie', 'Schulungen für das Büro') +
       item('preise', 'gear', 'Preise & Einstellungen', 'Für das Angebotstool') +
       '<div class="sep"></div>' +
+      item('widget', 'phone', 'Widget fürs Handy', 'Zusammenfassung und Aufgaben auf dem Home-Bildschirm', 'acc') +
       (inst && !inst.hidden ? item('install', 'dl', 'Als App installieren', 'Mit eigenem Symbol auf dem Startbildschirm') : '') +
       item('logout', 'out', 'Abmelden', ''),
       function(a){
         if (a === 'kunden') location.href = '/kunden.html'; else if (a === 'finanzen') location.href = '/finanzen.html'; else if (a === 'angebote') location.href = '/app.html';
         else if (a === 'katalog') location.href = '/katalog/'; else if (a === 'akademie') window.open(AKADEMIE, '_blank', 'noopener');
         else if (a === 'preise') location.href = '/app.html#einstellungen';
+        else if (a === 'widget') location.href = '/widget.html';
         else if (a === 'install' && inst) inst.click();
         else if (a === 'logout'){ var b = document.getElementById('hn-logout'); if (b) b.click(); }
       });
@@ -178,7 +182,7 @@
         b.type = 'button'; b.className = 'm-back'; b.setAttribute('aria-label', 'Zurück'); b.innerHTML = svg('back');
         b.addEventListener('click', function(){
           var ref = document.referrer && document.referrer.indexOf(location.origin) === 0;
-          if (ref && history.length > 1) history.back(); else location.href = path.indexOf('/katalog') === 0 ? '/katalog/' : '/app.html';
+          if (ref && history.length > 1) history.back(); else location.href = path.indexOf('/katalog') === 0 ? '/katalog/' : path === '/widget' ? '/' : '/app.html';
         });
         hn.insertBefore(b, hn.firstChild);
       }
@@ -244,36 +248,49 @@
     function apply(){
       var cols = Array.prototype.slice.call(board.querySelectorAll('.col'));
       var count = {}, active = 0;
-      cols.forEach(function(c){ var n = c.querySelectorAll('.kc').length; count[c.dataset.col] = n; if (c.dataset.col !== 'erledigt') active += n; });
+      cols.forEach(function(c){ var n = c.querySelectorAll('.kc').length; count[c.dataset.col] = n; if (stOf(c.dataset.col)[3] !== 'fertig') active += n; });
+      if (sel !== 'aktiv' && !cols.some(function(c){ return c.dataset.col === sel; })) sel = 'aktiv';
+      var left = chips.scrollLeft;
       chips.innerHTML = '<button type="button" data-c="aktiv"' + (sel === 'aktiv' ? ' class="on"' : '') + '>Alle offenen <span>' + active + '</span></button>' +
-        STATUS.map(function(s){ return '<button type="button" data-c="' + s[0] + '"' + (sel === s[0] ? ' class="on"' : '') + '><i style="background:' + s[2] + '"></i>' + s[1] + ' <span>' + (count[s[0]] || 0) + '</span></button>'; }).join('');
+        STATUS().map(function(s){ return '<button type="button" data-c="' + esc(s[0]) + '"' + (sel === s[0] ? ' class="on"' : '') + '><i style="background:' + s[2] + '"></i>' + esc(s[1]) + ' <span>' + (count[s[0]] || 0) + '</span></button>'; }).join('') +
+        '<button type="button" class="ed" data-cols>' + svg('edit') + 'Spalten</button>';
+      chips.scrollLeft = left;
       board.classList.toggle('m-one', sel !== 'aktiv');
       var shown = 0;
       cols.forEach(function(c){
         var n = count[c.dataset.col] || 0;
-        var vis = sel === 'aktiv' ? (c.dataset.col !== 'erledigt' && n > 0) : c.dataset.col === sel;
+        var vis = sel === 'aktiv' ? (stOf(c.dataset.col)[3] !== 'fertig' && n > 0) : c.dataset.col === sel;
         c.classList.toggle('m-on', vis); if (vis) shown += n;
         c.querySelectorAll('.kc').forEach(function(k){
           if (k.querySelector('.m-st')) return;
           var s = stOf(c.dataset.col);
           var b = document.createElement('button');
           b.type = 'button'; b.className = 'm-st'; b.dataset.mst = c.dataset.col; b.setAttribute('aria-label', 'Status ändern, jetzt ' + s[1]);
-          b.innerHTML = '<i style="background:' + s[2] + '"></i>' + esc(s[1]) + svg('chev');
+          b.innerHTML = '<i style="background:' + s[2] + '"></i><span>' + esc(s[1]) + '</span>' + svg('chev');
           k.appendChild(b);
           k.removeAttribute('draggable');
         });
+        var h = c.querySelector('.col-h'); if (h) h.removeAttribute('draggable');
       });
       var em = board.querySelector('.m-empty');
       if (!shown){ if (!em){ em = document.createElement('div'); em.className = 'm-empty'; board.appendChild(em); } em.textContent = sel === 'aktiv' ? 'Keine offenen Projekte. Mit + legst du eins an.' : 'Keine Projekte in „' + stOf(sel)[1] + '“.'; }
       else if (em) em.remove();
-      var on = chips.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({inline:'center', block:'nearest'});
+      var on = chips.querySelector('.on');
+      if (on && (apply.sel !== sel)) chips.scrollTo({left: on.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2, behavior: apply.sel ? 'smooth' : 'auto'});
+      apply.sel = sel;
     }
-    chips.addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if (!b) return; sel = b.dataset.c; try { sessionStorage.setItem(key, sel); } catch (x) {} haptic(5); apply(); window.scrollTo({top:0}); });
+    // Spalten umbenennen, Farbe, Reihenfolge, neu anlegen
+    function colSheet(){
+      sheet('<h3>Spalten bearbeiten</h3>' + STATUS().map(function(s){ return '<button type="button" class="it" data-act="' + esc(s[0]) + '"><span class="dot" style="background:' + s[2] + '"></span><span><b>' + esc(s[1]) + '</b></span><span class="pen">' + svg('edit') + '</span></button>'; }).join('') +
+        '<div class="sep"></div>' + item('+', 'plus', 'Neue Spalte', 'Zum Beispiel „Material bestellt“', 'acc'),
+        function(a){ if (window.HMBoard) window.HMBoard.editCol(a === '+' ? null : a); });
+    }
+    chips.addEventListener('click', function(e){ if (e.target.closest('[data-cols]')){ haptic(5); colSheet(); return; } var b = e.target.closest('[data-c]'); if (!b) return; sel = b.dataset.c; try { sessionStorage.setItem(key, sel); } catch (x) {} haptic(5); apply(); window.scrollTo({top:0}); });
     board.addEventListener('click', function(e){
       var b = e.target.closest('.m-st'); if (!b) return;
       e.stopPropagation(); e.preventDefault();
       var card = b.closest('.kc'), id = card.dataset.id, cur = b.dataset.mst;
-      sheet('<h3>Verschieben nach</h3>' + STATUS.map(function(s){ return '<button type="button" class="it' + (s[0] === cur ? ' on' : '') + '" data-act="' + s[0] + '"><span class="dot" style="background:' + s[2] + '"></span><span><b>' + s[1] + '</b></span></button>'; }).join(''),
+      sheet('<h3>Verschieben nach</h3>' + STATUS().map(function(s){ return '<button type="button" class="it' + (s[0] === cur ? ' on' : '') + '" data-act="' + esc(s[0]) + '"><span class="dot" style="background:' + s[2] + '"></span><span><b>' + esc(s[1]) + '</b></span></button>'; }).join(''),
         function(to){
           if (to === cur) return;
           api('/api/auftraege/' + encodeURIComponent(id), 'PATCH', {status: to}).then(function(){ haptic(12); toast('Verschoben nach „' + stOf(to)[1] + '“'); window.dispatchEvent(new CustomEvent('hm:changed')); })
