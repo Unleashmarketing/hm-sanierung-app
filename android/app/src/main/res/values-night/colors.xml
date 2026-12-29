@@ -1,4 +1,5 @@
 <resources>
     <color name="bg">#16212A</color><color name="ink">#F4F6F8</color><color name="muted">#A9B4BC</color>
     <color name="gold">#E3C48F</color><color name="red">#FF8A80</color><color name="knopf">#E3C48F</color><color name="knopfText">#1C2B36</color>
+    <color name="gruen">#7CC7A0</color>
 </resources>

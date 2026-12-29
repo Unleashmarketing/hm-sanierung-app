@@ -68,6 +68,7 @@ const ROUTES: Route[] = [
   { path: /^\/api\/spalten$/, methods: { GET: spalten.onList, POST: spalten.onCreate } },
   { path: /^\/api\/spalten\/(?<key>[\w-]+)$/, methods: { PATCH: spalten.onUpdate, DELETE: spalten.onDelete } },
   { path: /^\/api\/widget$/, methods: { GET: widget.onGet } },
+  { path: /^\/api\/widget\/abhaken$/, methods: { POST: widget.onHaken } },
   { path: /^\/api\/widget\/schluessel$/, methods: { GET: widget.onKey, POST: widget.onNewKey } },
   { path: /^\/api\/stand$/, methods: { GET: stand.onGet } },
   { path: /^\/api\/kalender$/, methods: { GET: kalender.onGet } },
@@ -97,8 +98,8 @@ export default {
     if (PUBLIC.test(path)) return env.ASSETS.fetch(request);
 
     const session = (await readSession(request, env)) ?? (path.startsWith("/api/") && path !== "/api/import" ? await readToken(request, env) : null)
-      // Der Widget-Schlüssel öffnet nur diese eine Adresse, nur lesend
-      ?? (path === "/api/widget" && request.method === "GET" ? await readWidgetToken(request, env) : null);
+      // Der Widget-Schlüssel darf nur den Überblick lesen und eigene Aufgaben abhaken
+      ?? ((path === "/api/widget" && request.method === "GET") || (path === "/api/widget/abhaken" && request.method === "POST") ? await readWidgetToken(request, env) : null);
     if (!session) {
       if (!path.startsWith("/api/") && wantsPage(request, path)) {
         const next = path + url.search;

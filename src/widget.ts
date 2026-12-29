@@ -1,7 +1,7 @@
 import { widgetToken, type Env } from "../lib/auth";
 import { listJobs } from "./jobs";
 import { SEES_REPORTS } from "./runs";
-import { listTodos, type Todo } from "./todos";
+import { listTodos, onUpdate, type Todo } from "./todos";
 
 /* Kurzüberblick "Heute": eine Antwort für die Handy-Startseite und das Widget auf dem Home-Bildschirm.
    Zusammenfassung (Jonas: Bens letzter Bericht, alle anderen: aus Aufgaben und Projekten), wichtigste Aufgaben, Termine. */
@@ -59,6 +59,19 @@ export const onGet = async ({ env, data }: Ctx) => {
     termine: ev.results.map((e) => ({ titel: e.title, zeit: e.all_day || e.start.length <= 10 ? "" : e.start.slice(11, 16), ort: e.location })),
     projekte: projekte.map((j) => ({ id: j.id, titel: j.title })),
   });
+};
+
+/* Aufgabe aus dem Widget abhaken: { id }. Nur offene Aufgaben aus der eigenen Liste, nur auf "Erledigt".
+   Läuft über todos.onUpdate, damit der Absender wie im Hub benachrichtigt wird. */
+export const onHaken = async (ctx: Ctx) => {
+  const { request, env, data } = ctx;
+  const id = String(((await request.json().catch(() => null)) as { id?: unknown } | null)?.id ?? "");
+  const t = id ? await env.DB.prepare(
+    "SELECT status FROM todos t WHERE t.id = ?1 AND t.deleted = 0 AND (t.assignee = ?2 OR EXISTS (SELECT 1 FROM todo_members m WHERE m.todo_id = t.id AND m.uid = ?2))"
+  ).bind(id, data.uid).first<{ status: string }>() : null;
+  if (!t) return Response.json({ error: "Aufgabe nicht in deiner Liste" }, { status: 404 });
+  if (t.status === "Erledigt") return Response.json({ ok: true, schon: true });
+  return onUpdate({ ...ctx, params: { id }, request: new Request(request.url, { method: "PATCH", body: JSON.stringify({ status: "Erledigt" }) }) });
 };
 
 /* Persönlicher Widget-Schlüssel (nur mit Anmeldung im Hub, nicht für Ben) */

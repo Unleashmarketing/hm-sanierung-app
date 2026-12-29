@@ -1,5 +1,5 @@
 // HM Hub: Widget für den iPhone-Home-Bildschirm (App "Scriptable")
-// Zeigt Zusammenfassung und wichtigste Aufgaben. Der Schlüssel darf nur diesen Überblick lesen.
+// Zeigt Zusammenfassung und wichtigste Aufgaben. Der Schlüssel darf nur diesen Überblick lesen und eigene Aufgaben abhaken.
 // Bitte nicht weitergeben. Neuen Schlüssel erzeugen: im Hub unter Mehr, Widget fürs Handy.
 const HUB = "__HUB__";
 const KEY = "__KEY__";
@@ -57,15 +57,41 @@ function kopf(w, d, alt) {
 function aufgaben(w, d, max) {
   if (!d.aufgaben.length) { text(w, "Keine offenen Aufgaben.", Font.mediumSystemFont(13), MUTED); return; }
   d.aufgaben.slice(0, max).forEach((a, i) => {
-    if (i) w.addSpacer(5);
+    if (i) w.addSpacer(1);
     const z = w.addStack(); z.centerAlignContent();
     z.url = HUB + "/aufgaben.html?aufgabe=" + encodeURIComponent(a.id);
     const spaet = a.due && a.due < d.heute;
-    text(z, "○ ", Font.systemFont(13), a.prio === "Hoch" ? RED : MUTED);
+    // Der Kreis öffnet kurz Scriptable und hakt dort ab, der Rest der Zeile öffnet die Aufgabe im Hub
+    const k = z.addStack(); k.url = hakenUrl(a); k.setPadding(3, 0, 3, 7);
+    text(k, "○", Font.systemFont(15), a.prio === "Hoch" ? RED : MUTED);
     text(z, a.titel, Font.mediumSystemFont(13), INK, 1);
     z.addSpacer();
     text(z, wann(a.due, d.heute), Font.semiboldSystemFont(11), spaet ? RED : MUTED, 1);
   });
+}
+
+function hakenUrl(a) {
+  const u = URLScheme.forRunningScript();
+  return u + (u.includes("?") ? "&" : "?") + "haken=" + encodeURIComponent(a.id) + "&titel=" + encodeURIComponent(a.titel);
+}
+async function melden(titel, text) {
+  const m = new Alert(); m.title = titel; if (text) m.message = text; m.addAction("OK"); await m.present();
+}
+async function abhaken(id, titel) {
+  const f = new Alert();
+  f.title = "Aufgabe abhaken?"; f.message = titel || "";
+  f.addAction("Abhaken"); f.addCancelAction("Abbrechen");
+  if ((await f.present()) !== 0) return;
+  const r = new Request(HUB + "/api/widget/abhaken");
+  r.method = "POST"; r.timeoutInterval = 15;
+  r.headers = { Authorization: "Bearer " + KEY, "Content-Type": "application/json" };
+  r.body = JSON.stringify({ id });
+  let code = 0;
+  try { await r.loadString(); code = r.response.statusCode; } catch (e) { /* kein Netz */ }
+  if (code === 200) await melden("Erledigt ✓", "Das Widget zeigt es, sobald das iPhone es das nächste Mal aktualisiert.");
+  else if (code === 401) await melden("Schlüssel abgelaufen", "Bitte im Hub das Widget neu einrichten.");
+  else if (code === 404) await melden("Nicht gefunden", "Die Aufgabe gibt es nicht mehr oder sie liegt nicht mehr in deiner Liste.");
+  else await melden("Nicht gespeichert", "Der HM Hub ist gerade nicht erreichbar. Bitte später noch einmal versuchen.");
 }
 
 async function bauen() {
@@ -114,6 +140,8 @@ async function bauen() {
   return w;
 }
 
+const haken = config.runsInApp ? args.queryParameters.haken : null;
+if (haken) await abhaken(haken, args.queryParameters.titel);
 const widget = await bauen();
 if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
 else await widget.presentLarge();

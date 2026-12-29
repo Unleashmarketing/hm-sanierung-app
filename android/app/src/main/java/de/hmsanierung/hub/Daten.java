@@ -3,6 +3,7 @@ package de.hmsanierung.hub;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -10,8 +11,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Schlüssel, letzter Stand und Abruf. Der Schlüssel darf im Hub nur den Kurzüberblick lesen. */
+/** Schlüssel, letzter Stand und Abruf. Der Schlüssel darf im Hub nur den Kurzüberblick lesen und eigene Aufgaben abhaken. */
 final class Daten {
     static final String HUB = "https://hm-sanierung-app.dung-78d.workers.dev";
     static final int OK = 0, KEIN_SCHLUESSEL = 1, UNGUELTIG = 2, NICHT_ERREICHBAR = 3;
@@ -52,6 +55,71 @@ final class Daten {
             if (key.equals(schluessel(c))) p(c).edit().putString("json", s).putLong("at", System.currentTimeMillis()).putBoolean("ungueltig", false).commit();
             return OK;
         } catch (Exception e) { return NICHT_ERREICHBAR; } finally { if (h != null) h.disconnect(); }
+    }
+    /* ---- Abhaken: erst vormerken, nach kurzer Bedenkzeit an den Hub schicken. Ohne Netz bleibt es vorgemerkt. ---- */
+    static long BEDENKZEIT = 5000;
+    /** 0 = nicht vorgemerkt, sonst Zeitpunkt des Tippens; -1 = wird gerade gesendet */
+    static long gehakt(Context c, String id) { return haken(c).optLong(id, 0); }
+    private static JSONObject haken(Context c) { try { return new JSONObject(p(c).getString("haken", "{}")); } catch (Exception e) { return new JSONObject(); } }
+    private static void setze(Context c, String id, long wert) {
+        JSONObject h = haken(c);
+        try { if (wert == 0) h.remove(id); else h.put(id, wert); } catch (Exception e) { return; }
+        p(c).edit().putString("haken", h.toString()).commit();
+    }
+    /** Tippen auf den Kreis: vormerken oder zurücknehmen. Liefert true, wenn vorgemerkt wurde. */
+    static synchronized boolean umschalten(Context c, String id) {
+        long g = gehakt(c, id);
+        if (g == -1) return false;
+        setze(c, id, g == 0 ? System.currentTimeMillis() : 0);
+        return g == 0;
+    }
+    private static synchronized List<String> faellige(Context c) {
+        List<String> l = new ArrayList<>(); JSONObject h = haken(c); JSONArray n = h.names();
+        for (int i = 0; n != null && i < n.length(); i++) {
+            String id = n.optString(i);
+            // -1 kann nur von einem abgebrochenen Senden stammen, weil senden() nie doppelt läuft
+            if (h.optLong(id) == -1 || Math.abs(System.currentTimeMillis() - h.optLong(id)) >= BEDENKZEIT) { l.add(id); setze(c, id, -1); }
+        }
+        return l;
+    }
+    private static synchronized void fertig(Context c, String key, String id, boolean erledigt) {
+        if (!key.equals(schluessel(c))) return;
+        setze(c, id, erledigt ? 0 : 1);   // 1 = alt genug, beim nächsten Mal wieder versuchen
+        if (!erledigt) return;
+        // Sofort aus dem gemerkten Stand nehmen, falls das Neuladen danach scheitert
+        try {
+            JSONObject d = letzter(c); if (d == null) return;
+            JSONArray alt = d.getJSONArray("aufgaben"), neu = new JSONArray(); JSONObject z = d.getJSONObject("zahlen"); String heute = java.time.LocalDate.now().toString();
+            for (int i = 0; i < alt.length(); i++) {
+                JSONObject a = alt.getJSONObject(i);
+                if (!id.equals(a.optString("id"))) { neu.put(a); continue; }
+                String due = a.isNull("due") ? "" : a.optString("due"), k = due.isEmpty() ? null : due.compareTo(heute) < 0 ? "ueberfaellig" : due.equals(heute) ? "heute" : null;
+                if (k != null) z.put(k, Math.max(0, z.optInt(k) - 1));
+            }
+            p(c).edit().putString("json", d.put("aufgaben", neu).toString()).commit();
+        } catch (Exception e) { /* nächster Abruf bringt den richtigen Stand */ }
+    }
+    private static final Object SENDEN = new Object();
+    /** Schickt alles, dessen Bedenkzeit um ist. Nicht im Haupt-Thread aufrufen. false = Hub nicht erreichbar, später noch einmal */
+    static boolean senden(Context c) {
+        synchronized (SENDEN) {
+            String key = schluessel(c); boolean gut = true;
+            if (key.isEmpty()) return true;
+            for (String id : faellige(c)) {
+                int code = 0; HttpURLConnection h = null;
+                try {
+                    h = (HttpURLConnection) new URL(basis + "/api/widget/abhaken").openConnection();
+                    h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(12000); h.setReadTimeout(12000); h.setInstanceFollowRedirects(false);
+                    h.setRequestProperty("Authorization", "Bearer " + key); h.setRequestProperty("Content-Type", "application/json");
+                    h.getOutputStream().write(new JSONObject().put("id", id).toString().getBytes(StandardCharsets.UTF_8));
+                    code = h.getResponseCode();
+                } catch (Exception e) { /* kein Netz */ } finally { if (h != null) h.disconnect(); }
+                // 404: gibt es nicht mehr. Andere Fehler (Netz, Server) später wiederholen
+                boolean ok = code == 200 || code == 404;
+                fertig(c, key, id, ok); gut &= ok || code == 401;
+            }
+            return gut;
+        }
     }
     private Daten() {}
 }

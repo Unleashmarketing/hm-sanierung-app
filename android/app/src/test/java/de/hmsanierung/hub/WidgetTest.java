@@ -31,22 +31,25 @@ import java.time.LocalDate;
 @Config(sdk = {28, 35}, qualifiers = "w411dp-h891dp-xhdpi")
 public class WidgetTest {
     static final String KEY = "w1.am9uYXM.abcdefghijklmnopqrstuvwxyz012345";
-    ServerSocket s; volatile int code = 200; volatile String auth = "", json; Context c;
+    ServerSocket s; volatile int code = 200; volatile String auth = "", json; final java.util.List<String> posts = new java.util.concurrent.CopyOnWriteArrayList<>(); Context c;
 
     static String json() {
         LocalDate h = LocalDate.now(); StringBuilder a = new StringBuilder();
         String[][] t = {{"Angebot Beispiel nachfassen", h.minusDays(2) + "", "Hoch"}, {"Zahlung Test prüfen", h.minusDays(1) + "", "Mittel"}, {"Besichtigung Muster vorbereiten mit sehr langem Titel", h + "", "Hoch"},
             {"Kim Becker antworten", h + "", "Mittel"}, {"Material Praxis bestellen", h.plusDays(1) + "", "Mittel"}, {"Fotos hochladen", h.plusDays(9) + "", "Niedrig"}, {"Ohne Datum", null, "Niedrig"}};
-        for (String[] x : t) a.append(a.length() > 0 ? "," : "").append("{\"id\":\"t1\",\"titel\":\"").append(x[0]).append("\",\"due\":").append(x[1] == null ? "null" : "\"" + x[1] + "\"").append(",\"prio\":\"").append(x[2]).append("\"}");
+        for (String[] x : t) a.append(a.length() > 0 ? "," : "").append("{\"id\":\"t").append(a.length()).append("\",\"titel\":\"").append(x[0]).append("\",\"due\":").append(x[1] == null ? "null" : "\"" + x[1] + "\"").append(",\"prio\":\"").append(x[2]).append("\"}");
         return "{\"name\":\"Jonas\",\"zusammenfassung\":\"Neue Anfrage von Kim Becker zur Entrümpelung. Am wichtigsten heute sind die Besichtigung bei Familie Muster und die offene Zahlung von Robin Test.\",\"zahlen\":{\"ueberfaellig\":2,\"heute\":2,\"offen\":7},\"termine\":[{\"titel\":\"Besichtigung Familie Muster\",\"zeit\":\"14:00\"}],\"aufgaben\":[" + a + "]}";
     }
     @Before public void vor() throws Exception {
         c = RuntimeEnvironment.getApplication(); Daten.trennen(c); json = json();
         s = new ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"));
+        Daten.BEDENKZEIT = 5000;
         Daten.basis = "http://127.0.0.1:" + s.getLocalPort();
         Thread t = new Thread(() -> { while (!s.isClosed()) try (Socket x = s.accept()) {
             BufferedReader r = new BufferedReader(new InputStreamReader(x.getInputStream()));
-            for (String z; (z = r.readLine()) != null && !z.isEmpty(); ) if (z.startsWith("Authorization: ")) auth = z.substring(15);
+            String erste = r.readLine(); int len = 0;
+            for (String z; (z = r.readLine()) != null && !z.isEmpty(); ) if (z.toLowerCase().startsWith("content-length: ")) len = Integer.parseInt(z.substring(16)); else if (z.startsWith("Authorization: ")) auth = z.substring(15);
+            if (erste.startsWith("POST /api/widget/abhaken")) { char[] b = new char[len]; int n = 0; while (n < len) n += r.read(b, n, len - n); posts.add(new String(b)); }
             byte[] body = json.getBytes(StandardCharsets.UTF_8); OutputStream o = x.getOutputStream();
             o.write(("HTTP/1.1 " + code + " X\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes()); o.write(body); o.flush();
         } catch (IOException e) { /* Server zu */ } });
@@ -66,6 +69,7 @@ public class WidgetTest {
         ViewGroup l = v.findViewById(R.id.liste); assertTrue(name + " zu hoch: " + l.getBottom() + " von " + H, l.getBottom() <= H - 8 * d);
         return v;
     }
+    static View zeileMit(View v, String titel) { ViewGroup l = v.findViewById(R.id.liste); for (int i = 0; i < l.getChildCount(); i++) if (t(l.getChildAt(i), R.id.titel).startsWith(titel)) return l.getChildAt(i); return null; }
     static String t(View v, int id) { return ((TextView) v.findViewById(id)).getText().toString(); }
 
     @Test public void ladenUndZeichnen() throws Exception {
@@ -94,6 +98,35 @@ public class WidgetTest {
         Daten.trennen(c);
         Activity k = Robolectric.buildActivity(MainActivity.class, new Intent(Intent.ACTION_VIEW, Uri.parse("hmhub://verbinden?key=quatsch"))).setup().get();
         assertEquals("", Daten.schluessel(c)); assertNotNull(k);
+    }
+    @Test public void abhaken() throws Exception {
+        Daten.verbinden(c, KEY); Daten.laden(c);
+        String id = Daten.letzter(c).getJSONArray("aufgaben").getJSONObject(0).getString("id"), id2 = Daten.letzter(c).getJSONArray("aufgaben").getJSONObject(1).getString("id");
+        assertNotEquals(id, id2);
+        // Tippen und zurücknehmen: nichts geht raus
+        assertTrue(Daten.umschalten(c, id)); assertTrue(t(bild("gehakt", 340, 300).findViewById(R.id.liste), R.id.wann).length() > 0);
+        assertTrue(Daten.senden(c)); assertEquals("Bedenkzeit", 0, posts.size());
+        assertFalse(Daten.umschalten(c, id)); Daten.BEDENKZEIT = 0; assertTrue(Daten.senden(c)); assertEquals(0, posts.size());
+        // Hub nicht erreichbar: bleibt vorgemerkt
+        assertTrue(Daten.umschalten(c, id)); code = 500; assertFalse(Daten.senden(c)); assertNotEquals(0, Daten.gehakt(c, id));
+        // Wieder da: genau diese Aufgabe, danach aus Liste und Zahl raus
+        code = 200; posts.clear(); assertTrue(Daten.senden(c)); assertEquals(1, posts.size()); assertEquals(id, new org.json.JSONObject(posts.get(0)).getString("id"));
+        assertEquals(0, Daten.gehakt(c, id)); assertEquals(id2, Daten.letzter(c).getJSONArray("aufgaben").getJSONObject(0).getString("id")); assertEquals(1, Daten.letzter(c).getJSONObject("zahlen").getInt("ueberfaellig"));
+        assertTrue(Daten.senden(c)); assertEquals(1, posts.size());
+    }
+    @Test public void tippenImWidget() throws Exception {
+        Daten.verbinden(c, KEY); Daten.laden(c); Daten.BEDENKZEIT = 100;
+        AppWidgetManager m = AppWidgetManager.getInstance(c); int w = shadowOf(m).createWidget(HubWidget.class, R.layout.widget);
+        HubWidget.zeichnen(c); View v = shadowOf(m).getViewFor(w); String id = Daten.letzter(c).getJSONArray("aufgaben").getJSONObject(0).getString("id");
+        ViewGroup l = v.findViewById(R.id.liste); View z = null; for (int i = 0; i < l.getChildCount() && z == null; i++) if (t(l.getChildAt(i), R.id.titel).startsWith("Angebot")) z = l.getChildAt(i);
+        z.findViewById(R.id.punkt).performClick(); shadowOf(android.os.Looper.getMainLooper()).idle();
+        java.util.List<Intent> gesendet = shadowOf((android.app.Application) c).getBroadcastIntents(); Intent tipp = gesendet.get(gesendet.size() - 1);
+        assertEquals(HubWidget.HAKEN, tipp.getAction()); assertEquals(HubWidget.class.getName(), tipp.getComponent().getClassName());
+        new HubWidget().onReceive(c, tipp);
+        assertEquals("Rückgängig", t(zeileMit(bild("tipp", 340, 300), "Angebot"), R.id.wann));
+        assertNotEquals("Tippen auf den Kreis merkt vor", 0, Daten.gehakt(c, id));
+        assertNotNull(c.getSystemService(android.app.job.JobScheduler.class).getPendingJob(2));
+        Thread.sleep(700); assertNotNull(c.getSystemService(android.app.job.JobScheduler.class).getPendingJob(android.os.Build.VERSION.SDK_INT >= 31 ? 3 : 1));
     }
     @Test public void datum() { LocalDate h = LocalDate.of(2026, 12, 29); assertEquals("gestern", HubWidget.wann("2026-12-28", h)); assertEquals("seit 5 Tagen", HubWidget.wann("2026-12-24", h)); assertEquals("morgen", HubWidget.wann("2026-12-30", h)); assertEquals("02.01.", HubWidget.wann("2027-01-02", h)); assertEquals("", HubWidget.wann("", h)); }
 }

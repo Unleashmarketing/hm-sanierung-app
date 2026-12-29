@@ -145,7 +145,7 @@ export async function readToken(request: Request, env: Env): Promise<Session | n
   return diff === 0 ? { name: "Ben", uid: "ben", iat: Math.floor(Date.now() / 1000) } : null;
 }
 
-/* Schlüssel für das Handy-Widget: gilt nur für GET /api/widget (nur lesen) und nur für die eigene Person.
+/* Schlüssel für das Handy-Widget: gilt nur für GET /api/widget und POST /api/widget/abhaken, nur für die eigene Person.
    Er wird aus Name, Zähler und Signaturschlüssel berechnet und nirgends gespeichert. "Neuer Schlüssel" erhöht den
    Zähler, ein neues Hub-Passwort ändert den Signaturschlüssel: in beiden Fällen sind alte Widgets gesperrt. */
 const widgetGen = async (env: Env, uid: string) =>

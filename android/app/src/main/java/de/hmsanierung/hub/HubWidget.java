@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -21,13 +22,27 @@ import java.util.Date;
 import java.util.Locale;
 
 public class HubWidget extends AppWidgetProvider {
-    static final String NEU = "de.hmsanierung.hub.NEU";
+    static final String NEU = "de.hmsanierung.hub.NEU", HAKEN = "de.hmsanierung.hub.HAKEN";
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) m.updateAppWidget(id, bauen(c, m.getAppWidgetOptions(id))); LadeJob.starten(c); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { m.updateAppWidget(id, bauen(c, o)); }
     @Override public void onReceive(Context c, Intent i) {
-        if (NEU.equals(i.getAction())) { LadeJob.starten(c); return; }
+        if (NEU.equals(i.getAction())) { LadeJob.sofort(c); return; }
+        if (HAKEN.equals(i.getAction()) && i.getData() != null) { haken(c, i.getData().getSchemeSpecificPart()); return; }
         super.onReceive(c, i);
+    }
+
+    private void haken(Context c, String id) {
+        boolean an = Daten.umschalten(c, id);
+        zeichnen(c);
+        if (!an) return;
+        LadeJob.spaeter(c);
+        PendingResult r = goAsync();
+        new Thread(() -> {
+            try { Thread.sleep(Daten.BEDENKZEIT + 200); } catch (InterruptedException e) { /* dann übernimmt spaeter() */ }
+            if (Daten.gehakt(c, id) != 0) LadeJob.sofort(c);
+            if (r != null) r.finish();
+        }).start();
     }
 
     static void zeichnen(Context c) {
@@ -76,7 +91,7 @@ public class HubWidget extends AppWidgetProvider {
         long at = Daten.stand(c);
         if (System.currentTimeMillis() - at > 3 * 3600_000L) v.setTextViewText(R.id.stand, "Stand " + new SimpleDateFormat("EE HH:mm", Locale.GERMANY).format(new Date(at)));
 
-        // Platz einteilen: Kopf 32, Zeile 28, Textzeile etwa 18 dp (größer, wenn die Schrift am Handy größer gestellt ist)
+        // Platz einteilen: Kopf und Ränder 50, Zeile 34, Textzeile etwa 18 dp (größer, wenn die Schrift am Handy größer gestellt ist)
         int hoehe = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
         int breite = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         if (hoehe <= 0) hoehe = 200;
@@ -84,7 +99,7 @@ public class HubWidget extends AppWidgetProvider {
         float schrift = Math.max(1f, c.getResources().getConfiguration().fontScale);
         boolean schmal = breite < 230;   // wenig Breite: ohne Pfeil, Verzug kurz
         if (schmal) v.setViewVisibility(R.id.neu, View.GONE);
-        int frei = hoehe - 56;
+        int frei = hoehe - 50;
         String text = d.optString("zusammenfassung");
         JSONArray auf = d.optJSONArray("aufgaben"), ter = d.optJSONArray("termine");
         int nAuf = auf == null ? 0 : auf.length(), nTer = ter == null ? 0 : ter.length();
@@ -94,7 +109,7 @@ public class HubWidget extends AppWidgetProvider {
         int maxText = Math.max(frei < 80 ? 1 : 2, Math.min(textZeilen, Math.min(7, nAuf == 0 ? zeilen : zeilen / 2)));
         v.setInt(R.id.text, "setMaxLines", maxText);
         v.setTextViewText(R.id.text, text);
-        int rest = (int) ((frei - Math.min(maxText, textZeilen) * 18 * schrift - 6) / 28);
+        int rest = (int) ((frei - Math.min(maxText, textZeilen) * 18 * schrift - 6) / 34);
 
         int termine = Math.min(nTer, rest >= 5 ? 2 : rest >= 4 ? 1 : 0);
         for (int i = 0; i < termine; i++, rest--) {
@@ -108,7 +123,16 @@ public class HubWidget extends AppWidgetProvider {
             String due = a.isNull("due") ? "" : a.optString("due");
             boolean alt = due.length() == 10 && due.compareTo(heute.toString()) < 0;
             RemoteViews r = zeile(c, "○", a.optString("titel"), schmal ? wann(due, heute).replaceAll("^seit (\\d+) Tagen$", "−$1 T.") : wann(due, heute), "Hoch".equals(a.optString("prio")) ? R.color.red : R.color.muted, alt ? R.color.red : R.color.muted);
-            r.setOnClickPendingIntent(R.id.zeile, oeffnen(c, "/aufgaben.html?aufgabe=" + Uri.encode(a.optString("id"))));
+            String id = a.optString("id"); long g = Daten.gehakt(c, id);
+            if (g != 0) {
+                r.setTextViewText(R.id.punkt, "✓"); r.setTextColor(R.id.punkt, c.getColor(R.color.gruen)); r.setTextColor(R.id.titel, c.getColor(R.color.muted));
+                r.setInt(R.id.titel, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG | Paint.ANTI_ALIAS_FLAG);
+                r.setTextViewText(R.id.wann, g == -1 ? "…" : "Rückgängig"); r.setTextColor(R.id.wann, c.getColor(R.color.gold));
+            }
+            PendingIntent tippen = PendingIntent.getBroadcast(c, 0, new Intent(c, HubWidget.class).setAction(HAKEN).setData(Uri.fromParts("hmhaken", id, null)), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            r.setContentDescription(R.id.punkt, (g != 0 ? "Rückgängig: " : "Abhaken: ") + a.optString("titel"));
+            r.setOnClickPendingIntent(R.id.punkt, tippen);
+            r.setOnClickPendingIntent(R.id.zeile, g != 0 ? tippen : oeffnen(c, "/aufgaben.html?aufgabe=" + Uri.encode(id)));
             v.addView(R.id.liste, r);
         }
         return v;
