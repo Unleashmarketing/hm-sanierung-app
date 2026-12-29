@@ -55,7 +55,7 @@
   }
 
   /* ---------- Zurück-Taste schließt Fenster ---------- */
-  var OVERLAYS = '.akte.open, .td-dlg.open, .ha-back.open, .ui-back, .m-sheet-back, .td-pick.open';
+  var OVERLAYS = '.akte.open, .td-dlg.open, .ha-back.open, .ui-back, .m-sheet-back:not(.closing), .td-pick.open';
   var CLOSERS = '.m-akback, #a-close, .ak-x, .td-x, [data-cancel], #ha-x, .ha-x, [data-pclose], .ui-h .ui-ib, [data-m-close]';
   var depth = 0, skipPop = 0;
   function openOverlays(){ return Array.prototype.slice.call(document.querySelectorAll(OVERLAYS)); }
@@ -78,6 +78,15 @@
     if (!on) return;
     if (depth > 0){ depth--; closeTop(); setTimeout(function(){ depth = Math.min(depth, openOverlays().length); }, 50); }
   });
+  /* Erst weitermachen, wenn der Verlaufseintrag des geschlossenen Blatts weg ist. Sonst bricht history.go()
+     bei langsamer Verbindung das Öffnen der nächsten Seite ab. */
+  function afterClose(fn){
+    var t0 = Date.now();
+    (function wait(){
+      if (Date.now() - t0 > 1000 || (Date.now() - t0 > 60 && !skipPop && depth === openOverlays().length)) return fn();
+      setTimeout(wait, 20);
+    })();
+  }
   var syncT;
   new MutationObserver(function(){ clearTimeout(syncT); syncT = setTimeout(syncHistory, 30); })
     .observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['class']});
@@ -90,13 +99,13 @@
     document.body.appendChild(back);
     var sh = back.firstChild, done = false;
     requestAnimationFrame(function(){ back.classList.add('open'); });
-    back._close = function(){ if (done) return; done = true; back.classList.remove('open'); setTimeout(function(){ back.remove(); }, 220); };
+    back._close = function(){ if (done) return; done = true; back.classList.add('closing'); back.classList.remove('open'); setTimeout(function(){ back.remove(); }, 220); };
     back.addEventListener('click', function(e){
       if (e.target === back){ back._close(); return; }
       var it = e.target.closest('[data-act]'); if (!it) return;
       e.preventDefault(); haptic(6);
       var act = it.dataset.act; back._close();
-      setTimeout(function(){ onClick(act, it); }, 120);
+      afterClose(function(){ onClick(act, it); });
     });
     // Nach unten wischen schließt
     var y0 = null, dy = 0;
@@ -181,8 +190,14 @@
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'm-back'; b.setAttribute('aria-label', 'Zurück'); b.innerHTML = svg('back');
         b.addEventListener('click', function(){
-          var ref = document.referrer && document.referrer.indexOf(location.origin) === 0;
-          if (ref && history.length > 1) history.back(); else location.href = path.indexOf('/katalog') === 0 ? '/katalog/' : path === '/widget' ? '/' : '/app.html';
+          var home = path.indexOf('/katalog') === 0 ? '/katalog/' : path === '/widget' ? '/' : '/app.html', ref = null;
+          try { ref = new URL(document.referrer); } catch (e) {}
+          // Nur zurück, wenn man wirklich von einer anderen Hub-Seite kommt (nicht z. B. von dieser Seite selbst)
+          var other = ref && ref.origin === location.origin && ref.pathname.replace(/\.html$/, '') !== path && !/^\/login/.test(ref.pathname);
+          if (!other || history.length < 2){ location.replace(home); return; }
+          var t = setTimeout(function(){ location.replace(home); }, 1500);
+          window.addEventListener('pagehide', function(){ clearTimeout(t); }, {once: true});
+          history.back();
         });
         hn.insertBefore(b, hn.firstChild);
       }
